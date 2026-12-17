@@ -17,6 +17,7 @@ import {
   Title,
 } from '@mantine/core'
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router'
 
 import { pedir } from '../api/cliente'
 import { detalleDe } from '../api/errores'
@@ -194,6 +195,14 @@ export function Biblioteca() {
                   </Text>
                   {e.duracionMinutos !== null && <Text size="sm">{e.duracionMinutos} min</Text>}
                   <Group gap="xs">
+                    <Button
+                      component={Link}
+                      to={`/ejercicios/${e.id}`}
+                      size="xs"
+                      aria-label={`Abrir ${e.nombre}`}
+                    >
+                      Abrir
+                    </Button>
                     <Button
                       variant="default"
                       size="xs"
