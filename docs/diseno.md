@@ -1,0 +1,160 @@
+# App de coach de vóley: documento de diseño
+
+Versión 1, 17/12/2026. Es un borrador para revisar antes de programar.
+
+## 1. Objetivo
+
+Planificar entrenamientos en la computadora, explicarlos en la cancha con una tablet o notebook y guardar un registro para consultarlos o repetirlos. Hoy esto se hace en papel.
+
+Al principio hay un solo usuario. El diseño permite sumar otros coaches más adelante.
+
+## 2. Decisiones tomadas
+
+| Tema | Decisión |
+|---|---|
+| Vista | 2D desde arriba, animada por pasos |
+| Dispositivos | PC para planificar; iPad, tablet Android y notebook en la cancha |
+| Conexión | Hay wifi o datos, pero el modo cancha debe funcionar sin internet |
+| Espacio | Cancha entera con zona libre alrededor |
+| Jugadoras | Genéricas por puesto en la biblioteca; con nombre opcional en cada entrenamiento |
+| Equipos | Dos o tres |
+| Registro | Qué se hizo, notas generales, asistencia y notas por jugadora |
+| Servidor | PC remota con Linux que ya aloja otra app |
+| Desarrollo | Lo programa Claude; el coach prueba y decide |
+
+## 3. Pantallas
+
+1. **Inicio:** próximo entrenamiento, últimos realizados y accesos rápidos.
+2. **Calendario:** entrenamientos por semana o mes, con filtro por equipo.
+3. **Biblioteca:** ejercicios con búsqueda y filtros por objetivo, nivel, cantidad de jugadoras y material.
+4. **Editor de ejercicio:** cancha, paleta de elementos, pasos y vista previa.
+5. **Armado de entrenamiento:** bloques ordenados con duración, tiempo total y lista automática de materiales.
+6. **Modo cancha:** pantalla completa, ejercicio animado, cronómetro, anterior/siguiente y dibujo a mano alzada.
+7. **Cierre del entrenamiento:** qué se hizo, tiempo real, asistencia y notas.
+8. **Equipos:** plantel con nombre, número y puesto.
+
+## 4. Editor de ejercicios
+
+**Elementos**
+
+- Jugadoras: armadora, central, punta, opuesta, líbero y coach.
+- Pelotas y carritos de pelotas.
+- Conos y aros en el piso.
+- Aros de básquet fijos, ubicados en los extremos del gimnasio.
+- Tapes: líneas o zonas marcadas en el piso.
+- Varillas: siempre en la red, todas las que se quieran y en cualquier punto a lo largo. Se enganchan a la red al arrastrarlas, se pueden repartir a distancias iguales y sirven para marcar zonas de ataque o de armado.
+- Flechas, zonas de color y texto.
+
+**Animación**
+
+- Cada ejercicio tiene uno o más pasos. Cada paso guarda dónde está cada elemento.
+- Al agregar un paso se copia el anterior y solo se mueve lo que cambia.
+- La app anima el recorrido entre pasos, recto o curvo.
+- Los recorridos se distinguen por tipo: desplazamiento, saque, pase, armado y ataque.
+- Controles: reproducir, pausar, paso a paso, repetir y velocidad.
+
+**Edición:** deshacer y rehacer, duplicar, rotar, alinear a una grilla y guardado automático.
+
+## 5. Arquitectura
+
+```
+PC / iPad / Android / notebook
+  PWA: React + TypeScript + Vite
+  Cancha: Konva (react-konva)
+  Copia local: IndexedDB
+            |
+            | HTTPS, API REST con JSON
+            v
+Servidor Linux
+  Proxy inverso (HTTPS)
+  Spring Boot
+  PostgreSQL + copia de seguridad diaria
+```
+
+**Backend:** una sola aplicación Spring Boot dividida en módulos: `usuarios`, `equipos`, `ejercicios`, `entrenamientos` y `registro`. Se usa Flyway para versionar la base de datos. No hacen falta microservicios.
+
+**Acceso (propuesta):** se adapta la seguridad de la app Entrenamiento, con roles de administrador y coach y sin registro público. El detalle está en `REUTILIZAR_SEGURIDAD.md`.
+
+**Despliegue:** Docker Compose, para que la app quede aislada de la que ya corre en el servidor. Las apps instalables y el modo sin conexión **requieren HTTPS**, que el servidor ya tiene con Tailscale Funnel para la app Entrenamiento. La propuesta es usar el mismo, en otro puerto.
+
+## 6. Modelo de datos
+
+| Entidad | Datos principales |
+|---|---|
+| Usuario | email, contraseña cifrada |
+| Equipo | nombre, categoría, temporada |
+| Jugadora | equipo, nombre, número, puesto, activa |
+| Ejercicio | nombre, objetivo, descripción, nivel, duración, etiquetas, dibujo (JSON) |
+| Entrenamiento | equipo, fecha, objetivo, estado (planificado, realizado, cancelado) |
+| Bloque | entrenamiento, orden, tipo, duración prevista y real, realizado, **copia del ejercicio** |
+| Asistencia | entrenamiento, jugadora, estado (presente, ausente, tarde) |
+| Nota | entrenamiento, jugadora (opcional), texto |
+
+**Reglas importantes**
+
+- Cada dato pertenece a un usuario, y el backend lo controla en cada consulta.
+- El bloque guarda una copia del ejercicio. Si después cambia la biblioteca, el historial queda igual.
+- Los nombres reales se asignan en el bloque, nunca en el ejercicio de la biblioteca.
+- Duplicar un entrenamiento copia el plan, pero no la asistencia, las notas ni los tiempos reales.
+
+**Formato del dibujo**
+
+Las posiciones están en metros, con origen en una esquina de la cancha de 9 × 18 m. Así se ven igual en cualquier pantalla y se podrían reutilizar en 3D.
+
+```json
+{
+  "version": 1,
+  "elementos": [
+    { "id": "j1", "tipo": "jugadora", "puesto": "armadora" },
+    { "id": "p1", "tipo": "pelota" },
+    { "id": "c1", "tipo": "cono", "color": "naranja" }
+  ],
+  "pasos": [
+    {
+      "duracionMs": 1500,
+      "posiciones": {
+        "j1": { "x": 6.0, "y": 8.0 },
+        "p1": { "x": 4.5, "y": 2.0 },
+        "c1": { "x": 1.0, "y": 5.0 }
+      }
+    },
+    {
+      "duracionMs": 1200,
+      "posiciones": {
+        "p1": { "x": 6.0, "y": 8.0, "recorrido": "pase" }
+      }
+    }
+  ]
+}
+```
+
+Un elemento que no aparece en un paso conserva su posición anterior.
+
+## 7. Funcionamiento sin conexión
+
+| Acción | Sin internet |
+|---|---|
+| Ver los próximos entrenamientos y sus animaciones | Sí |
+| Usar cronómetro y dibujo a mano | Sí |
+| Cargar asistencia, notas y tiempos | Sí, se envían al volver la conexión |
+| Crear o editar ejercicios y planes | No en la primera versión |
+
+- La app descarga los próximos entrenamientos cuando tiene conexión y muestra **"Listo para usar sin internet"**.
+- También muestra si quedan cambios sin enviar.
+- Si el mismo registro se cambió en dos dispositivos, la app avisa en lugar de pisarlo en silencio.
+
+## 8. Datos de las jugadoras
+
+Se guarda solo lo necesario: nombre, número, puesto, asistencia y notas deportivas. Si hay menores, conviene usar nombre o apodo y evitar datos médicos. En modo cancha nunca se muestran las notas individuales, porque la pantalla la ven todas.
+
+## 9. Etapas
+
+El orden y el avance están en `CURRENT_STATE.md`. La primera versión completa termina con la app publicada en el servidor.
+
+**Después:** balance de trabajo por objetivo, exportar a PDF, plantillas de rotaciones (5-1 y 4-2), otros coaches y vista 3D.
+
+## 10. Por confirmar
+
+1. ¿Cuánta memoria y disco libres tiene el servidor? Hace falta recién para publicar.
+
+Las propuestas técnicas para acordar están en `NEXT_ACTION.md`.
