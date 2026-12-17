@@ -1,5 +1,6 @@
 import { MantineProvider } from '@mantine/core'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
 
 import { apiFalsa, json, problema } from '../test/apiFalsa'
@@ -56,7 +57,9 @@ const LISTA = [SAQUE, RECEPCION, BLOQUEO]
 function montar() {
   render(
     <MantineProvider env="test">
-      <Biblioteca />
+      <MemoryRouter>
+        <Biblioteca />
+      </MemoryRouter>
     </MantineProvider>,
   )
 }
@@ -90,6 +93,8 @@ describe('Biblioteca', () => {
     expect(screen.getByText('6 jugadoras')).toBeInTheDocument()
     expect(screen.getByText('20 min')).toBeInTheDocument()
     expect(screen.getAllByText(/ min$/)).toHaveLength(1)
+    expect(screen.getByRole('link', { name: 'Abrir Saque flotado' })).toHaveAttribute('href', '/ejercicios/1')
+    expect(screen.getByRole('link', { name: 'Abrir Recepción en W' })).toHaveAttribute('href', '/ejercicios/2')
   })
 
   it.each([

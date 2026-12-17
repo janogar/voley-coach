@@ -10,6 +10,7 @@ import { Inicio } from './Inicio'
 import { Marco } from './Marco'
 import { Biblioteca } from './paginas/Biblioteca'
 import { CambiarPassword } from './paginas/CambiarPassword'
+import { Editor } from './paginas/Editor'
 import { Login } from './paginas/Login'
 import { NoEncontrada } from './paginas/NoEncontrada'
 import { ProveedorSesion } from './sesion/ProveedorSesion'
@@ -41,6 +42,7 @@ const router = createBrowserRouter([
               { path: '/ejercicios', element: <Biblioteca /> },
             ],
           },
+          { path: '/ejercicios/:id', element: <Editor /> },
           { path: '/cambiar-password', element: <CambiarPassword /> },
         ],
       },

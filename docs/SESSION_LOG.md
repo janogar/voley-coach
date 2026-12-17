@@ -2,6 +2,13 @@
 
 Una entrada breve por sesión de trabajo, escrita con `/cierre`. La más nueva va primero.
 
+## 2026-12-17 — T9. Editor base
+
+- **Objetivo:** abrir el editor de ejercicios en `/ejercicios/:id` con cancha horizontal en Konva, jugadoras y pelotas en un solo paso y guardado automático.
+- **Resultado:** instaladas `konva` y `react-konva`; creados `web/src/editor/` (`coordenadas.ts`, `modelo.ts`, `Cancha.tsx`, `Paleta.tsx`) y `web/src/paginas/Editor.tsx` (pantalla sin barra lateral, agregar por clic o arrastre, selección y borrado con botón o tecla Supr, guardado automático a los 2 s y 409 con "Cargar la versión guardada"); conectada la ruta `/ejercicios/:id` y el botón "Abrir" desde la biblioteca; actualizado `PROJECT_MAP.md`. Se adelantó el acuerdo de diseño para T10 en `NEXT_ACTION.md`.
+- **Verificaciones:** `./mvnw clean verify` en verde: 99 tests del backend y 73 de Vitest (17 nuevos); `npm run lint` sin errores. No se probó a mano en el navegador.
+- **Pendientes:** ninguno.
+
 ## 2026-12-17 — T8. Biblioteca en la web
 
 - **Objetivo:** la pantalla de la biblioteca sobre la API de T7, con el menú de la app.

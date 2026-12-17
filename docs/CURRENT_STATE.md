@@ -2,14 +2,14 @@
 
 En qué punto está el proyecto. Se actualiza al cerrar cada tarea, en el mismo commit.
 
-**Última actualización:** 2026-12-17, se cerró T8 con la biblioteca en la web. Siguiente: T9.
+**Última actualización:** 2026-12-17, se cerró T9 con el editor base en la web. Siguiente: T10.
 
 ## Resumen
 
 - **Paso actual:** 2 (editor de ejercicios y biblioteca).
-- **Tarea actual:** T9, editor base (ver `NEXT_ACTION.md`).
+- **Tarea actual:** T10, materiales (ver `NEXT_ACTION.md`).
 - **Rama de trabajo:** `desarrollo`. Repositorio privado `janogar/voley-coach` conectado como `origin`; todavía no se subió nada.
-- **Tests:** 99 del backend y 56 de Vitest en verde con `./mvnw clean verify` (2026-12-17, T8).
+- **Tests:** 99 del backend y 73 de Vitest en verde con `./mvnw clean verify` (2026-12-17, T9).
 
 ## Hoja de ruta
 
@@ -29,7 +29,7 @@ Aprobadas por el usuario el 2026-12-17, con las decisiones 28 a 36. Las de los p
 - [x] **T6.** Definir las tareas del paso 2. Hecho: 2026-12-17.
 - [x] **T7.** Ejercicios en la API: tabla, endpoints para crear, listar, ver, modificar, duplicar y borrar, y cada ejercicio solo para su dueño. Hecho: 2026-12-17.
 - [x] **T8.** Biblioteca en la web: menú de la app, lista con búsqueda y filtros por objetivo, nivel, cantidad de jugadoras y material; crear, editar los datos, duplicar y borrar. Hecho: 2026-12-17.
-- [ ] **T9.** Editor base: Konva, cancha entera con zona libre, paleta de jugadoras y pelotas, arrastrar y borrar, un solo paso y guardado automático.
+- [x] **T9.** Editor base: Konva, cancha entera con zona libre, paleta de jugadoras y pelotas, arrastrar y borrar, un solo paso y guardado automático. Hecho: 2026-12-17.
 - [ ] **T10.** Materiales: carritos, conos, aros en el piso, aros de básquet y varillas en la red (se enganchan y se reparten a distancias iguales).
 - [ ] **T11.** Marcas: tapes (líneas y zonas), flechas, zonas de color y texto, con controles de tamaño.
 - [ ] **T12.** Pasos y animación: agregar (copia el anterior), ordenar y borrar pasos, duración, recorridos rectos o curvos por tipo, reproducir, pausar, paso a paso, repetir y velocidad.

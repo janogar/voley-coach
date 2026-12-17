@@ -1,0 +1,386 @@
+import { MantineProvider } from '@mantine/core'
+import { act, createEvent, fireEvent, render, screen } from '@testing-library/react'
+import type { ReactNode } from 'react'
+import { createMemoryRouter } from 'react-router'
+import { RouterProvider } from 'react-router/dom'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+import { TIPO_ARRASTRE } from '../editor/modelo'
+import { apiFalsa, json, problema } from '../test/apiFalsa'
+import { Editor } from './Editor'
+
+vi.mock('react-konva', () => {
+  return {
+    Stage: ({
+      width,
+      height,
+      onClick,
+      children,
+    }: {
+      width: number
+      height: number
+      onClick?: (e: unknown) => void
+      children?: ReactNode
+    }) => {
+      const stageObj = { kind: 'stage' }
+      return (
+        <div
+          data-testid="konva-stage"
+          data-width={width}
+          data-height={height}
+          onClick={(e) => {
+            const targetEl = e.target as HTMLElement
+            const nombre = targetEl.dataset.name ?? ''
+            onClick?.({
+              target: {
+                getStage: () => stageObj,
+                name: () => nombre,
+              },
+            })
+          }}
+        >
+          {children}
+        </div>
+      )
+    },
+    Layer: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
+    Group: ({
+      name,
+      x,
+      y,
+      onClick,
+      onDragStart,
+      onDragEnd,
+      children,
+    }: {
+      name?: string
+      x?: number
+      y?: number
+      onClick?: (e: { cancelBubble: boolean }) => void
+      onDragStart?: () => void
+      onDragEnd?: (e: { target: { x: () => number; y: () => number } }) => void
+      children?: ReactNode
+    }) => (
+      <div
+        data-testid={name ? `grupo-${name}` : undefined}
+        data-x={x}
+        data-y={y}
+        onClick={(e) => {
+          e.stopPropagation()
+          onClick?.({ cancelBubble: false })
+        }}
+        onDragStart={() => onDragStart?.()}
+        onDragEnd={(e) => {
+          const dx = Number(e.currentTarget.dataset.dragX ?? x ?? 0)
+          const dy = Number(e.currentTarget.dataset.dragY ?? y ?? 0)
+          onDragEnd?.({ target: { x: () => dx, y: () => dy } })
+        }}
+      >
+        {children}
+      </div>
+    ),
+    Rect: ({ name, fill }: { name?: string; fill?: string }) => (
+      <div data-testid={name === 'fondo' ? 'fondo-cancha' : undefined} data-name={name} data-fill={fill} />
+    ),
+    Circle: ({ fill, radius }: { fill?: string; radius?: number }) => (
+      <div data-fill={fill} data-radius={radius} />
+    ),
+    Line: () => <div />,
+    Text: ({ text }: { text?: string }) => <span>{text}</span>,
+  }
+})
+
+function ejercicio(extra: Record<string, unknown> = {}) {
+  return {
+    id: 1,
+    nombre: 'Recepción en W',
+    objetivo: 'RECEPCION',
+    descripcion: 'Trabajo en equipo',
+    nivel: 'INTERMEDIO',
+    duracionMinutos: 20,
+    etiquetas: ['equipo'],
+    cantidadJugadoras: 1,
+    materiales: ['pelota'],
+    version: 3,
+    creadoEn: '2026-01-01T00:00:00Z',
+    actualizadoEn: '2026-01-01T00:00:00Z',
+    dibujo: {
+      version: 1,
+      elementos: [{ id: 'j1', tipo: 'jugadora', puesto: 'armadora' }],
+      pasos: [{ posiciones: { j1: { x: 4.5, y: 9 } } }],
+    },
+    ...extra,
+  }
+}
+
+function montar(ruta = '/ejercicios/1') {
+  const router = createMemoryRouter(
+    [
+      { path: '/ejercicios/:id', element: <Editor /> },
+      { path: '/ejercicios', element: <p>Biblioteca</p> },
+    ],
+    { initialEntries: [ruta] },
+  )
+  render(
+    <MantineProvider env="test">
+      <RouterProvider router={router} />
+    </MantineProvider>,
+  )
+}
+
+afterEach(() => {
+  vi.useRealTimers()
+})
+
+describe('Editor', () => {
+  it('carga el ejercicio con enlace a la biblioteca, nombre y elementos guardados', async () => {
+    apiFalsa({ 'GET /api/ejercicios/1': json(ejercicio()) })
+
+    montar()
+
+    expect(await screen.findByRole('heading', { name: 'Recepción en W' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: '← Biblioteca' })).toHaveAttribute('href', '/ejercicios')
+    expect(screen.getByRole('status')).toHaveTextContent('Guardado')
+    expect(screen.getByTestId('grupo-j1')).toBeInTheDocument()
+    expect(screen.getByTestId('grupo-j1')).toHaveTextContent('A')
+  })
+
+  it('muestra "Ejercicio no encontrado" ante 404 o id inválido', async () => {
+    apiFalsa({ 'GET /api/ejercicios/99': problema(404, 'Not Found', 'No existe') })
+
+    montar('/ejercicios/99')
+    expect(await screen.findByRole('heading', { name: 'Ejercicio no encontrado' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Volver a la biblioteca' })).toHaveAttribute('href', '/ejercicios')
+
+    montar('/ejercicios/no-es-numero')
+    expect(screen.getAllByRole('heading', { name: 'Ejercicio no encontrado' }).length).toBeGreaterThan(0)
+  })
+
+  it('agrega por clic y por arrastre, mueve, selecciona y borra con botón y tecla Supr', async () => {
+    apiFalsa({
+      'GET /api/ejercicios/1': json(
+        ejercicio({ dibujo: { version: 1, elementos: [], pasos: [{ posiciones: {} }] } }),
+      ),
+    })
+
+    montar()
+    await screen.findByRole('heading', { name: 'Recepción en W' })
+
+    // Clic en Coach: agrega en el centro (4.5, 9) -> en escala 30 (840/28): px = 420, py = 225.
+    fireEvent.click(screen.getByRole('button', { name: 'Coach' }))
+    const coach = screen.getByTestId('grupo-j1')
+    expect(coach).toHaveTextContent('E')
+    expect(coach).toHaveAttribute('data-x', '420')
+    expect(coach).toHaveAttribute('data-y', '225')
+
+    // Soltar Pelota desde la paleta en una posición concreta (px=150 -> y=0, py=90 -> x=0).
+    const cancha = screen.getByTestId('cancha-contenedor')
+    const eventoDrop = createEvent.drop(cancha)
+    Object.defineProperties(eventoDrop, {
+      clientX: { value: 150 },
+      clientY: { value: 90 },
+      dataTransfer: {
+        value: {
+          getData: (tipo: string) => (tipo === TIPO_ARRASTRE ? JSON.stringify({ tipo: 'pelota' }) : ''),
+        },
+      },
+    })
+    fireEvent(cancha, eventoDrop)
+    const pelota = screen.getByTestId('grupo-p1')
+    expect(pelota).toHaveAttribute('data-x', '150')
+    expect(pelota).toHaveAttribute('data-y', '90')
+
+    // Mover la pelota a px=300, py=180.
+    pelota.dataset.dragX = '300'
+    pelota.dataset.dragY = '180'
+    fireEvent.dragEnd(pelota)
+    expect(screen.getByTestId('grupo-p1')).toHaveAttribute('data-x', '300')
+    expect(screen.getByTestId('grupo-p1')).toHaveAttribute('data-y', '180')
+
+    // Borrar la pelota seleccionada con el botón.
+    fireEvent.click(screen.getByRole('button', { name: 'Borrar seleccionado' }))
+    expect(screen.queryByTestId('grupo-p1')).not.toBeInTheDocument()
+
+    // Seleccionar al coach y borrarlo con la tecla Supr (Delete).
+    fireEvent.click(screen.getByTestId('grupo-j1'))
+    fireEvent.keyDown(window, { key: 'Delete' })
+    expect(screen.queryByTestId('grupo-j1')).not.toBeInTheDocument()
+  })
+
+  it('guarda automáticamente a los 2 segundos, muestra estados y actualiza la versión', async () => {
+    let resolverPrimerPut!: (respuesta: Response) => void
+    let puts = 0
+    const pedidos = apiFalsa({
+      'GET /api/ejercicios/1': json(
+        ejercicio({ dibujo: { version: 1, elementos: [], pasos: [{ posiciones: {} }] } }),
+      ),
+      'PUT /api/ejercicios/1': () => {
+        puts += 1
+        if (puts === 1) {
+          return new Promise<Response>((resolve) => {
+            resolverPrimerPut = resolve
+          })
+        }
+        return json(ejercicio({ version: 5 }))
+      },
+    })
+
+    montar()
+    await screen.findByRole('heading', { name: 'Recepción en W' })
+
+    vi.useFakeTimers()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Armadora' }))
+    expect(screen.getByRole('status')).toHaveTextContent('Cambios sin guardar')
+
+    // A los 1900 ms todavía no guarda; otro cambio reinicia la espera de 2 s.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1900)
+    })
+    expect(pedidos.filter((p) => p.metodo === 'PUT')).toHaveLength(0)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Pelota' }))
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1900)
+    })
+    expect(pedidos.filter((p) => p.metodo === 'PUT')).toHaveLength(0)
+
+    // Al cumplirse los 2 s del último cambio dispara el PUT y muestra "Guardando…".
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(100)
+    })
+    expect(pedidos.filter((p) => p.metodo === 'PUT')).toHaveLength(1)
+    expect(screen.getByRole('status')).toHaveTextContent('Guardando…')
+    expect(pedidos[1].cuerpo).toEqual({
+      nombre: 'Recepción en W',
+      objetivo: 'RECEPCION',
+      nivel: 'INTERMEDIO',
+      descripcion: 'Trabajo en equipo',
+      duracionMinutos: 20,
+      etiquetas: ['equipo'],
+      version: 3,
+      dibujo: {
+        version: 1,
+        elementos: [
+          { id: 'j1', tipo: 'jugadora', puesto: 'armadora' },
+          { id: 'p1', tipo: 'pelota' },
+        ],
+        pasos: [
+          {
+            posiciones: {
+              j1: { x: 4.5, y: 9 },
+              p1: { x: 4.5, y: 9 },
+            },
+          },
+        ],
+      },
+    })
+
+    // Termina el primer PUT con version: 4.
+    await act(async () => {
+      resolverPrimerPut(json(ejercicio({ version: 4 })))
+    })
+    expect(screen.getByRole('status')).toHaveTextContent('Guardado')
+
+    // Un cambio posterior envía la versión 4 nueva.
+    fireEvent.click(screen.getByRole('button', { name: 'Líbero' }))
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2000)
+    })
+    const putLista = pedidos.filter((p) => p.metodo === 'PUT')
+    expect(putLista).toHaveLength(2)
+    expect(putLista[1].cuerpo).toMatchObject({ version: 4 })
+    expect(screen.getByRole('status')).toHaveTextContent('Guardado')
+  })
+
+  it('si falla el guardado muestra "No se pudo guardar" y permite reintentar', async () => {
+    let puts = 0
+    const pedidos = apiFalsa({
+      'GET /api/ejercicios/1': json(ejercicio()),
+      'PUT /api/ejercicios/1': () =>
+        ++puts === 1 ? problema(500, 'Internal Server Error', 'Error temporal') : json(ejercicio({ version: 4 })),
+    })
+
+    montar()
+    await screen.findByRole('heading', { name: 'Recepción en W' })
+    vi.useFakeTimers()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Pelota' }))
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2000)
+    })
+
+    expect(screen.getByRole('status')).toHaveTextContent('No se pudo guardar')
+    expect(screen.getByRole('alert')).toHaveTextContent('Error temporal')
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+    })
+    expect(pedidos.filter((p) => p.metodo === 'PUT')).toHaveLength(2)
+    expect(screen.getByRole('status')).toHaveTextContent('Guardado')
+  })
+
+  it('ante un 409 detiene el guardado automático, avisa y permite cargar la versión guardada', async () => {
+    let gets = 0
+    let puts = 0
+    const pedidos = apiFalsa({
+      'GET /api/ejercicios/1': () => {
+        gets += 1
+        if (gets === 1) {
+          return json(ejercicio())
+        }
+        return json(
+          ejercicio({
+            nombre: 'Recepción actualizada',
+            version: 7,
+            dibujo: {
+              version: 1,
+              elementos: [{ id: 'j1', tipo: 'jugadora', puesto: 'central' }],
+              pasos: [{ posiciones: { j1: { x: 2, y: 4 } } }],
+            },
+          }),
+        )
+      },
+      'PUT /api/ejercicios/1': () =>
+        ++puts === 1 ? problema(409, 'Conflict', 'Versión vieja') : json(ejercicio({ version: 8 })),
+    })
+
+    montar()
+    await screen.findByRole('heading', { name: 'Recepción en W' })
+    vi.useFakeTimers()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Pelota' }))
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2000)
+    })
+
+    expect(screen.getByRole('status')).toHaveTextContent('No se pudo guardar')
+    expect(screen.getByRole('alert')).toHaveTextContent('Otro dispositivo guardó este ejercicio')
+    expect(screen.getByRole('button', { name: 'Cargar la versión guardada' })).toBeInTheDocument()
+
+    // Después del 409 no vuelve a guardar solo aunque se hagan más cambios.
+    fireEvent.click(screen.getByRole('button', { name: 'Opuesta' }))
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(3000)
+    })
+    expect(pedidos.filter((p) => p.metodo === 'PUT')).toHaveLength(1)
+
+    // Al cargar la versión guardada descarta los cambios locales y recupera la versión 7.
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Cargar la versión guardada' }))
+    })
+    expect(screen.getByRole('heading', { name: 'Recepción actualizada' })).toBeInTheDocument()
+    expect(screen.queryByTestId('grupo-p1')).not.toBeInTheDocument()
+    expect(screen.getByTestId('grupo-j1')).toHaveTextContent('C')
+    expect(screen.getByRole('status')).toHaveTextContent('Guardado')
+
+    // Un nuevo cambio vuelve a autoguardarse con la versión 7.
+    fireEvent.click(screen.getByRole('button', { name: 'Punta' }))
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2000)
+    })
+    const putLista = pedidos.filter((p) => p.metodo === 'PUT')
+    expect(putLista).toHaveLength(2)
+    expect(putLista[1].cuerpo).toMatchObject({ version: 7 })
+  })
+})
