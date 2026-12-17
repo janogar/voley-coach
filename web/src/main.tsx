@@ -7,6 +7,8 @@ import { createBrowserRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 
 import { Inicio } from './Inicio'
+import { Marco } from './Marco'
+import { Biblioteca } from './paginas/Biblioteca'
 import { CambiarPassword } from './paginas/CambiarPassword'
 import { Login } from './paginas/Login'
 import { NoEncontrada } from './paginas/NoEncontrada'
@@ -32,7 +34,13 @@ const router = createBrowserRouter([
       {
         element: <RequiereSesion />,
         children: [
-          { path: '/', element: <Inicio /> },
+          {
+            element: <Marco />,
+            children: [
+              { path: '/', element: <Inicio /> },
+              { path: '/ejercicios', element: <Biblioteca /> },
+            ],
+          },
           { path: '/cambiar-password', element: <CambiarPassword /> },
         ],
       },

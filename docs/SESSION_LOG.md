@@ -2,6 +2,13 @@
 
 Una entrada breve por sesión de trabajo, escrita con `/cierre`. La más nueva va primero.
 
+## 2026-12-17 — T8. Biblioteca en la web
+
+- **Objetivo:** la pantalla de la biblioteca sobre la API de T7, con el menú de la app.
+- **Resultado:** menú (`Marco`: barra lateral con Inicio y Biblioteca y "Mi cuenta" arriba a la derecha), biblioteca en `/ejercicios` con búsqueda (sin importar tildes) y filtros por objetivo, nivel, hasta N jugadoras y materiales; crear y editar los datos en una ventana (con un 409 avisa y carga la versión guardada), duplicar y borrar con confirmación. `pedir` acepta PUT y DELETE. Las etiquetas se escriben separadas por coma (`TagsInput` de Mantine necesita `ResizeObserver`, que jsdom no trae).
+- **Verificaciones:** `./mvnw clean verify` en verde: 99 tests del backend y 56 de Vitest (20 nuevos); `npm run lint` sin errores. No se probó a mano en el navegador.
+- **Pendientes:** tres puntos chicos anotados en `CURRENT_STATE.md` ("Sin paso asignado").
+
 ## 2026-12-17 — T7. Ejercicios en la API
 
 - **Objetivo:** la parte del backend de la biblioteca: guardar, listar, ver, modificar, duplicar y borrar ejercicios, cada uno solo para su dueño.

@@ -48,6 +48,22 @@ describe('cliente de la API', () => {
     expect(pedidos[1].contentType).toBeNull()
   })
 
+  it('manda un PUT con cuerpo y un DELETE que responde 204', async () => {
+    const pedidos = apiFalsa({
+      'PUT /api/cosa/1': json({ ok: true }),
+      'DELETE /api/cosa/1': new Response(null, { status: 204 }),
+    })
+
+    const editada = await pedir('/api/cosa/1', { metodo: 'PUT', cuerpo: { a: 2 } })
+    const borrada = await pedir('/api/cosa/1', { metodo: 'DELETE' })
+
+    expect(editada).toEqual({ ok: true })
+    expect(borrada).toBeUndefined()
+    expect(pedidos.map((p) => p.metodo)).toEqual(['PUT', 'DELETE'])
+    expect(pedidos[0].cuerpo).toEqual({ a: 2 })
+    expect(pedidos[1].cuerpo).toBeUndefined()
+  })
+
   it('ante un 401 renueva el token y repite el pedido con el nuevo', async () => {
     const pedidos = apiFalsa({
       'GET /api/yo': yoQueAcepta('token-nuevo'),
