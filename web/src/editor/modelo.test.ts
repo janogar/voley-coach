@@ -1,19 +1,32 @@
 import { describe, expect, it } from 'vitest'
 
-import { CANCHA_ANCHO, CENTRO_CANCHA, RED_Y, X_MAX, X_MIN, Y_MAX, Y_MIN } from './coordenadas'
+import { AREA_ANCHO, AREA_LARGO, CANCHA_ANCHO, CENTRO_CANCHA, RED_Y, X_MAX, X_MIN, Y_MAX, Y_MIN } from './coordenadas'
 import {
   agregarElemento,
   borrarElemento,
   cambiarColorElemento,
+  cambiarTamanoRectangulo,
+  cambiarTamanoTexto,
+  cambiarTextoElemento,
+  cambiarTrazoFlecha,
   COLOR_POR_DEFECTO_ARO,
   COLOR_POR_DEFECTO_CONO,
+  COLOR_POR_DEFECTO_FLECHA,
+  COLOR_POR_DEFECTO_TAPE,
+  COLOR_POR_DEFECTO_TEXTO,
+  COLOR_POR_DEFECTO_ZONA,
   cuerpoParaGuardar,
   dibujoVacio,
+  extremosDeSegmento,
   FONDOS_ARO_BASQUET,
   moverElemento,
+  moverExtremoSegmento,
   normalizarDibujo,
   posicionEnPasoInicial,
+  redimensionarRectanguloDesdeEsquina,
   repartirVarillas,
+  TAMANO_MIN_ZONA,
+  TEXTO_POR_DEFECTO,
 } from './modelo'
 
 describe('modelo del dibujo', () => {
@@ -247,5 +260,124 @@ describe('modelo del dibujo', () => {
     expect(posicionEnPasoInicial(tres, 'v2')).toEqual({ x: 2.25, y: RED_Y })
     expect(posicionEnPasoInicial(tres, 'v3')).toEqual({ x: 4.5, y: RED_Y })
     expect(posicionEnPasoInicial(tres, 'v1')).toEqual({ x: 6.75, y: RED_Y })
+  })
+
+  it('agrega marcas (tape línea, tape zona, flecha, zona y texto) con ids únicos, valores por defecto y límites', () => {
+    let dibujo = dibujoVacio()
+
+    const rTapeLinea = agregarElemento(dibujo, { tipo: 'tape', forma: 'linea' })
+    dibujo = rTapeLinea.dibujo
+    const rTapeZona = agregarElemento(dibujo, { tipo: 'tape', forma: 'zona' }, { x: 100, y: 100 })
+    dibujo = rTapeZona.dibujo
+    const rFlecha = agregarElemento(dibujo, { tipo: 'flecha' }, { x: 0, y: -5 })
+    dibujo = rFlecha.dibujo
+    const rZona = agregarElemento(dibujo, { tipo: 'zona' })
+    dibujo = rZona.dibujo
+    const rTexto = agregarElemento(dibujo, { tipo: 'texto' }, { x: -20, y: 50 })
+    dibujo = rTexto.dibujo
+
+    expect(rTapeLinea.id).toBe('t1')
+    expect(rTapeZona.id).toBe('t2')
+    expect(rFlecha.id).toBe('f1')
+    expect(rZona.id).toBe('z1')
+    expect(rTexto.id).toBe('tx1')
+    expect(dibujo.elementos).toEqual([
+      { id: 't1', tipo: 'tape', forma: 'linea', color: COLOR_POR_DEFECTO_TAPE },
+      { id: 't2', tipo: 'tape', forma: 'zona', color: COLOR_POR_DEFECTO_TAPE, ancho: 3, alto: 3 },
+      { id: 'f1', tipo: 'flecha', color: COLOR_POR_DEFECTO_FLECHA, trazo: 'continua' },
+      { id: 'z1', tipo: 'zona', color: COLOR_POR_DEFECTO_ZONA, ancho: 3, alto: 3 },
+      { id: 'tx1', tipo: 'texto', texto: TEXTO_POR_DEFECTO, tamano: 'mediano', color: COLOR_POR_DEFECTO_TEXTO },
+    ])
+    expect(extremosDeSegmento(dibujo, 't1')).toEqual({
+      inicio: { x: 4.5, y: 7.5 },
+      fin: { x: 4.5, y: 10.5 },
+    })
+    expect(posicionEnPasoInicial(dibujo, 't2')).toEqual({ x: 10.5, y: 21.5 })
+    expect(extremosDeSegmento(dibujo, 'f1')).toEqual({
+      inicio: { x: 0, y: Y_MIN },
+      fin: { x: 0, y: -2 },
+    })
+    expect(posicionEnPasoInicial(dibujo, 'z1')).toEqual(CENTRO_CANCHA)
+    expect(posicionEnPasoInicial(dibujo, 'tx1')).toEqual({ x: X_MIN, y: Y_MAX })
+  })
+
+  it('mueve segmentos enteros sin aplastarlos y permite mover cada extremo dentro del área', () => {
+    let dibujo = agregarElemento(dibujoVacio(), { tipo: 'tape', forma: 'linea' }).dibujo
+    dibujo = agregarElemento(dibujo, { tipo: 'flecha' }).dibujo
+
+    dibujo = moverElemento(dibujo, 'f1', { x: -20, y: 22 })
+    expect(extremosDeSegmento(dibujo, 'f1')).toEqual({
+      inicio: { x: X_MIN, y: 20 },
+      fin: { x: X_MIN, y: 23 },
+    })
+
+    dibujo = moverExtremoSegmento(dibujo, 't1', 'inicio', { x: 1, y: -10 })
+    expect(extremosDeSegmento(dibujo, 't1')).toEqual({
+      inicio: { x: 1, y: Y_MIN },
+      fin: { x: 4.5, y: 10.5 },
+    })
+
+    dibujo = moverExtremoSegmento(dibujo, 'f1', 'fin', { x: 20, y: 50 })
+    expect(extremosDeSegmento(dibujo, 'f1')).toEqual({
+      inicio: { x: X_MIN, y: 20 },
+      fin: { x: X_MAX, y: Y_MAX },
+    })
+  })
+
+  it('redimensiona zonas y tapes zona por medidas, esquinas y dentro del área', () => {
+    let dibujo = agregarElemento(dibujoVacio(), { tipo: 'zona' }).dibujo
+    dibujo = agregarElemento(dibujo, { tipo: 'tape', forma: 'zona' }, { x: 11, y: 22 }).dibujo
+
+    dibujo = redimensionarRectanguloDesdeEsquina(dibujo, 'z1', 'se', { x: 7, y: 12 })
+    expect(dibujo.elementos[0]).toMatchObject({ id: 'z1', ancho: 4.5, alto: 4 })
+    expect(posicionEnPasoInicial(dibujo, 'z1')).toEqual({ x: 5, y: 9.75 })
+
+    // No deja reducir por debajo del mínimo ni salir del área.
+    dibujo = redimensionarRectanguloDesdeEsquina(dibujo, 'z1', 'nw', { x: 20, y: 30 })
+    expect(dibujo.elementos[0]).toMatchObject({ ancho: TAMANO_MIN_ZONA, alto: TAMANO_MIN_ZONA })
+    expect(posicionEnPasoInicial(dibujo, 'z1')).toEqual({ x: 6.75, y: 11.75 })
+
+    // Cambiar tamaño desde paleta clampa min/max y reubica el centro si sobresale del borde.
+    dibujo = cambiarTamanoRectangulo(dibujo, 't1', { ancho: 4, alto: 4 })
+    expect(dibujo.elementos[1]).toMatchObject({ ancho: 4, alto: 4 })
+    expect(posicionEnPasoInicial(dibujo, 't1')).toEqual({ x: 10, y: 21 })
+
+    dibujo = cambiarTamanoRectangulo(dibujo, 't1', { ancho: 99, alto: 99 })
+    expect(dibujo.elementos[1]).toMatchObject({ ancho: AREA_LARGO, alto: AREA_ANCHO })
+
+    dibujo = cambiarTamanoRectangulo(dibujo, 't1', { ancho: 0.1, alto: 0.1 })
+    expect(dibujo.elementos[1]).toMatchObject({ ancho: TAMANO_MIN_ZONA, alto: TAMANO_MIN_ZONA })
+  })
+
+  it('cambia color, trazo, contenido y tamaño de texto respetando las paletas permitidas', () => {
+    let dibujo = agregarElemento(dibujoVacio(), { tipo: 'tape', forma: 'linea' }).dibujo
+    dibujo = agregarElemento(dibujo, { tipo: 'zona' }).dibujo
+    dibujo = agregarElemento(dibujo, { tipo: 'flecha' }).dibujo
+    dibujo = agregarElemento(dibujo, { tipo: 'texto' }).dibujo
+
+    dibujo = cambiarColorElemento(dibujo, 't1', 'rojo')
+    expect(cambiarColorElemento(dibujo, 't1', 'negro')).toBe(dibujo)
+
+    dibujo = cambiarColorElemento(dibujo, 'z1', 'verde')
+    expect(cambiarColorElemento(dibujo, 'z1', 'blanco')).toBe(dibujo)
+
+    dibujo = cambiarColorElemento(dibujo, 'f1', 'azul')
+    expect(cambiarColorElemento(dibujo, 'f1', 'blanco')).toBe(dibujo)
+    dibujo = cambiarTrazoFlecha(dibujo, 'f1', 'punteada')
+
+    dibujo = cambiarColorElemento(dibujo, 'tx1', 'amarillo')
+    dibujo = cambiarTextoElemento(dibujo, 'tx1', 'Cobertura')
+    dibujo = cambiarTamanoTexto(dibujo, 'tx1', 'grande')
+
+    expect(dibujo.elementos).toEqual([
+      { id: 't1', tipo: 'tape', forma: 'linea', color: 'rojo' },
+      { id: 'z1', tipo: 'zona', color: 'verde', ancho: 3, alto: 3 },
+      { id: 'f1', tipo: 'flecha', color: 'azul', trazo: 'punteada' },
+      { id: 'tx1', tipo: 'texto', texto: 'Cobertura', tamano: 'grande', color: 'amarillo' },
+    ])
+
+    const sinFlecha = borrarElemento(dibujo, 'f1')
+    expect(sinFlecha.elementos.map((e) => e.id)).toEqual(['t1', 'z1', 'tx1'])
+    expect(sinFlecha.pasos[0].posiciones.f1).toBeUndefined()
   })
 })

@@ -82,8 +82,45 @@ vi.mock('react-konva', () => {
     Rect: ({ name, fill }: { name?: string; fill?: string }) => (
       <div data-testid={name === 'fondo' ? 'fondo-cancha' : undefined} data-name={name} data-fill={fill} />
     ),
-    Circle: ({ fill, stroke, radius }: { fill?: string; stroke?: string; radius?: number }) => (
-      <div data-fill={fill} data-stroke={stroke} data-radius={radius} />
+    Circle: ({
+      name,
+      x,
+      y,
+      fill,
+      stroke,
+      radius,
+      onClick,
+      onDragEnd,
+    }: {
+      name?: string
+      x?: number
+      y?: number
+      fill?: string
+      stroke?: string
+      radius?: number
+      onClick?: (e: { cancelBubble: boolean }) => void
+      onDragEnd?: (e: { target: { x: () => number; y: () => number } }) => void
+    }) => (
+      <div
+        data-testid={name || undefined}
+        data-x={x}
+        data-y={y}
+        data-fill={fill}
+        data-stroke={stroke}
+        data-radius={radius}
+        onClick={(e) => {
+          e.stopPropagation()
+          onClick?.({ cancelBubble: false })
+        }}
+        onDragEnd={(e) => {
+          const dx = Number(e.currentTarget.dataset.dragX ?? x ?? 0)
+          const dy = Number(e.currentTarget.dataset.dragY ?? y ?? 0)
+          onDragEnd?.({ target: { x: () => dx, y: () => dy } })
+        }}
+      />
+    ),
+    Arrow: ({ stroke, dash }: { stroke?: string; dash?: number[] }) => (
+      <div data-testid="konva-arrow" data-stroke={stroke} data-dash={dash ? dash.join(',') : ''} />
     ),
     Line: ({ fill }: { fill?: string }) => <div data-fill={fill} />,
     Text: ({ text }: { text?: string }) => <span>{text}</span>,
@@ -488,7 +525,7 @@ describe('Editor', () => {
           { id: 'v1', tipo: 'varilla' },
           { id: 'v2', tipo: 'varilla' },
         ],
-        pasos: [
+      pasos: [
           {
             posiciones: {
               ca1: { x: 4.5, y: 9 },
@@ -498,6 +535,127 @@ describe('Editor', () => {
               ab2: { x: 4.5, y: -5 },
               v1: { x: 6, y: 9 },
               v2: { x: 3, y: 9 },
+            },
+          },
+        ],
+      },
+    })
+  })
+
+  it('agrega, edita propiedades, tamaños, manejadores y orden de capas de todas las marcas en el PUT', async () => {
+    const pedidos = apiFalsa({
+      'GET /api/ejercicios/1': json(ejercicio()),
+      'PUT /api/ejercicios/1': json(ejercicio({ version: 4 })),
+    })
+
+    montar()
+    await screen.findByRole('heading', { name: 'Recepción en W' })
+    vi.useFakeTimers()
+
+    const cancha = screen.getByTestId('cancha-contenedor')
+    const soltar = (item: unknown, clientX: number, clientY: number) => {
+      const eventoDrop = createEvent.drop(cancha)
+      Object.defineProperties(eventoDrop, {
+        clientX: { value: clientX },
+        clientY: { value: clientY },
+        dataTransfer: {
+          value: {
+            getData: (tipo: string) => (tipo === TIPO_ARRASTRE ? JSON.stringify(item) : ''),
+          },
+        },
+      })
+      fireEvent(cancha, eventoDrop)
+    }
+
+    // Zona por clic en el centro: color a Verde, Ancho (m) a 5 y luego arrastrar esquina SE a (7, 12.5).
+    fireEvent.click(screen.getByRole('button', { name: 'Zona' }))
+    expect(screen.queryByRole('button', { name: 'Blanco' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Verde' }))
+    fireEvent.change(screen.getByLabelText('Ancho (m)'), { target: { value: '5' } })
+
+    const manejadorSe = screen.getByTestId('manejador-z1-se')
+    manejadorSe.dataset.dragX = '525'
+    manejadorSe.dataset.dragY = '300'
+    fireEvent.dragEnd(manejadorSe)
+    expect(screen.getByLabelText('Ancho (m)')).toHaveValue('6')
+    expect(screen.getByLabelText('Alto (m)')).toHaveValue('4')
+
+    // Soltar Tape línea en (x=3, y=4 -> px=270, py=180) y arrastrar extremo fin a (x=4, y=7 -> px=360, py=210).
+    soltar({ tipo: 'tape', forma: 'linea' }, 270, 180)
+    expect(screen.getByRole('button', { name: 'Blanco' })).toBeInTheDocument()
+    const manejadorTapeFin = screen.getByTestId('manejador-t1-fin')
+    manejadorTapeFin.dataset.dragX = '360'
+    manejadorTapeFin.dataset.dragY = '210'
+    fireEvent.dragEnd(manejadorTapeFin)
+
+    // Agregar Tape zona, cambiar Alto (m) a 2 y color a Rojo.
+    fireEvent.click(screen.getByRole('button', { name: 'Tape zona' }))
+    fireEvent.change(screen.getByLabelText('Alto (m)'), { target: { value: '2' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Rojo' }))
+
+    // Agregar Flecha, cambiar color a Azul, trazo a Punteada y arrastrar extremo inicio a (x=2, y=5 -> px=300, py=150).
+    fireEvent.click(screen.getByRole('button', { name: 'Flecha' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Azul' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Punteada' }))
+    const manejadorFlechaInicio = screen.getByTestId('manejador-f1-inicio')
+    manejadorFlechaInicio.dataset.dragX = '300'
+    manejadorFlechaInicio.dataset.dragY = '150'
+    fireEvent.dragEnd(manejadorFlechaInicio)
+    const flechaKonva = screen.getByTestId('konva-arrow')
+    expect(flechaKonva).toHaveAttribute('data-stroke', '#2563eb')
+    expect(flechaKonva.getAttribute('data-dash')).not.toBe('')
+
+    // Agregar Texto, editar contenido, tamaño Grande y color Amarillo.
+    fireEvent.click(screen.getByRole('button', { name: 'Texto' }))
+    fireEvent.change(screen.getByLabelText('Texto'), { target: { value: 'Bloqueo doble' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Grande' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Amarillo' }))
+    expect(screen.getByTestId('grupo-tx1')).toHaveTextContent('Bloqueo doble')
+
+    // Verificar orden de capas: zona y tapes antes de la jugadora; flecha y texto después.
+    const jugadoraEl = screen.getByTestId('grupo-j1')
+    const zonaEl = screen.getByTestId('grupo-z1')
+    const tapeLineaEl = screen.getByTestId('grupo-t1')
+    const tapeZonaEl = screen.getByTestId('grupo-t2')
+    const flechaEl = screen.getByTestId('grupo-f1')
+    const textoEl = screen.getByTestId('grupo-tx1')
+    expect(zonaEl.compareDocumentPosition(jugadoraEl) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(tapeLineaEl.compareDocumentPosition(jugadoraEl) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(tapeZonaEl.compareDocumentPosition(jugadoraEl) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(jugadoraEl.compareDocumentPosition(flechaEl) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(jugadoraEl.compareDocumentPosition(textoEl) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+
+    // Borrar Tape zona seleccionada.
+    fireEvent.click(tapeZonaEl)
+    fireEvent.click(screen.getByRole('button', { name: 'Borrar seleccionado' }))
+    expect(screen.queryByTestId('grupo-t2')).not.toBeInTheDocument()
+
+    // Verificar el JSON final en el PUT tras 2 s.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2000)
+    })
+
+    const puts = pedidos.filter((p) => p.metodo === 'PUT')
+    expect(puts).toHaveLength(1)
+    expect(puts[0].cuerpo).toMatchObject({
+      version: 3,
+      dibujo: {
+        version: 1,
+        elementos: [
+          { id: 'j1', tipo: 'jugadora', puesto: 'armadora' },
+          { id: 'z1', tipo: 'zona', color: 'verde', ancho: 6, alto: 4 },
+          { id: 't1', tipo: 'tape', forma: 'linea', color: 'blanco' },
+          { id: 'f1', tipo: 'flecha', color: 'azul', trazo: 'punteada' },
+          { id: 'tx1', tipo: 'texto', texto: 'Bloqueo doble', tamano: 'grande', color: 'amarillo' },
+        ],
+        pasos: [
+          {
+            posiciones: {
+              j1: { x: 4.5, y: 9 },
+              z1: { x: 5, y: 9.5 },
+              t1: { x: 3, y: 2.5, x2: 4, y2: 7 },
+              f1: { x: 2, y: 5, x2: 4.5, y2: 10.5 },
+              tx1: { x: 4.5, y: 9 },
             },
           },
         ],

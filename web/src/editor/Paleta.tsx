@@ -1,24 +1,54 @@
-import { Box, Button, Group, Stack, Text } from '@mantine/core'
+import { Box, Button, Group, NumberInput, Stack, Text, TextInput } from '@mantine/core'
 import type { DragEvent } from 'react'
 
+import { AREA_ANCHO, AREA_LARGO } from './coordenadas'
 import {
   COLOR_POR_DEFECTO_ARO,
   COLOR_POR_DEFECTO_CONO,
-  COLORES_MATERIAL,
-  type ColorMaterial,
+  COLOR_POR_DEFECTO_FLECHA,
+  COLOR_POR_DEFECTO_ZONA,
+  colorDeElemento,
+  coloresDisponiblesPara,
+  type ColorMarca,
+  type ElementoDibujo,
+  esRectanguloRedimensionable,
+  ESTILO_COLOR,
   ESTILO_COLOR_MATERIAL,
   ESTILO_PUESTO,
   type ItemPaleta,
   PUESTOS,
+  TAMANO_MIN_ZONA,
+  tamanoDeRectangulo,
+  TAMANOS_TEXTO,
+  type TamanoTexto,
+  tamanoTextoDeElemento,
+  textoDeElemento,
   TIPO_ARRASTRE,
+  trazoDeFlecha,
+  TRAZOS_FLECHA,
+  type TrazoFlecha,
 } from './modelo'
+
+const ETIQUETA_TRAZO: Record<TrazoFlecha, string> = {
+  continua: 'Continua',
+  punteada: 'Punteada',
+}
+
+const ETIQUETA_TAMANO_TEXTO: Record<TamanoTexto, string> = {
+  chico: 'Chico',
+  mediano: 'Mediano',
+  grande: 'Grande',
+}
 
 interface Props {
   alAgregar: (item: ItemPaleta) => void
-  haySeleccion: boolean
+  elementoSeleccionado: ElementoDibujo | null
   alBorrarSeleccionado: () => void
-  colorSeleccionado: ColorMaterial | null
-  alCambiarColor: (color: ColorMaterial) => void
+  alCambiarColor: (color: ColorMarca) => void
+  alCambiarTrazo: (trazo: TrazoFlecha) => void
+  alCambiarTamano: (cambio: { ancho?: number; alto?: number }) => void
+  alCambiarTexto: (texto: string) => void
+  alCambiarTamanoTexto: (tamano: TamanoTexto) => void
   arosBasquetLlenos: boolean
   hayVarillas: boolean
   alRepartirVarillas: () => void
@@ -31,14 +61,31 @@ function iniciarArrastre(e: DragEvent<HTMLButtonElement>, item: ItemPaleta) {
 
 export function Paleta({
   alAgregar,
-  haySeleccion,
+  elementoSeleccionado,
   alBorrarSeleccionado,
-  colorSeleccionado,
   alCambiarColor,
+  alCambiarTrazo,
+  alCambiarTamano,
+  alCambiarTexto,
+  alCambiarTamanoTexto,
   arosBasquetLlenos,
   hayVarillas,
   alRepartirVarillas,
 }: Props) {
+  const coloresDisponibles = elementoSeleccionado ? coloresDisponiblesPara(elementoSeleccionado) : null
+  const colorActual = elementoSeleccionado && coloresDisponibles ? colorDeElemento(elementoSeleccionado) : null
+  const tamanoRect =
+    elementoSeleccionado && esRectanguloRedimensionable(elementoSeleccionado)
+      ? tamanoDeRectangulo(elementoSeleccionado)
+      : null
+  const trazoActual = elementoSeleccionado?.tipo === 'flecha' ? trazoDeFlecha(elementoSeleccionado) : null
+  const esTexto = elementoSeleccionado?.tipo === 'texto'
+
+  function manejarCambioMedida(clave: 'ancho' | 'alto', valor: string | number) {
+    const numero = typeof valor === 'number' ? valor : Number(valor)
+    if (!Number.isFinite(numero) || numero < TAMANO_MIN_ZONA) return
+    alCambiarTamano(clave === 'ancho' ? { ancho: numero } : { alto: numero })
+  }
   return (
     <Stack w={190} gap="md" style={{ flexShrink: 0 }}>
       <Stack gap="xs">
@@ -217,15 +264,128 @@ export function Paleta({
         </Button>
       </Stack>
 
-      {colorSeleccionado !== null && (
+      <Stack gap="xs">
+        <Text size="sm" fw={600}>
+          Marcas
+        </Text>
+        <Button
+          variant="default"
+          justify="flex-start"
+          draggable
+          onClick={() => alAgregar({ tipo: 'tape', forma: 'linea' })}
+          onDragStart={(e) => iniciarArrastre(e, { tipo: 'tape', forma: 'linea' })}
+          leftSection={
+            <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+              <rect x="2" y="8" width="16" height="4" rx="1" fill="#ffffff" stroke="#475569" strokeWidth="1.2" />
+            </svg>
+          }
+        >
+          Tape línea
+        </Button>
+
+        <Button
+          variant="default"
+          justify="flex-start"
+          draggable
+          onClick={() => alAgregar({ tipo: 'tape', forma: 'zona' })}
+          onDragStart={(e) => iniciarArrastre(e, { tipo: 'tape', forma: 'zona' })}
+          leftSection={
+            <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+              <rect x="3" y="4" width="14" height="12" fill="none" stroke="#475569" strokeWidth="3.5" />
+              <rect x="3" y="4" width="14" height="12" fill="none" stroke="#ffffff" strokeWidth="1.8" />
+            </svg>
+          }
+        >
+          Tape zona
+        </Button>
+
+        <Button
+          variant="default"
+          justify="flex-start"
+          draggable
+          onClick={() => alAgregar({ tipo: 'flecha' })}
+          onDragStart={(e) => iniciarArrastre(e, { tipo: 'flecha' })}
+          leftSection={
+            <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+              <line
+                x1="3"
+                y1="10"
+                x2="14"
+                y2="10"
+                stroke={ESTILO_COLOR[COLOR_POR_DEFECTO_FLECHA].hex}
+                strokeWidth="2.2"
+                strokeLinecap="round"
+              />
+              <polygon points="12,5.5 18,10 12,14.5" fill={ESTILO_COLOR[COLOR_POR_DEFECTO_FLECHA].hex} />
+            </svg>
+          }
+        >
+          Flecha
+        </Button>
+
+        <Button
+          variant="default"
+          justify="flex-start"
+          draggable
+          onClick={() => alAgregar({ tipo: 'zona' })}
+          onDragStart={(e) => iniciarArrastre(e, { tipo: 'zona' })}
+          leftSection={
+            <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+              <rect
+                x="3"
+                y="4"
+                width="14"
+                height="12"
+                rx="1.5"
+                fill={ESTILO_COLOR[COLOR_POR_DEFECTO_ZONA].hex}
+                fillOpacity="0.28"
+                stroke={ESTILO_COLOR[COLOR_POR_DEFECTO_ZONA].hex}
+                strokeWidth="1.8"
+              />
+            </svg>
+          }
+        >
+          Zona
+        </Button>
+
+        <Button
+          variant="default"
+          justify="flex-start"
+          draggable
+          onClick={() => alAgregar({ tipo: 'texto' })}
+          onDragStart={(e) => iniciarArrastre(e, { tipo: 'texto' })}
+          leftSection={
+            <Box
+              aria-hidden="true"
+              style={{
+                width: 20,
+                height: 20,
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontWeight: 800,
+                fontSize: 15,
+                color: '#0f172a',
+              }}
+            >
+              T
+            </Box>
+          }
+        >
+          Texto
+        </Button>
+      </Stack>
+
+      {coloresDisponibles !== null && colorActual !== null && (
         <Stack gap={6}>
           <Text size="xs" fw={600}>
             Color
           </Text>
           <Group gap={6} role="group" aria-label="Color">
-            {COLORES_MATERIAL.map((color) => {
-              const estilo = ESTILO_COLOR_MATERIAL[color]
-              const activo = color === colorSeleccionado
+            {coloresDisponibles.map((color) => {
+              const estilo = ESTILO_COLOR[color]
+              const activo = color === colorActual
+              const esBlanco = color === 'blanco'
               return (
                 <button
                   key={color}
@@ -238,8 +398,8 @@ export function Paleta({
                     height: 24,
                     borderRadius: '50%',
                     backgroundColor: estilo.hex,
-                    border: activo ? '2px solid #0f172a' : '1px solid #cbd5e1',
-                    outline: activo ? '2px solid #ffffff' : 'none',
+                    border: activo ? '2px solid #0f172a' : esBlanco ? '1px solid #94a3b8' : '1px solid #cbd5e1',
+                    outline: activo ? (esBlanco ? '2px solid #cbd5e1' : '2px solid #ffffff') : 'none',
                     outlineOffset: -4,
                     padding: 0,
                     cursor: 'pointer',
@@ -251,10 +411,94 @@ export function Paleta({
         </Stack>
       )}
 
+      {trazoActual !== null && (
+        <Stack gap={6}>
+          <Text size="xs" fw={600}>
+            Trazo
+          </Text>
+          <Group gap={4} role="group" aria-label="Trazo">
+            {TRAZOS_FLECHA.map((trazo) => {
+              const activo = trazo === trazoActual
+              return (
+                <Button
+                  key={trazo}
+                  size="compact-xs"
+                  variant={activo ? 'filled' : 'default'}
+                  aria-pressed={activo}
+                  onClick={() => alCambiarTrazo(trazo)}
+                >
+                  {ETIQUETA_TRAZO[trazo]}
+                </Button>
+              )
+            })}
+          </Group>
+        </Stack>
+      )}
+
+      {tamanoRect !== null && (
+        <Stack gap={6}>
+          <NumberInput
+            size="xs"
+            label="Ancho (m)"
+            min={TAMANO_MIN_ZONA}
+            max={AREA_LARGO}
+            step={0.5}
+            decimalScale={2}
+            allowNegative={false}
+            clampBehavior="blur"
+            value={tamanoRect.ancho}
+            onChange={(valor) => manejarCambioMedida('ancho', valor)}
+          />
+          <NumberInput
+            size="xs"
+            label="Alto (m)"
+            min={TAMANO_MIN_ZONA}
+            max={AREA_ANCHO}
+            step={0.5}
+            decimalScale={2}
+            allowNegative={false}
+            clampBehavior="blur"
+            value={tamanoRect.alto}
+            onChange={(valor) => manejarCambioMedida('alto', valor)}
+          />
+        </Stack>
+      )}
+
+      {esTexto && elementoSeleccionado && (
+        <Stack gap={6}>
+          <TextInput
+            size="xs"
+            label="Texto"
+            maxLength={120}
+            value={textoDeElemento(elementoSeleccionado)}
+            onChange={(e) => alCambiarTexto(e.currentTarget.value)}
+          />
+          <Text size="xs" fw={600}>
+            Tamaño
+          </Text>
+          <Group gap={4} role="group" aria-label="Tamaño">
+            {TAMANOS_TEXTO.map((tamano) => {
+              const activo = tamano === tamanoTextoDeElemento(elementoSeleccionado)
+              return (
+                <Button
+                  key={tamano}
+                  size="compact-xs"
+                  variant={activo ? 'filled' : 'default'}
+                  aria-pressed={activo}
+                  onClick={() => alCambiarTamanoTexto(tamano)}
+                >
+                  {ETIQUETA_TAMANO_TEXTO[tamano]}
+                </Button>
+              )
+            })}
+          </Group>
+        </Stack>
+      )}
+
       <Button
         variant="default"
         color="red"
-        disabled={!haySeleccion}
+        disabled={elementoSeleccionado === null}
         onClick={alBorrarSeleccionado}
       >
         Borrar seleccionado

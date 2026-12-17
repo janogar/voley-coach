@@ -1,5 +1,5 @@
 import { type DragEvent, useEffect, useRef, useState } from 'react'
-import { Circle, Group, Layer, Line, Rect, Stage, Text } from 'react-konva'
+import { Arrow, Circle, Group, Layer, Line, Rect, Stage, Text } from 'react-konva'
 
 import {
   CANCHA_ANCHO,
@@ -19,13 +19,26 @@ import {
   type ElementoDibujo,
   esItemPaleta,
   esPuesto,
-  ESTILO_COLOR_MATERIAL,
+  esRectanguloRedimensionable,
+  esSegmento,
+  type EsquinaRectangulo,
+  ESTILO_COLOR,
   ESTILO_PUESTO,
+  type ExtremoSegmento,
+  extremosDeSegmento,
   type ItemPaleta,
   limitarALaRed,
+  limitarCentroRectangulo,
+  limitarDesplazamientoSegmento,
+  limitarEsquinaRectangulo,
   posicionEnPasoInicial,
   resolverPosicionAroBasquet,
+  tamanoDeRectangulo,
+  type TamanoTexto,
+  tamanoTextoDeElemento,
+  textoDeElemento,
   TIPO_ARRASTRE,
+  trazoDeFlecha,
 } from './modelo'
 
 const ANCHO_POR_DEFECTO = 840
@@ -38,7 +51,63 @@ const TIPOS_RENDERIZABLES = new Set([
   'aro',
   'aroBasquet',
   'varilla',
+  'tape',
+  'flecha',
+  'zona',
+  'texto',
 ])
+
+const ESQUINAS_RECTANGULO: readonly EsquinaRectangulo[] = ['nw', 'ne', 'sw', 'se']
+
+type VistaPrevia =
+  | { tipo: 'segmento'; id: string; extremo: ExtremoSegmento; punto: Punto }
+  | { tipo: 'esquina'; id: string; esquina: EsquinaRectangulo; punto: Punto }
+  | null
+
+function capaDeOrden(el: ElementoDibujo): number {
+  switch (el.tipo) {
+    case 'zona':
+      return 0
+    case 'tape':
+      return 1
+    case 'flecha':
+      return 3
+    case 'texto':
+      return 4
+    default:
+      return 2
+  }
+}
+
+function hexARgba(hex: string, alfa: number): string {
+  const limpio = hex.replace('#', '')
+  const r = Number.parseInt(limpio.slice(0, 2), 16)
+  const g = Number.parseInt(limpio.slice(2, 4), 16)
+  const b = Number.parseInt(limpio.slice(4, 6), 16)
+  return `rgba(${r}, ${g}, ${b}, ${alfa})`
+}
+
+function fontSizeTexto(tamano: TamanoTexto, escala: number): number {
+  switch (tamano) {
+    case 'chico':
+      return Math.max(11, escala * 0.45)
+    case 'grande':
+      return Math.max(18, escala * 0.9)
+    case 'mediano':
+      return Math.max(14, escala * 0.65)
+  }
+}
+
+function puntoEsquina(
+  centro: Punto,
+  ancho: number,
+  alto: number,
+  esquina: EsquinaRectangulo,
+): Punto {
+  const dx = esquina === 'nw' || esquina === 'ne' ? -alto / 2 : alto / 2
+  const dy = esquina === 'nw' || esquina === 'sw' ? -ancho / 2 : ancho / 2
+  return { x: centro.x + dx, y: centro.y + dy }
+}
 
 function dibujarElemento(
   el: ElementoDibujo,
@@ -213,7 +282,7 @@ function dibujarElemento(
 
   if (el.tipo === 'cono') {
     const r = escala * 0.45
-    const hex = ESTILO_COLOR_MATERIAL[colorDeElemento(el as { tipo: 'cono'; color?: unknown })].hex
+    const hex = ESTILO_COLOR[colorDeElemento(el)].hex
     return (
       <>
         {seleccionado && (
@@ -238,7 +307,7 @@ function dibujarElemento(
 
   if (el.tipo === 'aro') {
     const radio = escala * 0.55
-    const hex = ESTILO_COLOR_MATERIAL[colorDeElemento(el as { tipo: 'aro'; color?: unknown })].hex
+    const hex = ESTILO_COLOR[colorDeElemento(el)].hex
     const grosor = Math.max(3, escala * 0.14)
     return (
       <>
@@ -318,6 +387,53 @@ function dibujarElemento(
     )
   }
 
+  if (el.tipo === 'texto') {
+    const contenido = textoDeElemento(el)
+    const tamano = tamanoTextoDeElemento(el)
+    const fontSize = fontSizeTexto(tamano, escala)
+    const hex = ESTILO_COLOR[colorDeElemento(el)].hex
+    const anchoCaja = Math.max(escala * 1.5, contenido.length * fontSize * 0.62 + 12)
+    const altoCaja = fontSize + 10
+    return (
+      <>
+        <Rect
+          x={-anchoCaja / 2}
+          y={-altoCaja / 2}
+          width={anchoCaja}
+          height={altoCaja}
+          cornerRadius={4}
+          fill="rgba(255, 255, 255, 0.65)"
+        />
+        {seleccionado && (
+          <Rect
+            x={-anchoCaja / 2 - 3}
+            y={-altoCaja / 2 - 3}
+            width={anchoCaja + 6}
+            height={altoCaja + 6}
+            cornerRadius={5}
+            stroke="#0f172a"
+            strokeWidth={2}
+            dash={[4, 3]}
+            listening={false}
+          />
+        )}
+        <Text
+          x={-anchoCaja / 2}
+          y={-altoCaja / 2}
+          width={anchoCaja}
+          height={altoCaja}
+          text={contenido}
+          align="center"
+          verticalAlign="middle"
+          fill={hex}
+          fontStyle="bold"
+          fontSize={fontSize}
+          listening={false}
+        />
+      </>
+    )
+  }
+
   // varilla
   const largo = escala * 0.9
   const grosor = Math.max(8, escala * 0.28)
@@ -387,12 +503,158 @@ interface Props {
   seleccionadoId: string | null
   alSeleccionar: (id: string | null) => void
   alMover: (id: string, posicion: Punto) => void
+  alMoverExtremo: (id: string, extremo: ExtremoSegmento, posicion: Punto) => void
+  alRedimensionarEsquina: (id: string, esquina: EsquinaRectangulo, posicion: Punto) => void
   alSoltarNuevo: (item: ItemPaleta, posicion: Punto) => void
 }
 
-export function Cancha({ dibujo, seleccionadoId, alSeleccionar, alMover, alSoltarNuevo }: Props) {
+function dibujarMarcaSegmento(
+  el: ElementoDibujo,
+  dxPx: number,
+  dyPx: number,
+  escala: number,
+  seleccionado: boolean,
+) {
+  const color = colorDeElemento(el)
+  const hex = ESTILO_COLOR[color].hex
+  if (el.tipo === 'flecha') {
+    const trazo = trazoDeFlecha(el)
+    return (
+      <Arrow
+        points={[0, 0, dxPx, dyPx]}
+        stroke={hex}
+        fill={hex}
+        strokeWidth={Math.max(2.5, escala * 0.1)}
+        pointerLength={Math.max(10, escala * 0.4)}
+        pointerWidth={Math.max(8, escala * 0.32)}
+        dash={trazo === 'punteada' ? [escala * 0.35, escala * 0.25] : undefined}
+        hitStrokeWidth={Math.max(16, escala * 0.5)}
+      />
+    )
+  }
+  // tape línea
+  const grosor = Math.max(4, escala * 0.16)
+  return (
+    <>
+      {color === 'blanco' && (
+        <Line
+          points={[0, 0, dxPx, dyPx]}
+          stroke="#475569"
+          strokeWidth={grosor + 2}
+          lineCap="round"
+          listening={false}
+        />
+      )}
+      <Line
+        points={[0, 0, dxPx, dyPx]}
+        stroke={hex}
+        strokeWidth={grosor}
+        lineCap="round"
+        hitStrokeWidth={Math.max(16, escala * 0.5)}
+      />
+      {seleccionado && (
+        <Line
+          points={[0, 0, dxPx, dyPx]}
+          stroke="#0f172a"
+          strokeWidth={1.5}
+          dash={[4, 3]}
+          listening={false}
+        />
+      )}
+    </>
+  )
+}
+
+function dibujarMarcaRectangulo(
+  el: ElementoDibujo,
+  ancho: number,
+  alto: number,
+  escala: number,
+  seleccionado: boolean,
+) {
+  const w = ancho * escala
+  const h = alto * escala
+  const color = colorDeElemento(el)
+  const hex = ESTILO_COLOR[color].hex
+  if (el.tipo === 'zona') {
+    return (
+      <>
+        <Rect
+          x={-w / 2}
+          y={-h / 2}
+          width={w}
+          height={h}
+          fill={hexARgba(hex, 0.25)}
+          stroke={hex}
+          strokeWidth={Math.max(1.5, escala * 0.06)}
+        />
+        {seleccionado && (
+          <Rect
+            x={-w / 2 - 4}
+            y={-h / 2 - 4}
+            width={w + 8}
+            height={h + 8}
+            stroke="#0f172a"
+            strokeWidth={2}
+            dash={[4, 3]}
+            listening={false}
+          />
+        )}
+      </>
+    )
+  }
+  // tape zona
+  const grosor = Math.max(4, escala * 0.16)
+  return (
+    <>
+      {color === 'blanco' && (
+        <Rect
+          x={-w / 2}
+          y={-h / 2}
+          width={w}
+          height={h}
+          stroke="#475569"
+          strokeWidth={grosor + 2}
+          listening={false}
+        />
+      )}
+      <Rect
+        x={-w / 2}
+        y={-h / 2}
+        width={w}
+        height={h}
+        stroke={hex}
+        strokeWidth={grosor}
+        hitStrokeWidth={Math.max(16, escala * 0.5)}
+      />
+      {seleccionado && (
+        <Rect
+          x={-w / 2 - grosor / 2 - 3}
+          y={-h / 2 - grosor / 2 - 3}
+          width={w + grosor + 6}
+          height={h + grosor + 6}
+          stroke="#0f172a"
+          strokeWidth={2}
+          dash={[4, 3]}
+          listening={false}
+        />
+      )}
+    </>
+  )
+}
+
+export function Cancha({
+  dibujo,
+  seleccionadoId,
+  alSeleccionar,
+  alMover,
+  alMoverExtremo,
+  alRedimensionarEsquina,
+  alSoltarNuevo,
+}: Props) {
   const contenedorRef = useRef<HTMLDivElement | null>(null)
   const [anchoDisponible, setAnchoDisponible] = useState(ANCHO_POR_DEFECTO)
+  const [vistaPrevia, setVistaPrevia] = useState<VistaPrevia>(null)
 
   useEffect(() => {
     const nodo = contenedorRef.current
@@ -448,6 +710,53 @@ export function Cancha({ dibujo, seleccionadoId, alSeleccionar, alMover, alSolta
     if (!Number.isFinite(px) || !Number.isFinite(py)) return
     const posicion = limitarAlArea(pantallaAMetros({ x: px, y: py }, escala))
     alSoltarNuevo(parsed, posicion)
+  }
+
+  const elementosOrdenados = [...dibujo.elementos].sort((a, b) => capaDeOrden(a) - capaDeOrden(b))
+  const elementoSeleccionado =
+    seleccionadoId === null ? null : (dibujo.elementos.find((e) => e.id === seleccionadoId) ?? null)
+
+  function geometriaSegmento(elId: string) {
+    const base = extremosDeSegmento(dibujo, elId)
+    if (!base) return null
+    if (vistaPrevia?.tipo === 'segmento' && vistaPrevia.id === elId) {
+      const punto = limitarAlArea(vistaPrevia.punto)
+      return vistaPrevia.extremo === 'inicio'
+        ? { inicio: punto, fin: base.fin }
+        : { inicio: base.inicio, fin: punto }
+    }
+    return base
+  }
+
+  function geometriaRectangulo(el: ElementoDibujo) {
+    const centroBase = posicionEnPasoInicial(dibujo, el.id)
+    if (!centroBase) return null
+    const { ancho: anchoBase, alto: altoBase } = tamanoDeRectangulo(el)
+    if (vistaPrevia?.tipo === 'esquina' && vistaPrevia.id === el.id) {
+      const ajustado = limitarEsquinaRectangulo(
+        centroBase,
+        anchoBase,
+        altoBase,
+        vistaPrevia.esquina,
+        vistaPrevia.punto,
+      )
+      return {
+        centroBase,
+        anchoBase,
+        altoBase,
+        centro: ajustado.centro,
+        ancho: ajustado.ancho,
+        alto: ajustado.alto,
+      }
+    }
+    return {
+      centroBase,
+      anchoBase,
+      altoBase,
+      centro: centroBase,
+      ancho: anchoBase,
+      alto: altoBase,
+    }
   }
 
   return (
@@ -528,13 +837,86 @@ export function Cancha({ dibujo, seleccionadoId, alSeleccionar, alMover, alSolta
         </Layer>
 
         <Layer>
-          {dibujo.elementos.map((el) => {
+          {elementosOrdenados.map((el) => {
+            if (!TIPOS_RENDERIZABLES.has(el.tipo)) return null
+            const seleccionado = el.id === seleccionadoId
+
+            if (esSegmento(el)) {
+              const seg = geometriaSegmento(el.id)
+              if (!seg) return null
+              const pInicio = metrosAPantalla(seg.inicio, escala)
+              const pFin = metrosAPantalla(seg.fin, escala)
+              const dxPx = pFin.x - pInicio.x
+              const dyPx = pFin.y - pInicio.y
+              return (
+                <Group
+                  key={el.id}
+                  name={el.id}
+                  x={pInicio.x}
+                  y={pInicio.y}
+                  draggable
+                  dragBoundFunc={(posAbs) => {
+                    const metros = pantallaAMetros(posAbs, escala)
+                    const ajustado = limitarDesplazamientoSegmento(seg.inicio, seg.fin, metros)
+                    return metrosAPantalla(ajustado.inicio, escala)
+                  }}
+                  onClick={(e) => {
+                    e.cancelBubble = true
+                    alSeleccionar(el.id)
+                  }}
+                  onTap={(e) => {
+                    e.cancelBubble = true
+                    alSeleccionar(el.id)
+                  }}
+                  onDragStart={() => alSeleccionar(el.id)}
+                  onDragEnd={(e) => {
+                    alMover(el.id, pantallaAMetros({ x: e.target.x(), y: e.target.y() }, escala))
+                  }}
+                >
+                  {dibujarMarcaSegmento(el, dxPx, dyPx, escala, seleccionado)}
+                </Group>
+              )
+            }
+
+            if (esRectanguloRedimensionable(el)) {
+              const rect = geometriaRectangulo(el)
+              if (!rect) return null
+              const p = metrosAPantalla(rect.centro, escala)
+              return (
+                <Group
+                  key={el.id}
+                  name={el.id}
+                  x={p.x}
+                  y={p.y}
+                  draggable
+                  dragBoundFunc={(posAbs) => {
+                    const metros = pantallaAMetros(posAbs, escala)
+                    return metrosAPantalla(
+                      limitarCentroRectangulo(metros, rect.ancho, rect.alto),
+                      escala,
+                    )
+                  }}
+                  onClick={(e) => {
+                    e.cancelBubble = true
+                    alSeleccionar(el.id)
+                  }}
+                  onTap={(e) => {
+                    e.cancelBubble = true
+                    alSeleccionar(el.id)
+                  }}
+                  onDragStart={() => alSeleccionar(el.id)}
+                  onDragEnd={(e) => {
+                    alMover(el.id, pantallaAMetros({ x: e.target.x(), y: e.target.y() }, escala))
+                  }}
+                >
+                  {dibujarMarcaRectangulo(el, rect.ancho, rect.alto, escala, seleccionado)}
+                </Group>
+              )
+            }
+
             const pos = posicionEnPasoInicial(dibujo, el.id)
             if (!pos) return null
-            if (!TIPOS_RENDERIZABLES.has(el.tipo)) return null
-
             const p = metrosAPantalla(pos, escala)
-            const seleccionado = el.id === seleccionadoId
 
             return (
               <Group
@@ -573,6 +955,122 @@ export function Cancha({ dibujo, seleccionadoId, alSeleccionar, alMover, alSolta
               </Group>
             )
           })}
+
+          {elementoSeleccionado &&
+            esSegmento(elementoSeleccionado) &&
+            (() => {
+              const seg = geometriaSegmento(elementoSeleccionado.id)
+              if (!seg) return null
+              const extremos: readonly { clave: ExtremoSegmento; punto: Punto }[] = [
+                { clave: 'inicio', punto: seg.inicio },
+                { clave: 'fin', punto: seg.fin },
+              ]
+              return extremos.map(({ clave, punto }) => {
+                const p = metrosAPantalla(punto, escala)
+                return (
+                  <Circle
+                    key={`manejador-${elementoSeleccionado.id}-${clave}`}
+                    name={`manejador-${elementoSeleccionado.id}-${clave}`}
+                    x={p.x}
+                    y={p.y}
+                    radius={6}
+                    fill="#ffffff"
+                    stroke="#0f172a"
+                    strokeWidth={2}
+                    hitStrokeWidth={12}
+                    draggable
+                    dragBoundFunc={(posAbs) =>
+                      metrosAPantalla(limitarAlArea(pantallaAMetros(posAbs, escala)), escala)
+                    }
+                    onClick={(e) => {
+                      e.cancelBubble = true
+                    }}
+                    onTap={(e) => {
+                      e.cancelBubble = true
+                    }}
+                    onDragMove={(e) => {
+                      setVistaPrevia({
+                        tipo: 'segmento',
+                        id: elementoSeleccionado.id,
+                        extremo: clave,
+                        punto: pantallaAMetros({ x: e.target.x(), y: e.target.y() }, escala),
+                      })
+                    }}
+                    onDragEnd={(e) => {
+                      setVistaPrevia(null)
+                      alMoverExtremo(
+                        elementoSeleccionado.id,
+                        clave,
+                        pantallaAMetros({ x: e.target.x(), y: e.target.y() }, escala),
+                      )
+                    }}
+                  />
+                )
+              })
+            })()}
+
+          {elementoSeleccionado &&
+            esRectanguloRedimensionable(elementoSeleccionado) &&
+            (() => {
+              const rect = geometriaRectangulo(elementoSeleccionado)
+              if (!rect) return null
+              return ESQUINAS_RECTANGULO.map((esquina) => {
+                const p = metrosAPantalla(
+                  puntoEsquina(rect.centro, rect.ancho, rect.alto, esquina),
+                  escala,
+                )
+                return (
+                  <Circle
+                    key={`manejador-${elementoSeleccionado.id}-${esquina}`}
+                    name={`manejador-${elementoSeleccionado.id}-${esquina}`}
+                    x={p.x}
+                    y={p.y}
+                    radius={6}
+                    fill="#ffffff"
+                    stroke="#0f172a"
+                    strokeWidth={2}
+                    hitStrokeWidth={12}
+                    draggable
+                    dragBoundFunc={(posAbs) => {
+                      const metros = pantallaAMetros(posAbs, escala)
+                      const ajustado = limitarEsquinaRectangulo(
+                        rect.centroBase,
+                        rect.anchoBase,
+                        rect.altoBase,
+                        esquina,
+                        metros,
+                      )
+                      return metrosAPantalla(
+                        puntoEsquina(ajustado.centro, ajustado.ancho, ajustado.alto, esquina),
+                        escala,
+                      )
+                    }}
+                    onClick={(e) => {
+                      e.cancelBubble = true
+                    }}
+                    onTap={(e) => {
+                      e.cancelBubble = true
+                    }}
+                    onDragMove={(e) => {
+                      setVistaPrevia({
+                        tipo: 'esquina',
+                        id: elementoSeleccionado.id,
+                        esquina,
+                        punto: pantallaAMetros({ x: e.target.x(), y: e.target.y() }, escala),
+                      })
+                    }}
+                    onDragEnd={(e) => {
+                      setVistaPrevia(null)
+                      alRedimensionarEsquina(
+                        elementoSeleccionado.id,
+                        esquina,
+                        pantallaAMetros({ x: e.target.x(), y: e.target.y() }, escala),
+                      )
+                    }}
+                  />
+                )
+              })
+            })()}
         </Layer>
       </Stage>
     </div>

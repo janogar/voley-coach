@@ -2,6 +2,13 @@
 
 Una entrada breve por sesión de trabajo, escrita con `/cierre`. La más nueva va primero.
 
+## 2026-12-18 — T11. Marcas
+
+- **Objetivo:** agregar al editor las marcas sobre la cancha (tapes de línea y zona, flechas, zonas de color y texto) con controles de tamaño, color, trazo y orden de capas.
+- **Resultado:** extendidos `web/src/editor/` (`modelo.ts`, `Paleta.tsx`, `Cancha.tsx`) y `web/src/paginas/Editor.tsx` con los 4 tipos de marcas (`tape` línea/zona, `flecha`, `zona`, `texto`), paletas de color por tipo, manejadores arrastrables en extremos y esquinas con vista previa, controles de ancho/alto en metros, trazo de flecha y texto/tamaño, capas ordenadas (zonas y tapes debajo de jugadoras y materiales; flechas y textos encima), tests de Vitest y actualización de `PROJECT_MAP.md`. Se adelantó el acuerdo de diseño para T12 en `NEXT_ACTION.md`.
+- **Verificaciones:** `./mvnw clean verify` en verde: 99 tests del backend y 85 de Vitest (5 nuevos); `npm run lint` sin errores. No se probó a mano en el navegador.
+- **Pendientes:** ninguno.
+
 ## 2026-12-17 — T10. Materiales
 
 - **Objetivo:** agregar al editor el resto de los materiales físicos (carritos de pelotas, conos, aros en el piso, aros de básquet fijos en los fondos y varillas en la red con enganche y reparto a distancias iguales).
