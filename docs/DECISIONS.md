@@ -40,3 +40,5 @@ Documentos relacionados: `diseno.md` (cómo es la app), `PROJECT_MAP.md` (dónde
 20. **Dirección.** El mismo Tailscale Funnel de Entrenamiento en otro puerto, sin dominio propio. Aprobada el 2026-12-17.
 21. **Orden de trabajo.** Primero usuarios y login, después el editor. Aprobada el 2026-12-17.
 22. **Nombre provisorio.** `voley-coach`, con el paquete Java `com.voleycoach`. Aprobada el 2026-12-17.
+23. **Contraseña.** Al menos 10 caracteres, igual que en Entrenamiento. Aprobada el 2026-12-17.
+24. **Acceso.** Con la contraseña temporal sin cambiar, todo lo que pide sesión da 403, salvo el cambio de contraseña. `GET /actuator/health` es público; el resto de `/actuator` pide sesión. Aprobada el 2026-12-17.

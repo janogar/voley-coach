@@ -15,18 +15,34 @@ Dónde está cada cosa y cómo se conecta. Describe lo que existe; las reglas qu
 | `pom.xml`, `mvnw` | Maven de un solo módulo (`./mvnw`). `frontend-maven-plugin` baja Node a `web/node` y arma la web en `prepare-package`; `maven-resources-plugin` la copia a `target/classes/static`; los tests de Vitest corren en `verify` |
 | `docker-compose.yml` | PostgreSQL 18 de desarrollo, en `127.0.0.1:5434` (base, usuario y contraseña `voley`). Entrenamiento usa el 5433 |
 | `.claude/launch.json` | Cómo arranca la app desde el panel de vista previa: `java -jar` del jar, puerto 8082 |
-| `src/main/java/com/voleycoach/` | Código del backend. Hoy: `VoleyCoachApplication` y `config/SpaConfig` (sirve la web y devuelve `index.html` en las rutas de la web; `/api`, `/actuator` y los archivos que faltan dan 404) |
-| `src/main/resources/application.properties` | Puerto 8082 (`PUERTO`), solo `127.0.0.1` (`DIRECCION`) y base por `DB_URL`, `DB_USER`, `DB_PASSWORD`. Hibernate solo valida |
-| `src/main/resources/db/migration/` | Migraciones Flyway. Todavía ninguna |
-| `src/test/java/com/voleycoach/` | `VoleyCoachApplicationTest` (arranque contra PostgreSQL 18 con Testcontainers), `config/SpaConfigTest` y `support/PostgresTestcontainersConfig` |
+| `src/main/java/com/voleycoach/` | Código del backend, en los paquetes de abajo, más `VoleyCoachApplication` |
+| `…/config/` | `SecurityConfig` (reglas de acceso, BCrypt y firma de tokens) y `SpaConfig` (sirve la web y devuelve `index.html` en las rutas de la web; lo que no existe en `/api` y `/actuator`, y los archivos que faltan, dan 404) |
+| `…/security/` | Usuario autenticado, conversión del JWT, carga del usuario por email y errores 401 y 403 en JSON |
+| `…/controller/` | `AuthController`, `RefreshTokenCookie` (cookie `voley_refresh`), `YoController` y `ApiExceptionHandler` (errores como `ProblemDetail`) |
+| `…/service/` | `LoginService` (login, renovación y access token), `RefreshTokenService` (rotación y margen de 60 segundos) y `excepcion/` |
+| `…/model/`, `…/repository/`, `…/dto/` | `Usuario`, `Rol` y `RefreshToken`; sus repositorios; y los cuerpos de login y de usuario |
+| `…/init/PrimerAdmin` | Crea el primer administrador desde `ADMIN_EMAIL` y `ADMIN_PASSWORD` si no hay ninguno |
+| `src/main/resources/application.properties` | Puerto 8082 (`PUERTO`), solo `127.0.0.1` (`DIRECCION`) y base por `DB_URL`, `DB_USER`, `DB_PASSWORD`. `JWT_SECRET` es obligatorio (al menos 32 bytes); `ADMIN_EMAIL` y `ADMIN_PASSWORD`, opcionales. Hibernate solo valida |
+| `src/main/resources/db/migration/` | Migraciones Flyway. `V1__usuarios.sql`: tablas `usuario` y `refresh_token` |
+| `src/test/java/com/voleycoach/` | `VoleyCoachApplicationTest` (arranque contra PostgreSQL 18 con Testcontainers), los tests de `config/`, `controller/` e `init/`, y en `support/`, `PostgresTestcontainersConfig` y `ApiTest` (base de los tests de la API: usuarios, tokens y cookies de prueba) |
+| `src/test/resources/config/application.properties` | Secreto JWT de prueba y administrador inicial apagado |
 | `web/` | React 19, Vite 8, TypeScript 6 y Mantine 9. `src/Inicio.tsx` es la página de prueba, con su test. En desarrollo, `npm run dev` usa el puerto 5174 y reenvía `/api` y `/actuator` al 8082 |
 
 ## Endpoints
 
-Solo `GET /actuator/health`, que es público.
+| Endpoint | Acceso | Qué hace |
+|---|---|---|
+| `POST /api/auth/login` | Público | Devuelve el access token (15 minutos) y deja el refresh token en la cookie `voley_refresh` |
+| `POST /api/auth/refresh` | Público, con la cookie | Rota el refresh token y devuelve un par nuevo |
+| `POST /api/auth/logout` | Público | Cierra la sesión de la cookie y la borra. Siempre 204 |
+| `GET /api/yo` | Con token | Datos del usuario autenticado |
+| `GET /actuator/health` | Público | Estado de la app |
+
+Los GET fuera de `/api` y `/actuator` son la web y son públicos. Todo lo demás pide token, y da 403 si la contraseña temporal sigue sin cambiar.
 
 ## Cómo correr la app
 
 1. `docker compose up -d`
 2. `./mvnw clean verify` arma `target/voley-coach-0.0.1-SNAPSHOT.jar` con la web adentro.
-3. `java -jar target/voley-coach-0.0.1-SNAPSHOT.jar` y abrir `http://localhost:8082`.
+3. Definir `JWT_SECRET` (al menos 32 bytes) y, la primera vez, `ADMIN_EMAIL` y `ADMIN_PASSWORD` (al menos 10 caracteres).
+4. `java -jar target/voley-coach-0.0.1-SNAPSHOT.jar` y abrir `http://localhost:8082`.

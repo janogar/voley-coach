@@ -2,6 +2,13 @@
 
 Una entrada breve por sesión de trabajo, escrita con `/cierre`. La más nueva va primero.
 
+## 2026-12-17 — T2. Usuarios y login en la API
+
+- **Objetivo:** tener usuarios, login con renovación de sesión y el primer administrador, adaptados de la app Entrenamiento.
+- **Resultado:** migración `V1` (`usuario` y `refresh_token`), `POST /api/auth/login`, `/refresh` y `/logout`, `GET /api/yo`, reglas de acceso y `PrimerAdmin`. El margen de 60 segundos usa una columna propia, `reemplazado_en`, separada de `revocado_en`. Decisiones 23 y 24. T3 queda acordada en `NEXT_ACTION.md`.
+- **Verificaciones:** `./mvnw clean verify` en verde: 42 tests del backend y 3 de Vitest. Con la app corriendo contra una base temporal en Docker: sin `JWT_SECRET` no arranca, el administrador inicial entra, `/api/yo` da 403 con el cambio pendiente y su rol al sacar la marca a mano, y el token reemplazado funciona dentro del margen y cierra todas las sesiones después.
+- **Pendientes:** la app no arranca desde el panel de vista previa sin `JWT_SECRET` en el entorno, y el margen de 60 segundos después de cerrar sesión (ver "Problemas conocidos").
+
 ## 2026-12-17 — T1. Esqueleto del proyecto
 
 - **Objetivo:** dejar el backend, la base y la web funcionando vacíos, con la estructura de la app Entrenamiento.

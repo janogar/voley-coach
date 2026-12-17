@@ -2,14 +2,14 @@
 
 En qué punto está el proyecto. Se actualiza al cerrar cada tarea, en el mismo commit.
 
-**Última actualización:** 2026-12-17, se cerró T1 (esqueleto del proyecto). Siguiente: T2.
+**Última actualización:** 2026-12-17, se cerró T2 (usuarios y login en la API). Siguiente: T3.
 
 ## Resumen
 
 - **Paso actual:** 1 (base y usuarios).
-- **Tarea actual:** T2, usuarios y login en la API. Acordada el 2026-12-17 (ver `NEXT_ACTION.md`).
+- **Tarea actual:** T3, contraseñas, bloqueos, auditoría y alta de coaches. Acordada el 2026-12-17 (ver `NEXT_ACTION.md`).
 - **Rama de trabajo:** `desarrollo`. Repositorio privado `janogar/voley-coach` conectado como `origin`; todavía no se subió nada.
-- **Tests:** 5 del backend y 3 de Vitest en verde con `./mvnw clean verify` (2026-12-17).
+- **Tests:** 42 del backend y 3 de Vitest en verde con `./mvnw clean verify` (2026-12-17).
 
 ## Hoja de ruta
 
@@ -25,7 +25,7 @@ En qué punto está el proyecto. Se actualiza al cerrar cada tarea, en el mismo 
 ## Paso 1: tareas
 
 - [x] **T1.** Esqueleto del proyecto: backend, base de datos y web que compilan y pasan tests. Hecho: 2026-12-17.
-- [ ] **T2.** Usuarios y login en la API, adaptados de la app Entrenamiento.
+- [x] **T2.** Usuarios y login en la API, adaptados de la app Entrenamiento. Hecho: 2026-12-17.
 - [ ] **T3.** Contraseñas, bloqueos, auditoría y alta de coaches por el administrador.
 - [ ] **T4.** Login, sesión y cambio de contraseña en la web.
 - [ ] **T5.** Cierre del paso 1: revisión y prueba a mano.
@@ -36,4 +36,5 @@ Las tareas de los pasos 2 a 6 se definen al empezar cada paso.
 
 ### Sin paso asignado
 
-Ninguno.
+- `.claude/launch.json` no define `JWT_SECRET`: la app no arranca desde el panel de vista previa si la variable no está en el entorno.
+- Si un token se reemplazó hace menos de 60 segundos, cerrar la sesión con el nuevo no anula el viejo hasta que pasa ese minuto.
