@@ -10,17 +10,25 @@ import {
   agregarElemento,
   borrarElemento,
   cambiarColorElemento,
-  colorDeElemento,
-  type ColorMaterial,
+  cambiarTamanoRectangulo,
+  cambiarTamanoTexto,
+  cambiarTextoElemento,
+  cambiarTrazoFlecha,
+  type ColorMarca,
   cuerpoParaGuardar,
   type Dibujo,
   dibujoVacio,
   type EjercicioConDibujo,
-  esElementoConColor,
+  type EsquinaRectangulo,
+  type ExtremoSegmento,
   type ItemPaleta,
   moverElemento,
+  moverExtremoSegmento,
   normalizarDibujo,
+  redimensionarRectanguloDesdeEsquina,
   repartirVarillas,
+  type TamanoTexto,
+  type TrazoFlecha,
 } from '../editor/modelo'
 import { Paleta } from '../editor/Paleta'
 import type { EjercicioResumen } from '../ejercicios/tipos'
@@ -205,6 +213,29 @@ function EditorActivo({ id }: { id: number }) {
     [aplicarCambio],
   )
 
+  const moverExtremo = useCallback(
+    (elementoId: string, extremo: ExtremoSegmento, posicion: Punto) => {
+      const siguiente = moverExtremoSegmento(dibujoRef.current, elementoId, extremo, posicion)
+      if (siguiente === dibujoRef.current) return
+      aplicarCambio(siguiente)
+    },
+    [aplicarCambio],
+  )
+
+  const redimensionarEsquina = useCallback(
+    (elementoId: string, esquina: EsquinaRectangulo, posicion: Punto) => {
+      const siguiente = redimensionarRectanguloDesdeEsquina(
+        dibujoRef.current,
+        elementoId,
+        esquina,
+        posicion,
+      )
+      if (siguiente === dibujoRef.current) return
+      aplicarCambio(siguiente)
+    },
+    [aplicarCambio],
+  )
+
   const borrarSeleccionado = useCallback(() => {
     if (seleccionadoId === null) return
     aplicarCambio(borrarElemento(dibujoRef.current, seleccionadoId))
@@ -212,9 +243,49 @@ function EditorActivo({ id }: { id: number }) {
   }, [seleccionadoId, aplicarCambio])
 
   const cambiarColorSeleccionado = useCallback(
-    (color: ColorMaterial) => {
+    (color: ColorMarca) => {
       if (seleccionadoId === null) return
       const siguiente = cambiarColorElemento(dibujoRef.current, seleccionadoId, color)
+      if (siguiente === dibujoRef.current) return
+      aplicarCambio(siguiente)
+    },
+    [seleccionadoId, aplicarCambio],
+  )
+
+  const cambiarTrazoSeleccionado = useCallback(
+    (trazo: TrazoFlecha) => {
+      if (seleccionadoId === null) return
+      const siguiente = cambiarTrazoFlecha(dibujoRef.current, seleccionadoId, trazo)
+      if (siguiente === dibujoRef.current) return
+      aplicarCambio(siguiente)
+    },
+    [seleccionadoId, aplicarCambio],
+  )
+
+  const cambiarTamanoSeleccionado = useCallback(
+    (cambio: { ancho?: number; alto?: number }) => {
+      if (seleccionadoId === null) return
+      const siguiente = cambiarTamanoRectangulo(dibujoRef.current, seleccionadoId, cambio)
+      if (siguiente === dibujoRef.current) return
+      aplicarCambio(siguiente)
+    },
+    [seleccionadoId, aplicarCambio],
+  )
+
+  const cambiarTextoSeleccionado = useCallback(
+    (texto: string) => {
+      if (seleccionadoId === null) return
+      const siguiente = cambiarTextoElemento(dibujoRef.current, seleccionadoId, texto)
+      if (siguiente === dibujoRef.current) return
+      aplicarCambio(siguiente)
+    },
+    [seleccionadoId, aplicarCambio],
+  )
+
+  const cambiarTamanoTextoSeleccionado = useCallback(
+    (tamano: TamanoTexto) => {
+      if (seleccionadoId === null) return
+      const siguiente = cambiarTamanoTexto(dibujoRef.current, seleccionadoId, tamano)
       if (siguiente === dibujoRef.current) return
       aplicarCambio(siguiente)
     },
@@ -310,10 +381,6 @@ function EditorActivo({ id }: { id: number }) {
 
   const elementoSeleccionado =
     seleccionadoId === null ? null : (dibujo.elementos.find((e) => e.id === seleccionadoId) ?? null)
-  const colorSeleccionado =
-    elementoSeleccionado && esElementoConColor(elementoSeleccionado)
-      ? colorDeElemento(elementoSeleccionado)
-      : null
   const arosBasquetLlenos =
     dibujo.elementos.filter((e) => e.tipo === 'aroBasquet').length >= 2
   const hayVarillas = dibujo.elementos.some((e) => e.tipo === 'varilla')
@@ -388,10 +455,13 @@ function EditorActivo({ id }: { id: number }) {
         <Group align="flex-start" gap="md" wrap="nowrap" style={{ width: '100%' }}>
           <Paleta
             alAgregar={agregarEnCentro}
-            haySeleccion={seleccionadoId !== null}
+            elementoSeleccionado={elementoSeleccionado}
             alBorrarSeleccionado={borrarSeleccionado}
-            colorSeleccionado={colorSeleccionado}
             alCambiarColor={cambiarColorSeleccionado}
+            alCambiarTrazo={cambiarTrazoSeleccionado}
+            alCambiarTamano={cambiarTamanoSeleccionado}
+            alCambiarTexto={cambiarTextoSeleccionado}
+            alCambiarTamanoTexto={cambiarTamanoTextoSeleccionado}
             arosBasquetLlenos={arosBasquetLlenos}
             hayVarillas={hayVarillas}
             alRepartirVarillas={distribuirVarillas}
@@ -401,6 +471,8 @@ function EditorActivo({ id }: { id: number }) {
             seleccionadoId={seleccionadoId}
             alSeleccionar={setSeleccionadoId}
             alMover={mover}
+            alMoverExtremo={moverExtremo}
+            alRedimensionarEsquina={redimensionarEsquina}
             alSoltarNuevo={agregarEnPosicion}
           />
         </Group>

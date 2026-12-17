@@ -2,39 +2,40 @@
 
 La próxima sesión empieza acá.
 
-## T11. Marcas
+## T12. Pasos y animación
 
-Sexta tarea del paso 2. La lista de tareas del paso está en `CURRENT_STATE.md` ("Paso 2: tareas"). Agrega al editor las marcas sobre la cancha: tapes (líneas y zonas), flechas, zonas de color y texto, con controles de tamaño.
+Séptima tarea del paso 2. La lista de tareas del paso está en `CURRENT_STATE.md` ("Paso 2: tareas"). Agrega al editor múltiples pasos, herencia de posiciones y visibilidad, recorridos rectos o curvos por tipo y controles de reproducción animada.
 
-### Acordado con el usuario (2026-12-17, en el cierre de T10)
+### Acordado con el usuario (2026-12-18, en el cierre de T11)
 
-- **Tapes (líneas y zonas):** dos botones en la paleta ("Tape línea" y "Tape zona"), ambos con `tipo: "tape"` (para que el backend cuente el material `tape`) y `forma: "linea" | "zona"`. La línea trae manejadores arrastrables en sus dos extremos; la zona es un rectángulo con borde de cinta (sin relleno) redimensionable. Color por defecto blanco, editable (blanco + los 5 colores de materiales).
-- **Flechas:** botón "Flecha" (`tipo: "flecha"`) que agrega una flecha recta con dos manejadores arrastrables (inicio y punta) además de poder moverla entera, con selector de color (negro + 5 colores) y estilo de trazo (continua / punteada).
-- **Zonas de color y controles de tamaño:** botón "Zona" (`tipo: "zona"`) que agrega un rectángulo semitransparente dibujado debajo de jugadoras y materiales para no taparlos, con selector de los 5 colores y controles de tamaño tanto con manejadores arrastrables en la cancha como con ancho/alto (en metros) en la paleta al seleccionarla (y lo mismo para "Tape zona").
-- **Texto:** botón "Texto" (`tipo: "texto"`) que agrega una etiqueta editable desde un campo de texto en la paleta al seleccionarla, con selector de tamaño (chico / mediano / grande) y color (negro + 5 colores).
+- **Barra de pasos y controles de reproducción:** barra horizontal debajo de la cancha con los pasos (`Paso 1`, `Paso 2`, ...), botones para agregar paso (hereda el estado actual), mover paso (`←` / `→`), borrar paso (siempre dejando al menos 1), duración del paso en segundos (`1,5 s` por defecto, editable entre `0,3` y `10 s`) y controles de reproducción: Reproducir / Pausar, paso anterior / siguiente, Repetir (activar/desactivar) y velocidad (`0,5×`, `1×`, `1,5×`, `2×`).
+- **Edición de recorridos y curvas entre pasos:** en cualquier paso posterior al primero, si un elemento cambió de posición respecto al paso anterior, se dibuja su trayectoria en la cancha con estilo distinto por tipo (`desplazamiento` continua gris oscuro, `saque` punteada naranja, `pase` punteada azul, `armado` punteada verde, `ataque` continua roja) y un manejador arrastrable en el punto de control para curvarla (más un botón "Recto" en la paleta para quitar la curva). En la paleta, al seleccionar el elemento en ese paso, se elige el tipo de recorrido (por defecto `desplazamiento` para jugadoras y `pase` para pelotas).
+- **Elementos ocultos en un paso:** botón "Ocultar en este paso" / "Mostrar en este paso" en la paleta. Al editar el paso, un elemento oculto se muestra atenuado (baja opacidad) para poder seleccionarlo y volver a mostrarlo; al reproducir, desaparece por completo.
+- **Herencia al reordenar o borrar pasos:** al mover o borrar un paso, se resuelve primero la posición y visibilidad efectivas de cada paso y luego se recompacta la herencia, para que cada paso conserve exactamente cómo se veía sin saltos inesperados.
 
 ### Qué hacer
 
-- Leer las decisiones 28, 32 y 33, en `diseno.md` la sección 4 (elementos de marcas) y el "Formato del dibujo" de la sección 6 (`tape`, `flecha`, `zona`, `texto`).
-- Extender `web/src/editor/modelo.ts` con los 4 tipos de marcas (ids únicos, geometría en metros dentro del área de 15 × 28 m, colores, estilo de flecha, contenido y tamaño de texto, y funciones puras para editar dimensiones, extremos, propiedades y borrado).
-- Extender `web/src/editor/Paleta.tsx` con la sección "Marcas" (Tape línea, Tape zona, Flecha, Zona, Texto) y los controles contextuales al seleccionar cada marca (color, trazo, ancho/alto en metros, texto y tamaño de letra).
-- Extender `web/src/editor/Cancha.tsx` para dibujar zonas y tapes debajo de jugadoras y materiales, flechas y textos encima, con selección, arrastre y manejadores de extremos/tamaño en la cancha.
-- Conectar las nuevas acciones en `web/src/paginas/Editor.tsx` (disparando el guardado automático existente).
-- Tests de Vitest: modelo (alta, movimiento, edición de extremos/tamaño/color/trazo/texto, límites y borrado) y editor (agregar/soltar marcas, editar propiedades y tamaños, y verificar el JSON que se guarda en el PUT).
-- Actualizar `docs/PROJECT_MAP.md` si cambia la descripción de `web/src/editor/`.
+- Leer las decisiones 30, 31, 33 y 36, y en `docs/diseno.md` la sección 4 ("Animación") y la sección 6 ("Formato del dibujo").
+- Crear `web/src/editor/animacion.ts` con la resolución de herencia por paso (posición, visibilidad, recorrido, curva) y la interpolación lineal y cuadrática Bézier entre pasos (con soporte de velocidad y repetición).
+- Extender `web/src/editor/modelo.ts` para operar sobre el paso activo (`pasoIndice`): agregar paso (copiando/heredando del anterior), reordenar y borrar pasos preservando el estado efectivo de cada paso, editar duración (`duracionMs`), alternar `visible`, cambiar tipo de `recorrido` y editar o quitar `curva`.
+- Crear `web/src/editor/BarraPasos.tsx` con los pasos, orden, borrado, duración y controles de reproducción (reproducir/pausar, paso a paso, repetir y velocidad).
+- Extender `web/src/editor/Cancha.tsx` y `web/src/editor/Paleta.tsx` para mostrar el paso activo o el fotograma animado, atenuar elementos ocultos en edición (ocultarlos en reproducción), dibujar trayectorias por tipo con manejador arrastrable de punto de control y mostrar los controles de recorrido/curva/visibilidad en la paleta.
+- Conectar pasos, edición por paso y reproducción (`requestAnimationFrame`) en `web/src/paginas/Editor.tsx` (guardando automáticamente al editar y pausando/bloqueando edición mientras reproduce).
+- Tests de Vitest: `animacion.test.ts` (herencia, interpolación recta y curva Bézier, visibilidad), `modelo.test.ts` (alta/orden/borrado de pasos con herencia, duración, recorrido, curva y visibilidad) y `Editor.test.tsx` (flujo de pasos, recorridos, ocultar/mostrar, controles de reproducción y JSON del PUT).
+- Actualizar `docs/PROJECT_MAP.md` con los archivos nuevos de `web/src/editor/`.
 
 ### Archivos
 
-- `web/src/editor/modelo.ts`, `web/src/editor/Paleta.tsx`, `web/src/editor/Cancha.tsx` y `web/src/paginas/Editor.tsx`, con sus tests (`modelo.test.ts`, `Editor.test.tsx`).
+- `web/src/editor/animacion.ts`, `web/src/editor/BarraPasos.tsx`, `web/src/editor/modelo.ts`, `web/src/editor/Cancha.tsx`, `web/src/editor/Paleta.tsx` y `web/src/paginas/Editor.tsx`, con sus tests (`animacion.test.ts`, `modelo.test.ts`, `Editor.test.tsx`).
 - `docs/PROJECT_MAP.md`.
 
 ### Terminado cuando
 
-- En el editor se pueden agregar (clic o arrastre), mover, seleccionar y borrar tapes (líneas y zonas), flechas, zonas de color y textos, y los cambios se guardan solos.
-- Los tapes línea y las flechas permiten arrastrar sus extremos; las zonas y tapes zona permiten cambiar tamaño tanto con manejadores en la cancha como con ancho/alto en la paleta; las flechas permiten cambiar color y trazo; los textos permiten editar contenido, tamaño y color; las zonas quedan dibujadas debajo de jugadoras y materiales.
+- En el editor se pueden agregar, ordenar y borrar pasos (dejando siempre al menos uno), ajustar la duración de cada paso, ocultar/mostrar elementos por paso (con herencia), mover elementos entre pasos con recorridos rectos o curvos (arrastrando el punto de control) diferenciados por tipo (`desplazamiento`, `saque`, `pase`, `armado`, `ataque`), y todos los cambios se guardan solos.
+- Los controles de reproducción permiten reproducir, pausar, avanzar/retroceder paso a paso, activar repetición y cambiar velocidad (`0,5×`, `1×`, `1,5×`, `2×`).
 - `./mvnw clean verify` pasa en verde y `npm run lint` no da errores.
 
 ### Fuera de alcance
 
-- Los pasos y la animación (T12), y deshacer, duplicar, rotar, grilla y atajos (T13).
+- Deshacer y rehacer, duplicar, rotar, alinear a la grilla y atajos de teclado (T13).
 - Cambios en la API, salvo un error que aparezca al usarla.
