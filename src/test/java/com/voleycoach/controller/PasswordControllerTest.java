@@ -125,6 +125,24 @@ class PasswordControllerTest extends ApiTest {
     }
 
     @Test
+    void laNuevaIgualALaActualDa400YNadaCambia() throws Exception {
+        Usuario coach = usuario("coach-igual@test", Rol.COACH);
+        coach.setDebeCambiarPassword(true);
+        int id = coach.getId();
+        String refreshToken = refreshTokenDeLaCookie(login(coach.getEmail(), PASSWORD).andExpect(status().isOk()));
+        String hashAntes = hash(id);
+
+        cambiar(conCredenciales(coach), PASSWORD, PASSWORD)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("La contraseña nueva tiene que ser distinta de la actual."));
+
+        assertThat(hash(id)).isEqualTo(hashAntes);
+        assertThat(usuarios.findById(id).orElseThrow().isDebeCambiarPassword()).isTrue();
+        refresh(refreshToken).andExpect(status().isOk());
+        login(coach.getEmail(), PASSWORD).andExpect(status().isOk());
+    }
+
+    @Test
     void laNuevaDeExactamente10CaracteresYDe72BytesSeAcepta() throws Exception {
         Usuario coach = usuario("coach-limites@test", Rol.COACH);
         String diez = "abcdefghij";

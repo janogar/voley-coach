@@ -2,6 +2,13 @@
 
 Una entrada breve por sesión de trabajo, escrita con `/cierre`. La más nueva va primero.
 
+## 2026-12-17 — T4. Login, sesión y cambio de contraseña en la web
+
+- **Objetivo:** que la web pida login, mantenga la sesión y permita cambiar la contraseña, adaptando la app Entrenamiento.
+- **Resultado:** cliente de la API propio, sesión recuperada al recargar, páginas de login, cambio de contraseña y no encontrada, e inicio con el nombre del usuario. La API rechaza una contraseña nueva igual a la actual. Decisión 26. A diferencia de Entrenamiento, los pedidos a `/api/auth/` van sin el token (con uno vencido, cerrar sesión daría 401) y cerrar sesión espera la renovación en curso.
+- **Verificaciones:** `./mvnw clean verify` en verde: 75 tests del backend y 36 de la web. `npm run lint` sin errores. No se probó a mano en el navegador.
+- **Pendientes:** dos puntos vistos de paso (ver "Problemas conocidos"). La prueba a mano queda para T5.
+
 ## 2026-12-17 — T3. Contraseñas, bloqueos, auditoría y alta de coaches
 
 - **Objetivo:** completar en la API el manejo de contraseñas y cuentas, adaptado de la app Entrenamiento.

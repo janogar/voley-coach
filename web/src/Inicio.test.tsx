@@ -1,33 +1,164 @@
 import { MantineProvider } from '@mantine/core'
-import { render, screen } from '@testing-library/react'
-import { afterEach, expect, test, vi } from 'vitest'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { createMemoryRouter } from 'react-router'
+import { RouterProvider } from 'react-router/dom'
+import { describe, expect, it } from 'vitest'
 
+import { obtenerToken } from './api/sesion'
 import { Inicio } from './Inicio'
+import { Login } from './paginas/Login'
+import { ProveedorSesion } from './sesion/ProveedorSesion'
+import { RequiereSesion } from './sesion/RequiereSesion'
+import { apiFalsa, jwt, json, NO_AUTORIZADO, problema, sesionCon } from './test/apiFalsa'
 
-afterEach(() => {
-  vi.unstubAllGlobals()
-})
+const YO = { id: 1, nombre: 'Ana', apellido: null, email: 'ana@ejemplo.com', rol: 'COACH' }
 
-function mostrar(respuesta: Promise<Response>) {
-  vi.stubGlobal('fetch', vi.fn(() => respuesta))
+function montar() {
+  const router = createMemoryRouter(
+    [
+      {
+        element: <ProveedorSesion />,
+        children: [
+          { path: '/login', element: <Login /> },
+          {
+            element: <RequiereSesion />,
+            children: [
+              { path: '/', element: <Inicio /> },
+              { path: '/cambiar-password', element: <p>Pantalla de cambio</p> },
+            ],
+          },
+        ],
+      },
+    ],
+    { initialEntries: ['/'] },
+  )
   render(
     <MantineProvider>
-      <Inicio />
+      <RouterProvider router={router} />
     </MantineProvider>,
   )
 }
 
-test('avisa que el servidor está conectado', async () => {
-  mostrar(Promise.resolve(new Response('{"status":"UP"}')))
-  expect(await screen.findByText('Servidor conectado')).toBeInTheDocument()
+describe('Inicio', () => {
+  it('muestra el nombre del usuario', async () => {
+    apiFalsa({ 'POST /api/auth/refresh': sesionCon(jwt()), 'GET /api/yo': json(YO) })
+
+    montar()
+
+    expect(await screen.findByText('Hola, Ana')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Cambiar contraseña' })).toHaveAttribute('href', '/cambiar-password')
+  })
+
+  it('si falla muestra el detalle, deja cambiar contraseña y cerrar sesión, y reintenta', async () => {
+    let llamadas = 0
+    apiFalsa({
+      'POST /api/auth/refresh': sesionCon(jwt()),
+      'GET /api/yo': () =>
+        ++llamadas === 1 ? problema(500, 'Internal Server Error', 'Falló la consulta') : json(YO),
+    })
+
+    montar()
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Falló la consulta')
+    expect(screen.getByRole('link', { name: 'Cambiar contraseña' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Cerrar sesión' })).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+
+    expect(await screen.findByText('Hola, Ana')).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['la API responde', new Response(null, { status: 204 })],
+    ['el logout falla', new TypeError('sin red')],
+  ])('al cerrar sesión, cuando %s, llama al logout, borra el token y va al login', async (_, logout) => {
+    const pedidos = apiFalsa({
+      'POST /api/auth/refresh': sesionCon(jwt()),
+      'GET /api/yo': json(YO),
+      'POST /api/auth/logout': logout,
+    })
+    montar()
+    fireEvent.click(await screen.findByRole('button', { name: 'Cerrar sesión' }))
+
+    expect(await screen.findByRole('button', { name: 'Entrar' })).toBeInTheDocument()
+    expect(pedidos.some((p) => p.metodo === 'POST' && p.ruta === '/api/auth/logout')).toBe(true)
+    await waitFor(() => expect(obtenerToken()).toBeNull())
+  })
+
+  it('si la sesión no se recupera, no muestra el inicio', async () => {
+    apiFalsa({ 'POST /api/auth/refresh': NO_AUTORIZADO })
+
+    montar()
+
+    expect(await screen.findByRole('button', { name: 'Entrar' })).toBeInTheDocument()
+    expect(screen.queryByText(/Hola,/)).not.toBeInTheDocument()
+  })
 })
 
-test('avisa si el servidor falla', async () => {
-  mostrar(Promise.resolve(new Response(null, { status: 503 })))
-  expect(await screen.findByText('Sin conexión con el servidor')).toBeInTheDocument()
-})
+// Va último: importa el main.tsx real, que se monta una sola vez por archivo.
+describe('recorrido completo', () => {
+  it('login con contraseña temporal, cambio, inicio y cierre de sesión, sin tokens en el storage', async () => {
+    const tokenTemporal = jwt({ debeCambiarPassword: true })
+    const tokenFinal = jwt()
+    const pedidos = apiFalsa({
+      'POST /api/auth/refresh': NO_AUTORIZADO,
+      'POST /api/auth/login': sesionCon(tokenTemporal),
+      'POST /api/yo/password': sesionCon(tokenFinal),
+      'GET /api/yo': json(YO),
+      'POST /api/auth/logout': new Response(null, { status: 204 }),
+    })
+    const sinTokensEnStorage = () => {
+      const guardado = JSON.stringify([{ ...localStorage }, { ...sessionStorage }])
+      expect(guardado).not.toContain(tokenTemporal)
+      expect(guardado).not.toContain(tokenFinal)
+    }
+    const raiz = document.createElement('div')
+    raiz.id = 'root'
+    document.body.appendChild(raiz)
+    await import('./main')
 
-test('avisa si no hay red', async () => {
-  mostrar(Promise.reject(new TypeError('sin red')))
-  expect(await screen.findByText('Sin conexión con el servidor')).toBeInTheDocument()
+    // Sin sesión, va al login.
+    expect(await screen.findByRole('button', { name: 'Entrar' })).toBeInTheDocument()
+    expect(window.location.pathname).toBe('/login')
+
+    // Entra con la contraseña temporal: solo ve cambiar contraseña.
+    fireEvent.change(screen.getByLabelText(/^Email/), { target: { value: 'ana@ejemplo.com' } })
+    fireEvent.change(screen.getByLabelText(/^Contraseña/, { selector: 'input' }), {
+      target: { value: 'temporal-larga-1' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Entrar' }))
+    expect(await screen.findByRole('heading', { name: 'Cambiar contraseña' })).toBeInTheDocument()
+    expect(window.location.pathname).toBe('/cambiar-password')
+    expect(screen.queryByText(/Hola,/)).not.toBeInTheDocument()
+    expect(pedidos.some((p) => p.ruta === '/api/yo')).toBe(false)
+    sinTokensEnStorage()
+
+    // La cambia y llega al inicio con su nombre.
+    fireEvent.change(screen.getByLabelText(/^Contraseña actual/, { selector: 'input' }), {
+      target: { value: 'temporal-larga-1' },
+    })
+    fireEvent.change(screen.getByLabelText(/^Contraseña nueva/, { selector: 'input' }), {
+      target: { value: 'clave-nueva-larga' },
+    })
+    fireEvent.change(screen.getByLabelText(/^Repetí la contraseña nueva/, { selector: 'input' }), {
+      target: { value: 'clave-nueva-larga' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Cambiar contraseña' }))
+    expect(await screen.findByText('Hola, Ana')).toBeInTheDocument()
+    expect(pedidos.find((p) => p.ruta === '/api/yo')?.authorization).toBe(`Bearer ${tokenFinal}`)
+    sinTokensEnStorage()
+
+    // Cierra la sesión y vuelve al login.
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar sesión' }))
+    expect(await screen.findByRole('button', { name: 'Entrar' })).toBeInTheDocument()
+    expect(window.location.pathname).toBe('/login')
+    expect(obtenerToken()).toBeNull()
+
+    // Una ruta inexistente muestra la página de no encontrada.
+    window.history.pushState({}, '', '/no-existe')
+    window.dispatchEvent(new PopStateEvent('popstate'))
+    expect(await screen.findByRole('heading', { name: 'Página no encontrada' })).toBeInTheDocument()
+    sinTokensEnStorage()
+  })
 })

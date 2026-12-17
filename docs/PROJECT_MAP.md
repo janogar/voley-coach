@@ -26,7 +26,12 @@ Dónde está cada cosa y cómo se conecta. Describe lo que existe; las reglas qu
 | `src/main/resources/db/migration/` | Migraciones Flyway. `V1__usuarios.sql`: tablas `usuario` y `refresh_token`. `V2__contrasenas_y_bloqueos.sql`: columnas de bloqueo en `usuario` y tabla `evento_auditoria` |
 | `src/test/java/com/voleycoach/` | `VoleyCoachApplicationTest` (arranque contra PostgreSQL 18 con Testcontainers), los tests de `config/`, `controller/`, `init/` y `service/` (`BloqueoServiceTest` corre sin transacción de prueba y limpia lo que crea), y en `support/`, `PostgresTestcontainersConfig` y `ApiTest` (base de los tests de la API: usuarios, tokens y cookies de prueba) |
 | `src/test/resources/config/application.properties` | Secreto JWT de prueba y administrador inicial apagado |
-| `web/` | React 19, Vite 8, TypeScript 6 y Mantine 9. `src/Inicio.tsx` es la página de prueba, con su test. En desarrollo, `npm run dev` usa el puerto 5174 y reenvía `/api` y `/actuator` al 8082 |
+| `web/` | React 19, Vite 8, TypeScript 6, Mantine 9 y React Router 8. En desarrollo, `npm run dev` usa el puerto 5174 y reenvía `/api` y `/actuator` al 8082 |
+| `web/src/main.tsx`, `web/src/Inicio.tsx` | Las rutas de la web (`/login`, `/`, `/cambiar-password` y "Página no encontrada") y el inicio, con el nombre del usuario |
+| `web/src/api/` | `cliente.ts` (`pedir`: token, una sola renovación compartida y errores; `renovar` y `cerrarSesion`), `errores.ts` (`ErrorApi`) y `sesion.ts` (access token, solo en memoria) |
+| `web/src/sesion/` | `ProveedorSesion` (recupera la sesión al cargar, entrar y salir), `RequiereSesion` (guardia de las rutas), `contexto.ts` (`useSesion`) y `token.ts` (lee id, rol y cambio pendiente del token) |
+| `web/src/paginas/` | `Login`, `CambiarPassword` y `NoEncontrada` |
+| `web/src/test/` | `setup.ts` y `apiFalsa.ts` (reemplaza `fetch` y fabrica tokens y errores de prueba). Los tests van junto a cada archivo; `Inicio.test.tsx` recorre además la app entera desde `main.tsx` |
 
 ## Endpoints
 
@@ -36,7 +41,7 @@ Dónde está cada cosa y cómo se conecta. Describe lo que existe; las reglas qu
 | `POST /api/auth/refresh` | Público, con la cookie | Rota el refresh token y devuelve un par nuevo |
 | `POST /api/auth/logout` | Público | Cierra la sesión de la cookie y la borra. Siempre 204 |
 | `GET /api/yo` | Con token | Datos del usuario autenticado |
-| `POST /api/yo/password` | Con token, también con la contraseña temporal | Cambia la contraseña, cierra todas las sesiones y devuelve un par nuevo. 403 con bloqueo manual |
+| `POST /api/yo/password` | Con token, también con la contraseña temporal | Cambia la contraseña, cierra todas las sesiones y devuelve un par nuevo. 400 si la nueva es igual a la actual; 403 con bloqueo manual |
 | `POST /api/usuarios` | Administrador | Crea un `COACH` con contraseña temporal. Email repetido: 409 |
 | `GET /api/usuarios` | Administrador | Lista todas las cuentas, sin el hash |
 | `POST /api/usuarios/{id}/reset-password` | Administrador | Asigna una contraseña temporal y cierra las sesiones del usuario |
