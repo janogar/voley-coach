@@ -2,6 +2,13 @@
 
 Una entrada breve por sesión de trabajo, escrita con `/cierre`. La más nueva va primero.
 
+## 2026-12-17 — T6. Definir las tareas del paso 2
+
+- **Objetivo:** dividir el paso 2 (editor de ejercicios y biblioteca) en tareas y acordar las dudas del editor.
+- **Resultado:** lista T6 a T14 aprobada y escrita en `CURRENT_STATE.md`, con lo que queda para después. Decisiones 28 a 36 (área de dibujo, orientación, elementos ocultos, curvas, datos del ejercicio, control del dibujo, guardado automático, borrado y tablet). `diseno.md` actualizado y T7 descrita en `NEXT_ACTION.md`, con los límites de los datos y los tipos de elemento aprobados.
+- **Verificaciones:** sin cambios de código. `./mvnw clean test` en verde: 79 tests.
+- **Pendientes:** ninguno.
+
 ## 2026-12-17 — T5. Cierre del paso 1: revisión y prueba a mano
 
 - **Objetivo:** probar la app como un usuario, revisar el código del paso 1 y cerrar el paso.
