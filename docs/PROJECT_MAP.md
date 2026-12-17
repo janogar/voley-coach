@@ -18,12 +18,12 @@ Dónde está cada cosa y cómo se conecta. Describe lo que existe; las reglas qu
 | `src/main/java/com/voleycoach/` | Código del backend, en los paquetes de abajo, más `VoleyCoachApplication` |
 | `…/config/` | `SecurityConfig` (reglas de acceso, único lugar donde se controla el rol `ADMIN`; BCrypt y firma de tokens) y `SpaConfig` (sirve la web y devuelve `index.html` en las rutas de la web; lo que no existe en `/api` y `/actuator`, y los archivos que faltan, dan 404) |
 | `…/security/` | Usuario autenticado, conversión del JWT, carga del usuario por email y errores 401 y 403 en JSON |
-| `…/controller/` | `AuthController`, `RefreshTokenCookie` (cookie `voley_refresh`), `YoController`, `UsuarioController` y `AuditoriaController` (solo administrador) y `ApiExceptionHandler` (errores como `ProblemDetail`) |
-| `…/service/` | `LoginService` (login, renovación y access token), `RefreshTokenService` (apertura de la sesión del login, rotación, margen de 60 segundos y cierre de todas las sesiones; al rotar bloquea la fila del usuario antes que la del token), `PasswordService` (cambio, reseteo y la única validación de contraseñas), `BloqueoService` (automático y manual), `AuditoriaService`, `UsuarioService` (alta y lista) y `excepcion/` |
-| `…/model/`, `…/repository/`, `…/dto/` | `Usuario`, `Rol`, `RefreshToken`, `EventoAuditoria` y `TipoEventoAuditoria`; sus repositorios (`UsuarioRepository` tiene las lecturas con bloqueo de fila que usa todo cambio a un usuario); y los cuerpos de la API |
+| `…/controller/` | `AuthController`, `RefreshTokenCookie` (cookie `voley_refresh`), `YoController`, `UsuarioController` y `AuditoriaController` (solo administrador), `EjercicioController` y `ApiExceptionHandler` (errores como `ProblemDetail`, con el detalle en español para datos inválidos y JSON mal formado) |
+| `…/service/` | `LoginService` (login, renovación y access token), `RefreshTokenService` (apertura de la sesión del login, rotación, margen de 60 segundos y cierre de todas las sesiones; al rotar bloquea la fila del usuario antes que la del token), `PasswordService` (cambio, reseteo y la única validación de contraseñas), `BloqueoService` (automático y manual), `AuditoriaService`, `UsuarioService` (alta y lista), `EjercicioService` (biblioteca: todo filtra por el dueño; versión con `@Version` y 409), `ControlDibujo` (control liviano del dibujo y cálculo de jugadoras y materiales) y `excepcion/` |
+| `…/model/`, `…/repository/`, `…/dto/` | `Usuario`, `Rol`, `RefreshToken`, `EventoAuditoria`, `TipoEventoAuditoria`, `Ejercicio`, `Objetivo` y `Nivel`; sus repositorios (`UsuarioRepository` tiene las lecturas con bloqueo de fila que usa todo cambio a un usuario; `EjercicioRepository` arma la lista sin el dibujo); y los cuerpos de la API |
 | `…/init/PrimerAdmin` | Crea el primer administrador desde `ADMIN_EMAIL` y `ADMIN_PASSWORD` si no hay ninguno |
 | `src/main/resources/application.properties` | Puerto 8082 (`PUERTO`), solo `127.0.0.1` (`DIRECCION`) y base por `DB_URL`, `DB_USER`, `DB_PASSWORD`. `JWT_SECRET` es obligatorio (al menos 32 bytes); `ADMIN_EMAIL` y `ADMIN_PASSWORD`, opcionales. Hibernate solo valida |
-| `src/main/resources/db/migration/` | Migraciones Flyway. `V1__usuarios.sql`: tablas `usuario` y `refresh_token`. `V2__contrasenas_y_bloqueos.sql`: columnas de bloqueo en `usuario` y tabla `evento_auditoria` |
+| `src/main/resources/db/migration/` | Migraciones Flyway. `V1__usuarios.sql`: tablas `usuario` y `refresh_token`. `V2__contrasenas_y_bloqueos.sql`: columnas de bloqueo en `usuario` y tabla `evento_auditoria`. `V3__ejercicios.sql`: tabla `ejercicio`, con el dibujo en `jsonb` y etiquetas y materiales como arrays |
 | `src/test/java/com/voleycoach/` | `VoleyCoachApplicationTest` (arranque contra PostgreSQL 18 con Testcontainers), los tests de `config/`, `controller/`, `init/` y `service/` (`BloqueoServiceTest` y `RefreshTokenServiceTest` corren sin transacción de prueba y limpian lo que crean), y en `support/`, `PostgresTestcontainersConfig` y `ApiTest` (base de los tests de la API: usuarios, tokens y cookies de prueba) |
 | `src/test/resources/config/application.properties` | Secreto JWT de prueba y administrador inicial apagado |
 | `web/` | React 19, Vite 8, TypeScript 6, Mantine 9 y React Router 8. En desarrollo, `npm run dev` usa el puerto 5174 y reenvía `/api` y `/actuator` al 8082 |
@@ -47,9 +47,15 @@ Dónde está cada cosa y cómo se conecta. Describe lo que existe; las reglas qu
 | `POST /api/usuarios/{id}/reset-password` | Administrador | Asigna una contraseña temporal y cierra las sesiones del usuario |
 | `POST /api/usuarios/{id}/bloquear` y `/desbloquear` | Administrador | Bloqueo manual, que cierra las sesiones; desbloquear levanta también el automático |
 | `GET /api/auditoria` | Administrador | Eventos de auditoría, del más nuevo al más viejo |
+| `GET /api/ejercicios` | Con token | Los ejercicios del usuario, del último cambio al más viejo, sin el dibujo y con la cantidad de jugadoras y los materiales |
+| `GET /api/ejercicios/{id}` | Con token | El ejercicio completo, con el dibujo y el número de versión |
+| `POST /api/ejercicios` | Con token | Crea un ejercicio (201). Sin dibujo guarda uno vacío. Dibujo o datos inválidos: 400 |
+| `PUT /api/ejercicios/{id}` | Con token | Modifica con el número de versión: si no coincide, 409. Sin dibujo conserva el que había. Responde con la versión nueva |
+| `POST /api/ejercicios/{id}/duplicar` | Con token | Copia como "<nombre> (copia)" (201) |
+| `DELETE /api/ejercicios/{id}` | Con token | Borrado definitivo (204) |
 | `GET /actuator/health` | Público | Estado de la app |
 
-Los GET fuera de `/api` y `/actuator` son la web y son públicos. Todo lo demás pide token, y da 403 si la contraseña temporal sigue sin cambiar, salvo `POST /api/yo/password`.
+Un ejercicio de otro usuario da 404, igual que uno que no existe. Los GET fuera de `/api` y `/actuator` son la web y son públicos. Todo lo demás pide token, y da 403 si la contraseña temporal sigue sin cambiar, salvo `POST /api/yo/password`.
 
 ## Cómo correr la app
 

@@ -5,6 +5,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -21,6 +22,8 @@ import com.voleycoach.service.excepcion.RecursoNoEncontradoException;
 // Los 401 y 403 de Spring Security los escribe security.RespuestaProblemaJson.
 @RestControllerAdvice(basePackageClasses = ApiExceptionHandler.class)
 public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
+
+    private static final String DATOS_INVALIDOS = "Revisá los datos: falta alguno o no es válido.";
 
     @ExceptionHandler(RecursoNoEncontradoException.class)
     ProblemDetail recursoNoEncontrado(RecursoNoEncontradoException e) {
@@ -48,7 +51,16 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     protected ResponseEntity<Object> handleMethodArgumentNotValid(
             MethodArgumentNotValidException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
         ProblemDetail problema = ex.getBody();
-        problema.setDetail("Revisá los datos: falta alguno o no es válido.");
+        problema.setDetail(DATOS_INVALIDOS);
+        return handleExceptionInternal(ex, problema, headers, status, request);
+    }
+
+    // JSON mal formado o un valor que no entra en el campo (un objetivo que no
+    // está en la lista): el mismo detalle en español.
+    @Override
+    protected ResponseEntity<Object> handleHttpMessageNotReadable(
+            HttpMessageNotReadableException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        ProblemDetail problema = ProblemDetail.forStatusAndDetail(status, DATOS_INVALIDOS);
         return handleExceptionInternal(ex, problema, headers, status, request);
     }
 }

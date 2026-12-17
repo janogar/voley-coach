@@ -2,6 +2,13 @@
 
 Una entrada breve por sesión de trabajo, escrita con `/cierre`. La más nueva va primero.
 
+## 2026-12-17 — T7. Ejercicios en la API
+
+- **Objetivo:** la parte del backend de la biblioteca: guardar, listar, ver, modificar, duplicar y borrar ejercicios, cada uno solo para su dueño.
+- **Resultado:** migración `V3` (tabla `ejercicio`, dibujo en `jsonb`), los seis endpoints de `/api/ejercicios`, `ControlDibujo` (control liviano y cálculo de jugadoras y materiales) y versión con `@Version` (409). Aprobado por el usuario: el PUT sin dibujo conserva el que había, las etiquetas repetidas se guardan una vez, la copia recorta el nombre y no el sufijo, y los 400 por JSON mal formado dicen "Revisá los datos…" en toda la API.
+- **Verificaciones:** `./mvnw clean test` en verde: 99 tests (20 nuevos). No se probó con la app corriendo ni el 409 de dos guardados exactamente simultáneos.
+- **Pendientes:** ninguno.
+
 ## 2026-12-17 — T6. Definir las tareas del paso 2
 
 - **Objetivo:** dividir el paso 2 (editor de ejercicios y biblioteca) en tareas y acordar las dudas del editor.

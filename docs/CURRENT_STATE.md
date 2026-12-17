@@ -2,14 +2,14 @@
 
 En qué punto está el proyecto. Se actualiza al cerrar cada tarea, en el mismo commit.
 
-**Última actualización:** 2026-12-17, se cerró T6 con las tareas del paso 2. Siguiente: T7.
+**Última actualización:** 2026-12-17, se cerró T7 con los ejercicios en la API. Siguiente: T8.
 
 ## Resumen
 
 - **Paso actual:** 2 (editor de ejercicios y biblioteca).
-- **Tarea actual:** T7, ejercicios en la API (ver `NEXT_ACTION.md`).
+- **Tarea actual:** T8, biblioteca en la web (ver `NEXT_ACTION.md`).
 - **Rama de trabajo:** `desarrollo`. Repositorio privado `janogar/voley-coach` conectado como `origin`; todavía no se subió nada.
-- **Tests:** 79 del backend en verde con `./mvnw clean test` (2026-12-17, T6) y 36 de Vitest en verde con `./mvnw clean verify` (2026-12-17, T5).
+- **Tests:** 99 del backend en verde con `./mvnw clean test` (2026-12-17, T7) y 36 de Vitest en verde con `./mvnw clean verify` (2026-12-17, T5).
 
 ## Hoja de ruta
 
@@ -27,7 +27,7 @@ En qué punto está el proyecto. Se actualiza al cerrar cada tarea, en el mismo 
 Aprobadas por el usuario el 2026-12-17, con las decisiones 28 a 36. Las de los pasos 3 a 6 se definen al empezar cada paso. Las del paso 1 están en `HISTORIAL.md`.
 
 - [x] **T6.** Definir las tareas del paso 2. Hecho: 2026-12-17.
-- [ ] **T7.** Ejercicios en la API: tabla, endpoints para crear, listar, ver, modificar, duplicar y borrar, y cada ejercicio solo para su dueño.
+- [x] **T7.** Ejercicios en la API: tabla, endpoints para crear, listar, ver, modificar, duplicar y borrar, y cada ejercicio solo para su dueño. Hecho: 2026-12-17.
 - [ ] **T8.** Biblioteca en la web: menú de la app, lista con búsqueda y filtros por objetivo, nivel, cantidad de jugadoras y material; crear, editar los datos, duplicar y borrar.
 - [ ] **T9.** Editor base: Konva, cancha entera con zona libre, paleta de jugadoras y pelotas, arrastrar y borrar, un solo paso y guardado automático.
 - [ ] **T10.** Materiales: carritos, conos, aros en el piso, aros de básquet y varillas en la red (se enganchan y se reparten a distancias iguales).
