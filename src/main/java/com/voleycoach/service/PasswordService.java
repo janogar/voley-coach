@@ -70,6 +70,10 @@ public class PasswordService {
             throw new DatosInvalidosException("La contraseña actual no es correcta.");
         }
         validar(request.passwordNueva());
+        // Decisión 26.
+        if (passwordEncoder.matches(request.passwordNueva(), usuario.getPasswordHash())) {
+            throw new DatosInvalidosException("La contraseña nueva tiene que ser distinta de la actual.");
+        }
         usuario.setPasswordHash(passwordEncoder.encode(request.passwordNueva()));
         usuario.setDebeCambiarPassword(false);
         // Limpia el contexto de persistencia: el cambio se vuelca antes.

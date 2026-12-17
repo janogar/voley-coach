@@ -1,39 +1,68 @@
-import { Badge, Container, Stack, Text, Title } from '@mantine/core'
-import { useEffect, useState } from 'react'
+import { Alert, Button, Container, Group, Loader, Stack, Title } from '@mantine/core'
+import { useCallback, useEffect, useState } from 'react'
+import { Link } from 'react-router'
 
-type Estado = 'consultando' | 'conectado' | 'sin-conexion'
+import { pedir } from './api/cliente'
+import { detalleDe } from './api/errores'
+import { useSesion } from './sesion/contexto'
 
-const AVISOS: Record<Estado, { texto: string; color: string }> = {
-  consultando: { texto: 'Conectando…', color: 'gray' },
-  conectado: { texto: 'Servidor conectado', color: 'green' },
-  'sin-conexion': { texto: 'Sin conexión con el servidor', color: 'red' },
+interface Yo {
+  nombre: string
 }
 
-// Página de prueba (T1): confirma que la web, el backend y la base funcionan juntos.
 export function Inicio() {
-  const [estado, setEstado] = useState<Estado>('consultando')
+  const { salir } = useSesion()
+  const [yo, setYo] = useState<Yo | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [intento, setIntento] = useState(0)
+  const [saliendo, setSaliendo] = useState(false)
 
   useEffect(() => {
-    const control = new AbortController()
-    fetch('/actuator/health', { signal: control.signal })
-      .then((respuesta) => setEstado(respuesta.ok ? 'conectado' : 'sin-conexion'))
-      .catch(() => {
-        if (!control.signal.aborted) {
-          setEstado('sin-conexion')
-        }
-      })
-    return () => control.abort()
+    let vigente = true
+    pedir<Yo>('/api/yo').then(
+      (datos) => {
+        if (vigente) setYo(datos)
+      },
+      (e: unknown) => {
+        if (vigente) setError(detalleDe(e))
+      },
+    )
+    return () => {
+      vigente = false
+    }
+  }, [intento])
+
+  const reintentar = useCallback(() => {
+    setError(null)
+    setIntento((n) => n + 1)
   }, [])
 
-  const aviso = AVISOS[estado]
+  async function cerrar() {
+    setSaliendo(true)
+    await salir()
+  }
+
   return (
     <Container size="sm" py="xl">
       <Stack align="flex-start">
-        <Title order={1}>Voley Coach</Title>
-        <Text c="dimmed">Planificá, explicá y registrá tus entrenamientos.</Text>
-        <Badge color={aviso.color} size="lg" variant="light" tt="none" role="status">
-          {aviso.texto}
-        </Badge>
+        {error !== null ? (
+          <Alert color="red" role="alert">
+            {error}
+          </Alert>
+        ) : yo === null ? (
+          <Loader aria-label="Cargando" />
+        ) : (
+          <Title order={1}>Hola, {yo.nombre}</Title>
+        )}
+        {error !== null && <Button onClick={reintentar}>Reintentar</Button>}
+        <Group>
+          <Button component={Link} to="/cambiar-password" variant="default">
+            Cambiar contraseña
+          </Button>
+          <Button variant="default" loading={saliendo} onClick={cerrar}>
+            Cerrar sesión
+          </Button>
+        </Group>
       </Stack>
     </Container>
   )
