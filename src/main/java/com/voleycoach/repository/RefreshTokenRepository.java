@@ -22,6 +22,11 @@ public interface RefreshTokenRepository
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<RefreshToken> findByTokenHash(String tokenHash);
 
+    // Solo el id, sin bloqueo y sin cargar el token: sirve para bloquear antes
+    // al usuario, en el mismo orden que los demás (ver RefreshTokenService.rotar).
+    @Query("SELECT t.usuario.id FROM RefreshToken t WHERE t.tokenHash = :tokenHash")
+    Optional<Integer> buscarUsuarioId(@Param("tokenHash") String tokenHash);
+
     List<RefreshToken> findByUsuarioId(int usuarioId);
 
     // Revoca todos los que no están revocados, también los ya reemplazados: así

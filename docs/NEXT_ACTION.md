@@ -2,37 +2,30 @@
 
 La próxima sesión empieza acá.
 
-## T5. Cierre del paso 1: revisión y prueba a mano
+## T6. Definir las tareas del paso 2
 
-Quinta y última tarea del paso 1. T1 a T4 están terminadas y con tests, pero el login y la sesión no se probaron a mano en el navegador. Esta tarea prueba la app como un usuario, revisa el código del paso 1 y deja el paso cerrado.
+Primera tarea del paso 2, el editor de ejercicios animado y la biblioteca. El paso 1 está terminado. Esta tarea no escribe código: divide el paso 2 en tareas y deja lista la primera.
 
 ### Qué hacer
 
-- **Prueba a mano en el navegador**, con el jar armado y la base de desarrollo (ver "Cómo correr la app" en `PROJECT_MAP.md`):
-  - Entrar como administrador con una contraseña incorrecta y con la correcta.
-  - Recargar la página: la sesión sigue.
-  - Cambiar la contraseña: incorrecta, repetición distinta, igual a la actual y correcta.
-  - Crear un coach por la API (todavía no hay pantalla) y entrar con su contraseña temporal: solo se ve el cambio de contraseña.
-  - Cerrar sesión y recargar: pide login.
-  - Detener el servidor y recargar con la página abierta en desarrollo: aparece el aviso con "Reintentar", sin ir al login.
-  - Abrir una ruta que no existe, y `/cambiar-password` sin sesión: después del login vuelve a esa página.
-  - Comprobar en Safari si la cookie `Secure` se guarda en `http://localhost`.
-- **Revisión del código del paso 1:** errores, casos borde y diferencias con `DECISIONS.md`.
-- **Lista para el usuario:** lo que aparezca, más los "Problemas conocidos" de `CURRENT_STATE.md`, con una recomendación para cada punto: corregir ahora, dejar para un paso posterior o no hacer nada. **Proponer al usuario y acordar** qué se corrige en T5 antes de tocar código.
+- Leer en `diseno.md` las secciones 3 (biblioteca y editor), 4 (editor de ejercicios), 5 (arquitectura) y 6 (modelo de datos y formato del dibujo), y las decisiones 5, 8, 9, 12, 13 y 16.
+- **Proponer al usuario y acordar:**
+  - la lista de tareas del paso 2, en orden, cada una de un commit que compila y pasa los tests (decisión 2);
+  - qué entra en el paso 2 y qué se deja para después;
+  - las dudas que aparezcan en el diseño del editor, con opciones y una recomendada.
+- Escribir la lista acordada en `CURRENT_STATE.md` ("Paso 2: tareas") y la primera tarea en este archivo, con el mismo formato.
 
 ### Archivos
 
-- Para la prueba no cambia ninguno. Los que se corrijan salen de la lista acordada.
-- Documentos: los de `docs/` que actualiza `/cierre`. Al cerrar el paso, la lista de tareas del paso 1 pasa a `HISTORIAL.md`.
+- Solo documentos: `CURRENT_STATE.md`, `NEXT_ACTION.md` y, si el usuario aprueba una decisión nueva, `DECISIONS.md`. Si cambia el diseño, también `diseno.md`.
 
 ### Terminado cuando
 
-- Cada punto de la prueba a mano en el navegador está hecho, con su resultado.
-- El usuario decidió sobre cada punto de la lista, y lo acordado para T5 está corregido y con test.
-- `./mvnw clean verify` en verde y `npm run lint` sin errores en `web/`.
+- El usuario aprobó la lista de tareas del paso 2 y está en `CURRENT_STATE.md`.
+- Este archivo describe la primera de esas tareas, con su criterio de terminado.
 
 ### Fuera de alcance
 
+- Escribir código o agregar dependencias, también Konva.
+- Equipos, jugadoras, entrenamientos y calendario (paso 3), modo cancha y uso sin conexión (paso 4).
 - Pantallas de usuarios y de auditoría.
-- Definir o empezar las tareas del paso 2.
-- Publicar en el servidor (paso 6).

@@ -10,6 +10,7 @@ import java.util.Base64;
 import java.util.HexFormat;
 import java.util.Optional;
 
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -33,11 +34,14 @@ public class RefreshTokenService {
 
     private final RefreshTokenRepository refreshTokens;
     private final UsuarioRepository usuarios;
+    private final PasswordEncoder passwordEncoder;
     private final SecureRandom aleatorio = new SecureRandom();
 
-    public RefreshTokenService(RefreshTokenRepository refreshTokens, UsuarioRepository usuarios) {
+    public RefreshTokenService(
+            RefreshTokenRepository refreshTokens, UsuarioRepository usuarios, PasswordEncoder passwordEncoder) {
         this.refreshTokens = refreshTokens;
         this.usuarios = usuarios;
+        this.passwordEncoder = passwordEncoder;
     }
 
     // Resultado de una rotación: el usuario, si debe cambiar la contraseña y
@@ -56,6 +60,25 @@ public class RefreshTokenService {
         return valor;
     }
 
+    // Abre la sesión de un login ya autenticado. Toma el bloqueo del usuario y
+    // vuelve a comprobar la contraseña: si entre la autenticación y acá se
+    // reseteó o se bloqueó a mano, no deja una sesión abierta con la clave
+    // vieja. Vacío si el usuario ya no existe, está inactivo o con bloqueo
+    // manual, o la contraseña ya no coincide.
+    public Optional<Rotacion> abrir(int usuarioId, String password) {
+        Optional<Usuario> encontrado = usuarios.buscarParaActualizar(usuarioId);
+        if (encontrado.isEmpty()) {
+            return Optional.empty();
+        }
+        Usuario usuario = encontrado.get();
+        if (!usuario.isActivo() || usuario.isBloqueoManual()
+                || !passwordEncoder.matches(password, usuario.getPasswordHash())) {
+            return Optional.empty();
+        }
+        return Optional.of(new Rotacion(usuarioId, usuario.getRol(), usuario.isDebeCambiarPassword(),
+                emitir(usuarioId)));
+    }
+
     // Marca el token como reemplazado y emite uno nuevo. Vacío si no existe, si
     // la sesión ya se cerró (revocado), si venció, o si el usuario está inactivo
     // o con bloqueo manual. El bloqueo automático no impide renovar.
@@ -66,8 +89,17 @@ public class RefreshTokenService {
         if (valor == null || valor.isBlank()) {
             return Optional.empty();
         }
-        Optional<RefreshToken> encontrado = refreshTokens.findByTokenHash(hash(valor));
-        if (encontrado.isEmpty()) {
+        String tokenHash = hash(valor);
+        // Primero el bloqueo del usuario y después el del token, como hacen
+        // el cambio y el reseteo de contraseña y el bloqueo manual: si no, su
+        // revocación masiva no ve el token nuevo que esta rotación inserta.
+        Optional<Integer> idUsuario = refreshTokens.buscarUsuarioId(tokenHash);
+        if (idUsuario.isEmpty()) {
+            return Optional.empty();
+        }
+        Usuario usuario = usuarios.buscarParaActualizar(idUsuario.get()).orElse(null);
+        Optional<RefreshToken> encontrado = refreshTokens.findByTokenHash(tokenHash);
+        if (usuario == null || encontrado.isEmpty()) {
             return Optional.empty();
         }
         RefreshToken token = encontrado.get();
@@ -78,7 +110,6 @@ public class RefreshTokenService {
         }
         // Se leen antes los datos del usuario: revocarTodosDelUsuario limpia el
         // contexto de persistencia y separa las entidades.
-        Usuario usuario = token.getUsuario();
         int usuarioId = usuario.getId();
         Rol rol = usuario.getRol();
         boolean debeCambiarPassword = usuario.isDebeCambiarPassword();

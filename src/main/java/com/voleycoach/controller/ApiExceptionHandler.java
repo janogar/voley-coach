@@ -1,9 +1,14 @@
 package com.voleycoach.controller;
 
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 import com.voleycoach.service.excepcion.AccesoDenegadoException;
@@ -35,5 +40,15 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(AccesoDenegadoException.class)
     ProblemDetail accesoDenegado(AccesoDenegadoException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, e.getMessage());
+    }
+
+    // El detalle por defecto de Spring ("Invalid request content.") llega a la
+    // pantalla: se reemplaza por uno en español, sin listar campos.
+    @Override
+    protected ResponseEntity<Object> handleMethodArgumentNotValid(
+            MethodArgumentNotValidException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        ProblemDetail problema = ex.getBody();
+        problema.setDetail("Revisá los datos: falta alguno o no es válido.");
+        return handleExceptionInternal(ex, problema, headers, status, request);
     }
 }

@@ -19,10 +19,10 @@ import com.voleycoach.dto.LoginRequest;
 import com.voleycoach.dto.LoginResponse;
 import com.voleycoach.model.Rol;
 import com.voleycoach.model.Usuario;
-import com.voleycoach.repository.UsuarioRepository;
 import com.voleycoach.security.JwtAUsuarioPrincipal;
 import com.voleycoach.security.UsuarioAutenticado;
 import com.voleycoach.security.UsuarioPrincipal;
+import com.voleycoach.service.RefreshTokenService.Rotacion;
 
 // Login con email y contraseña: devuelve un access token JWT de 15 minutos con
 // el id del usuario (sub) y su rol, y un refresh token de 30 días sin uso
@@ -44,19 +44,16 @@ public class LoginService {
     private final AuthenticationManager authenticationManager;
     private final JwtEncoder jwtEncoder;
     private final RefreshTokenService refreshTokenService;
-    private final UsuarioRepository usuarioRepository;
     private final BloqueoService bloqueoService;
 
     public LoginService(
             AuthenticationManager authenticationManager,
             JwtEncoder jwtEncoder,
             RefreshTokenService refreshTokenService,
-            UsuarioRepository usuarioRepository,
             BloqueoService bloqueoService) {
         this.authenticationManager = authenticationManager;
         this.jwtEncoder = jwtEncoder;
         this.refreshTokenService = refreshTokenService;
-        this.usuarioRepository = usuarioRepository;
         this.bloqueoService = bloqueoService;
     }
 
@@ -76,11 +73,13 @@ public class LoginService {
             throw e;
         }
         UsuarioAutenticado usuario = principal.usuarioAutenticado();
-        boolean debeCambiarPassword = usuarioRepository.findById(usuario.id())
-                .map(Usuario::isDebeCambiarPassword)
-                .orElse(false);
+        // La contraseña era correcta al autenticar: si ya no lo es (reseteo o
+        // bloqueo manual en el medio) no cuenta como intento fallido.
+        Rotacion apertura = refreshTokenService.abrir(usuario.id(), request.password())
+                .orElseThrow(() -> new BadCredentialsException("Credenciales incorrectas"));
         bloqueoService.registrarExito(usuario.id());
-        return respuesta(usuario.id(), usuario.rol(), debeCambiarPassword, refreshTokenService.emitir(usuario.id()));
+        return respuesta(apertura.usuarioId(), apertura.rol(), apertura.debeCambiarPassword(),
+                apertura.refreshToken());
     }
 
     // Par nuevo tras cambiar la contraseña: ya sin la marca de cambio pendiente.

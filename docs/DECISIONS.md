@@ -44,3 +44,4 @@ Documentos relacionados: `diseno.md` (cómo es la app), `PROJECT_MAP.md` (dónde
 24. **Acceso.** Con la contraseña temporal sin cambiar, todo lo que pide sesión da 403, salvo el cambio de contraseña. `GET /actuator/health` es público; el resto de `/actuator` pide sesión. Aprobada el 2026-12-17.
 25. **Bloqueo.** 5 contraseñas incorrectas seguidas impiden iniciar sesión 15 minutos, sin cerrar las sesiones abiertas. El administrador puede bloquear y desbloquear a mano; ese bloqueo sí cierra las sesiones. Aprobada el 2026-12-17.
 26. **Contraseña nueva.** Tiene que ser distinta de la actual. Aprobada el 2026-12-17.
+27. **Demora del bloqueo manual.** Aclara la 25: el bloqueo manual cierra las sesiones porque impide renovarlas, pero el acceso ya abierto puede seguir hasta 15 minutos. Lo mismo vale al resetear una contraseña. Aprobada el 2026-12-17.

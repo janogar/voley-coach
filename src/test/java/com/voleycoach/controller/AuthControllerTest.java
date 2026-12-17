@@ -208,6 +208,14 @@ class AuthControllerTest extends ApiTest {
         }
     }
 
+    @Test
+    void loginConContrasenaDeSoloEspaciosDa400ConDetalleEnEspanol() throws Exception {
+        mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"email\": \"a@test\", \"password\": \"   \"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("Revisá los datos: falta alguno o no es válido."));
+    }
+
     // Refresh token
 
     @Test
