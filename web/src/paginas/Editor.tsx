@@ -9,13 +9,18 @@ import { CENTRO_CANCHA, type Punto } from '../editor/coordenadas'
 import {
   agregarElemento,
   borrarElemento,
+  cambiarColorElemento,
+  colorDeElemento,
+  type ColorMaterial,
   cuerpoParaGuardar,
   type Dibujo,
   dibujoVacio,
   type EjercicioConDibujo,
+  esElementoConColor,
   type ItemPaleta,
   moverElemento,
   normalizarDibujo,
+  repartirVarillas,
 } from '../editor/modelo'
 import { Paleta } from '../editor/Paleta'
 import type { EjercicioResumen } from '../ejercicios/tipos'
@@ -177,6 +182,7 @@ function EditorActivo({ id }: { id: number }) {
   const agregarEnPosicion = useCallback(
     (item: ItemPaleta, posicion: Punto) => {
       const { dibujo: siguiente, id: nuevoId } = agregarElemento(dibujoRef.current, item, posicion)
+      if (nuevoId === null) return
       aplicarCambio(siguiente)
       setSeleccionadoId(nuevoId)
     },
@@ -192,7 +198,9 @@ function EditorActivo({ id }: { id: number }) {
 
   const mover = useCallback(
     (elementoId: string, posicion: Punto) => {
-      aplicarCambio(moverElemento(dibujoRef.current, elementoId, posicion))
+      const siguiente = moverElemento(dibujoRef.current, elementoId, posicion)
+      if (siguiente === dibujoRef.current) return
+      aplicarCambio(siguiente)
     },
     [aplicarCambio],
   )
@@ -202,6 +210,22 @@ function EditorActivo({ id }: { id: number }) {
     aplicarCambio(borrarElemento(dibujoRef.current, seleccionadoId))
     setSeleccionadoId(null)
   }, [seleccionadoId, aplicarCambio])
+
+  const cambiarColorSeleccionado = useCallback(
+    (color: ColorMaterial) => {
+      if (seleccionadoId === null) return
+      const siguiente = cambiarColorElemento(dibujoRef.current, seleccionadoId, color)
+      if (siguiente === dibujoRef.current) return
+      aplicarCambio(siguiente)
+    },
+    [seleccionadoId, aplicarCambio],
+  )
+
+  const distribuirVarillas = useCallback(() => {
+    const siguiente = repartirVarillas(dibujoRef.current)
+    if (siguiente === dibujoRef.current) return
+    aplicarCambio(siguiente)
+  }, [aplicarCambio])
 
   useEffect(() => {
     if (seleccionadoId === null) return
@@ -284,6 +308,16 @@ function EditorActivo({ id }: { id: number }) {
     )
   }
 
+  const elementoSeleccionado =
+    seleccionadoId === null ? null : (dibujo.elementos.find((e) => e.id === seleccionadoId) ?? null)
+  const colorSeleccionado =
+    elementoSeleccionado && esElementoConColor(elementoSeleccionado)
+      ? colorDeElemento(elementoSeleccionado)
+      : null
+  const arosBasquetLlenos =
+    dibujo.elementos.filter((e) => e.tipo === 'aroBasquet').length >= 2
+  const hayVarillas = dibujo.elementos.some((e) => e.tipo === 'varilla')
+
   return (
     <Stack gap={0} mih="100vh">
       <Box
@@ -356,6 +390,11 @@ function EditorActivo({ id }: { id: number }) {
             alAgregar={agregarEnCentro}
             haySeleccion={seleccionadoId !== null}
             alBorrarSeleccionado={borrarSeleccionado}
+            colorSeleccionado={colorSeleccionado}
+            alCambiarColor={cambiarColorSeleccionado}
+            arosBasquetLlenos={arosBasquetLlenos}
+            hayVarillas={hayVarillas}
+            alRepartirVarillas={distribuirVarillas}
           />
           <Cancha
             dibujo={dibujo}

@@ -2,6 +2,13 @@
 
 Una entrada breve por sesión de trabajo, escrita con `/cierre`. La más nueva va primero.
 
+## 2026-12-17 — T10. Materiales
+
+- **Objetivo:** agregar al editor el resto de los materiales físicos (carritos de pelotas, conos, aros en el piso, aros de básquet fijos en los fondos y varillas en la red con enganche y reparto a distancias iguales).
+- **Resultado:** extendidos `web/src/editor/` (`modelo.ts`, `Paleta.tsx`, `Cancha.tsx`) y `web/src/paginas/Editor.tsx` con los 5 materiales, selector de 5 colores para conos y aros, enganche de `aroBasquet` al centro del fondo libre (máximo 2, salto al otro fondo si está libre), enganche de `varilla` a la red (`y = 9`) y botón "Repartir varillas" (`9 * i / (n + 1)`), más tests de Vitest y actualización de `PROJECT_MAP.md`. Se adelantó el acuerdo de diseño para T11 en `NEXT_ACTION.md`.
+- **Verificaciones:** `./mvnw clean verify` en verde: 99 tests del backend y 80 de Vitest (7 nuevos); `npm run lint` sin errores. No se probó a mano en el navegador.
+- **Pendientes:** ninguno.
+
 ## 2026-12-17 — T9. Editor base
 
 - **Objetivo:** abrir el editor de ejercicios en `/ejercicios/:id` con cancha horizontal en Konva, jugadoras y pelotas en un solo paso y guardado automático.
