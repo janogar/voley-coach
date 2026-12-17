@@ -1,0 +1,17 @@
+# Registro de sesiones
+
+Una entrada breve por sesión de trabajo, escrita con `/cierre`. La más nueva va primero.
+
+## 2026-12-17 — T1. Esqueleto del proyecto
+
+- **Objetivo:** dejar el backend, la base y la web funcionando vacíos, con la estructura de la app Entrenamiento.
+- **Resultado:** proyecto Maven (`com.voleycoach`, Spring Boot 4.1, Java 21), PostgreSQL 18 propio en Docker (puerto 5434), Flyway sin migraciones, web con Mantine y página de prueba que consulta `/actuator/health`, y la web incluida en el jar. Decisiones 16 a 22. Repositorio privado `janogar/voley-coach` creado y conectado como `origin`, sin subir nada. Primer commit de la rama `desarrollo`.
+- **Verificaciones:** `./mvnw clean verify` en verde: 5 tests del backend y 3 de Vitest; lint sin errores. Con la app corriendo contra la base de Docker, la página mostró "Servidor conectado" y la consola no tuvo errores.
+- **Pendientes:** ninguno. T2 queda acordada en `NEXT_ACTION.md`.
+
+## 2026-12-17 — Diseño inicial y forma de trabajo
+
+- **Objetivo:** definir la app y traer la forma de trabajo y la seguridad de la app Entrenamiento.
+- **Resultado:** `diseno.md` con pantallas, datos y etapas; skills, agentes y documentos de trabajo; análisis de la seguridad reutilizable en `REUTILIZAR_SEGURIDAD.md`. Sin código ni commits.
+- **Verificaciones:** la seguridad se revisó leyendo el código; no se corrieron los tests de la otra app.
+- **Pendientes:** acordar las propuestas de T1 (`NEXT_ACTION.md`).
