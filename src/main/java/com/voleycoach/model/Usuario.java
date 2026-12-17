@@ -1,5 +1,6 @@
 package com.voleycoach.model;
 
+import java.time.Instant;
 import java.util.Locale;
 
 import jakarta.persistence.Column;
@@ -34,6 +35,12 @@ public class Usuario {
     private boolean activo;
 
     private boolean debeCambiarPassword;
+
+    private int intentosFallidos;
+
+    private Instant bloqueadoHasta;
+
+    private boolean bloqueoManual;
 
     public Usuario() {
     }
@@ -89,6 +96,43 @@ public class Usuario {
 
     public boolean isDebeCambiarPassword() {
         return debeCambiarPassword;
+    }
+
+    public int getIntentosFallidos() {
+        return intentosFallidos;
+    }
+
+    public Instant getBloqueadoHasta() {
+        return bloqueadoHasta;
+    }
+
+    public boolean isBloqueoManual() {
+        return bloqueoManual;
+    }
+
+    // Bloqueado a mano, o por el bloqueo automático que todavía no venció.
+    public boolean estaBloqueado(Instant ahora) {
+        return bloqueoManual || (bloqueadoHasta != null && bloqueadoHasta.isAfter(ahora));
+    }
+
+    public void setApellido(String apellido) {
+        this.apellido = apellido;
+    }
+
+    public void setPasswordHash(String passwordHash) {
+        this.passwordHash = passwordHash;
+    }
+
+    public void setIntentosFallidos(int intentosFallidos) {
+        this.intentosFallidos = intentosFallidos;
+    }
+
+    public void setBloqueadoHasta(Instant bloqueadoHasta) {
+        this.bloqueadoHasta = bloqueadoHasta;
+    }
+
+    public void setBloqueoManual(boolean bloqueoManual) {
+        this.bloqueoManual = bloqueoManual;
     }
 
     public void setDebeCambiarPassword(boolean debeCambiarPassword) {

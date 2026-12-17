@@ -2,6 +2,13 @@
 
 Una entrada breve por sesión de trabajo, escrita con `/cierre`. La más nueva va primero.
 
+## 2026-12-17 — T3. Contraseñas, bloqueos, auditoría y alta de coaches
+
+- **Objetivo:** completar en la API el manejo de contraseñas y cuentas, adaptado de la app Entrenamiento.
+- **Resultado:** migración `V2`, `POST /api/yo/password`, los cinco endpoints de `/api/usuarios` y `GET /api/auditoria`. Decisión 25. A diferencia de Entrenamiento, el rol se controla solo en `SecurityConfig`, los fallos simultáneos se cuentan todos (bloqueo de fila) y una cuenta con bloqueo manual no puede cambiar su contraseña. No se auditan los intentos con un email inexistente ni contra una cuenta inactiva o ya bloqueada.
+- **Verificaciones:** `./mvnw clean test` en verde: 74 tests. No se probó a mano con la app corriendo ni se comprobó con git que Entrenamiento siga sin cambios.
+- **Pendientes:** cinco puntos vistos de paso (ver "Problemas conocidos"). T4 queda acordada en `NEXT_ACTION.md`.
+
 ## 2026-12-17 — T2. Usuarios y login en la API
 
 - **Objetivo:** tener usuarios, login con renovación de sesión y el primer administrador, adaptados de la app Entrenamiento.

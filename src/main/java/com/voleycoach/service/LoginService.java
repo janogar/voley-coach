@@ -5,6 +5,7 @@ import java.time.Instant;
 import java.util.Optional;
 
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
@@ -27,6 +28,8 @@ import com.voleycoach.security.UsuarioPrincipal;
 // el id del usuario (sub) y su rol, y un refresh token de 30 días sin uso
 // (decisión 19). Renovación con rotación y logout. Si el usuario debe cambiar
 // la contraseña, el access token lo dice en un claim.
+// No es transaccional a propósito: el fallo se registra en BloqueoService, que
+// hace commit antes de que el login responda 401.
 @Service
 public class LoginService {
 
@@ -42,34 +45,51 @@ public class LoginService {
     private final JwtEncoder jwtEncoder;
     private final RefreshTokenService refreshTokenService;
     private final UsuarioRepository usuarioRepository;
+    private final BloqueoService bloqueoService;
 
     public LoginService(
             AuthenticationManager authenticationManager,
             JwtEncoder jwtEncoder,
             RefreshTokenService refreshTokenService,
-            UsuarioRepository usuarioRepository) {
+            UsuarioRepository usuarioRepository,
+            BloqueoService bloqueoService) {
         this.authenticationManager = authenticationManager;
         this.jwtEncoder = jwtEncoder;
         this.refreshTokenService = refreshTokenService;
         this.usuarioRepository = usuarioRepository;
+        this.bloqueoService = bloqueoService;
     }
 
-    // Credenciales incorrectas, usuario inexistente o inactivo lanzan
-    // AuthenticationException, sin distinguir el motivo.
+    // Credenciales incorrectas, usuario inexistente, inactivo o bloqueado lanzan
+    // AuthenticationException, sin distinguir el motivo. Solo la contraseña
+    // incorrecta cuenta como intento fallido (y se audita): con la cuenta
+    // bloqueada o inactiva no se cuenta ni se audita.
     public Sesion login(LoginRequest request) throws AuthenticationException {
         String email = Usuario.normalizarEmail(request.email());
-        UsuarioPrincipal principal = (UsuarioPrincipal) authenticationManager.authenticate(
-                UsernamePasswordAuthenticationToken.unauthenticated(email, request.password()))
-                .getPrincipal();
+        UsuarioPrincipal principal;
+        try {
+            principal = (UsuarioPrincipal) authenticationManager.authenticate(
+                    UsernamePasswordAuthenticationToken.unauthenticated(email, request.password()))
+                    .getPrincipal();
+        } catch (BadCredentialsException e) {
+            bloqueoService.registrarFallo(email);
+            throw e;
+        }
         UsuarioAutenticado usuario = principal.usuarioAutenticado();
         boolean debeCambiarPassword = usuarioRepository.findById(usuario.id())
                 .map(Usuario::isDebeCambiarPassword)
                 .orElse(false);
+        bloqueoService.registrarExito(usuario.id());
         return respuesta(usuario.id(), usuario.rol(), debeCambiarPassword, refreshTokenService.emitir(usuario.id()));
     }
 
+    // Par nuevo tras cambiar la contraseña: ya sin la marca de cambio pendiente.
+    public Sesion nuevaSesion(int usuarioId, Rol rol) {
+        return respuesta(usuarioId, rol, false, refreshTokenService.emitir(usuarioId));
+    }
+
     // Rota el refresh token y devuelve un par nuevo. Vacío si el token no sirve
-    // (inexistente, vencido, cerrado o de un usuario inactivo).
+    // (inexistente, vencido, cerrado o de un usuario inactivo o con bloqueo manual).
     public Optional<Sesion> renovar(String refreshToken) {
         return refreshTokenService.rotar(refreshToken)
                 .map(rotacion -> respuesta(rotacion.usuarioId(), rotacion.rol(),

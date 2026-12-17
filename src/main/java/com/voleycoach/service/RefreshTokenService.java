@@ -57,7 +57,8 @@ public class RefreshTokenService {
     }
 
     // Marca el token como reemplazado y emite uno nuevo. Vacío si no existe, si
-    // la sesión ya se cerró (revocado), si venció, o si el usuario está inactivo.
+    // la sesión ya se cerró (revocado), si venció, o si el usuario está inactivo
+    // o con bloqueo manual. El bloqueo automático no impide renovar.
     // Un token reemplazado hace más de 60 segundos es una reutilización: se
     // cierran todas las sesiones del usuario. Devuelve Optional en vez de lanzar
     // una excepción para que esa revocación no se deshaga con un rollback.
@@ -82,6 +83,7 @@ public class RefreshTokenService {
         Rol rol = usuario.getRol();
         boolean debeCambiarPassword = usuario.isDebeCambiarPassword();
         boolean activo = usuario.isActivo();
+        boolean bloqueoManual = usuario.isBloqueoManual();
         Instant ahora = Instant.now();
 
         // Se mira antes que el vencimiento.
@@ -90,7 +92,7 @@ public class RefreshTokenService {
             refreshTokens.revocarTodosDelUsuario(usuarioId, ahora);
             return Optional.empty();
         }
-        if (!token.getVenceEn().isAfter(ahora) || !activo) {
+        if (!token.getVenceEn().isAfter(ahora) || !activo || bloqueoManual) {
             return Optional.empty();
         }
         // Dentro del margen no se actualiza: el margen no se extiende.
@@ -98,6 +100,13 @@ public class RefreshTokenService {
             token.setReemplazadoEn(ahora);
         }
         return Optional.of(new Rotacion(usuarioId, rol, debeCambiarPassword, emitir(usuarioId)));
+    }
+
+    // Cierra todas las sesiones del usuario (cambio o reseteo de contraseña,
+    // bloqueo manual). Limpia el contexto de persistencia: las entidades
+    // cargadas antes quedan separadas.
+    public void revocarTodos(int usuarioId) {
+        refreshTokens.revocarTodosDelUsuario(usuarioId, Instant.now());
     }
 
     // Logout: cierra la sesión si no estaba cerrada; si el token no existe, no hace nada.
