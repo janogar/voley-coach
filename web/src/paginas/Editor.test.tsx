@@ -82,10 +82,10 @@ vi.mock('react-konva', () => {
     Rect: ({ name, fill }: { name?: string; fill?: string }) => (
       <div data-testid={name === 'fondo' ? 'fondo-cancha' : undefined} data-name={name} data-fill={fill} />
     ),
-    Circle: ({ fill, radius }: { fill?: string; radius?: number }) => (
-      <div data-fill={fill} data-radius={radius} />
+    Circle: ({ fill, stroke, radius }: { fill?: string; stroke?: string; radius?: number }) => (
+      <div data-fill={fill} data-stroke={stroke} data-radius={radius} />
     ),
-    Line: () => <div />,
+    Line: ({ fill }: { fill?: string }) => <div data-fill={fill} />,
     Text: ({ text }: { text?: string }) => <span>{text}</span>,
   }
 })
@@ -382,5 +382,126 @@ describe('Editor', () => {
     const putLista = pedidos.filter((p) => p.metodo === 'PUT')
     expect(putLista).toHaveLength(2)
     expect(putLista[1].cuerpo).toMatchObject({ version: 7 })
+  })
+
+  it('agrega y suelta materiales, cambia colores, engancha aros y reparte varillas en el PUT', async () => {
+    const pedidos = apiFalsa({
+      'GET /api/ejercicios/1': json(
+        ejercicio({ dibujo: { version: 1, elementos: [], pasos: [{ posiciones: {} }] } }),
+      ),
+      'PUT /api/ejercicios/1': json(ejercicio({ version: 4 })),
+    })
+
+    montar()
+    await screen.findByRole('heading', { name: 'Recepción en W' })
+    vi.useFakeTimers()
+
+    // Agregar carrito y soltar cono en (x=1, y=2 -> px=210, py=120).
+    fireEvent.click(screen.getByRole('button', { name: 'Carrito' }))
+    expect(screen.getByTestId('grupo-ca1')).toHaveAttribute('data-x', '420')
+    expect(screen.getByTestId('grupo-ca1')).toHaveAttribute('data-y', '225')
+
+    const cancha = screen.getByTestId('cancha-contenedor')
+    const soltar = (item: unknown, clientX: number, clientY: number) => {
+      const eventoDrop = createEvent.drop(cancha)
+      Object.defineProperties(eventoDrop, {
+        clientX: { value: clientX },
+        clientY: { value: clientY },
+        dataTransfer: {
+          value: {
+            getData: (tipo: string) => (tipo === TIPO_ARRASTRE ? JSON.stringify(item) : ''),
+          },
+        },
+      })
+      fireEvent(cancha, eventoDrop)
+    }
+
+    soltar({ tipo: 'cono' }, 210, 120)
+    expect(screen.getByTestId('grupo-c1')).toHaveAttribute('data-x', '210')
+    expect(screen.getByTestId('grupo-c1')).toHaveAttribute('data-y', '120')
+
+    // Selector de color visible al seleccionar el cono y cambio a verde.
+    expect(screen.getByRole('group', { name: 'Color' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Verde' }))
+
+    // Agregar aro, cambiar color a rojo, y al seleccionar carrito el selector desaparece.
+    fireEvent.click(screen.getByRole('button', { name: 'Aro' }))
+    expect(screen.getByRole('group', { name: 'Color' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Rojo' }))
+
+    fireEvent.click(screen.getByTestId('grupo-ca1'))
+    expect(screen.queryByRole('group', { name: 'Color' })).not.toBeInTheDocument()
+
+    // Soltar aro de básquet cerca del fondo derecho (y=20 -> px=750) -> se engancha a (4.5, 23 -> px=840, py=225).
+    soltar({ tipo: 'aroBasquet' }, 750, 150)
+    expect(screen.getByTestId('grupo-ab1')).toHaveAttribute('data-x', '840')
+    expect(screen.getByTestId('grupo-ab1')).toHaveAttribute('data-y', '225')
+
+    // Segundo aro por clic -> ocupa el otro fondo (4.5, -5 -> px=0, py=225) y deshabilita el botón.
+    const botonBasquet = screen.getByRole('button', { name: 'Aro de básquet' })
+    fireEvent.click(botonBasquet)
+    expect(screen.getByTestId('grupo-ab2')).toHaveAttribute('data-x', '0')
+    expect(screen.getByTestId('grupo-ab2')).toHaveAttribute('data-y', '225')
+    expect(botonBasquet).toBeDisabled()
+
+    // Soltar varilla en (x=3, y=4 -> px=270, py=180) -> engancha a la red (x=3, y=9 -> px=420, py=180).
+    const botonRepartir = screen.getByRole('button', { name: 'Repartir varillas' })
+    expect(botonRepartir).toBeDisabled()
+
+    soltar({ tipo: 'varilla' }, 270, 180)
+    expect(screen.getByTestId('grupo-v1')).toHaveAttribute('data-x', '420')
+    expect(screen.getByTestId('grupo-v1')).toHaveAttribute('data-y', '180')
+    expect(botonRepartir).toBeEnabled()
+
+    // Mover v1 a (x=8, y=15) y agregar v2 por clic en (4.5, 9), luego repartir -> x=3 (py=180) y x=6 (py=270).
+    const v1 = screen.getByTestId('grupo-v1')
+    v1.dataset.dragX = '600'
+    v1.dataset.dragY = '330'
+    fireEvent.dragEnd(v1)
+    expect(screen.getByTestId('grupo-v1')).toHaveAttribute('data-x', '420')
+    expect(screen.getByTestId('grupo-v1')).toHaveAttribute('data-y', '330')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Varilla' }))
+    fireEvent.click(botonRepartir)
+    expect(screen.getByTestId('grupo-v2')).toHaveAttribute('data-x', '420')
+    expect(screen.getByTestId('grupo-v2')).toHaveAttribute('data-y', '180')
+    expect(screen.getByTestId('grupo-v1')).toHaveAttribute('data-x', '420')
+    expect(screen.getByTestId('grupo-v1')).toHaveAttribute('data-y', '270')
+
+    // Verificar el JSON que se guarda en el PUT tras 2 s.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2000)
+    })
+
+    const puts = pedidos.filter((p) => p.metodo === 'PUT')
+    expect(puts).toHaveLength(1)
+    expect(puts[0].cuerpo).toMatchObject({
+      version: 3,
+      dibujo: {
+        version: 1,
+        elementos: [
+          { id: 'ca1', tipo: 'carrito' },
+          { id: 'c1', tipo: 'cono', color: 'verde' },
+          { id: 'a1', tipo: 'aro', color: 'rojo' },
+          { id: 'ab1', tipo: 'aroBasquet' },
+          { id: 'ab2', tipo: 'aroBasquet' },
+          { id: 'v1', tipo: 'varilla' },
+          { id: 'v2', tipo: 'varilla' },
+        ],
+        pasos: [
+          {
+            posiciones: {
+              ca1: { x: 4.5, y: 9 },
+              c1: { x: 1, y: 2 },
+              a1: { x: 4.5, y: 9 },
+              ab1: { x: 4.5, y: 23 },
+              ab2: { x: 4.5, y: -5 },
+              v1: { x: 6, y: 9 },
+              v2: { x: 3, y: 9 },
+            },
+          },
+        ],
+      },
+    })
   })
 })
