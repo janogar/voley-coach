@@ -3,8 +3,8 @@
   "configurations": [
     {
       "name": "voley-coach",
-      "runtimeExecutable": "java",
-      "runtimeArgs": ["-jar", "target/voley-coach-0.0.1-SNAPSHOT.jar"],
+      "runtimeExecutable": "bash",
+      "runtimeArgs": ["-c", "JWT_SECRET=${JWT_SECRET:-solo-para-desarrollo-no-usar-en-el-servidor} exec java -jar target/voley-coach-0.0.1-SNAPSHOT.jar"],
       "port": 8082
     }
   ]

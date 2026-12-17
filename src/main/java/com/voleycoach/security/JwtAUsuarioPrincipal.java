@@ -16,7 +16,8 @@ import com.voleycoach.model.Rol;
 // controllers (UsuarioPrincipal), con el id del claim "sub" y el rol del
 // claim "rol". No va a la base. Si el token trae debeCambiarPassword=true,
 // suma la authority PASSWORD_PENDIENTE, con la que SecurityConfig responde 403
-// en todo lo que pide token.
+// en todo lo que pide token, salvo el cambio de contraseña (POST
+// /api/yo/password).
 public class JwtAUsuarioPrincipal implements Converter<Jwt, AbstractAuthenticationToken> {
 
     public static final String CLAIM_ROL = "rol";

@@ -122,6 +122,9 @@ describe('recorrido completo', () => {
     expect(await screen.findByRole('button', { name: 'Entrar' })).toBeInTheDocument()
     expect(window.location.pathname).toBe('/login')
 
+    // El botón de mostrar la contraseña tiene nombre en español (tema de main.tsx).
+    expect(screen.getByRole('button', { name: 'Mostrar u ocultar la contraseña' })).toBeInTheDocument()
+
     // Entra con la contraseña temporal: solo ve cambiar contraseña.
     fireEvent.change(screen.getByLabelText(/^Email/), { target: { value: 'ana@ejemplo.com' } })
     fireEvent.change(screen.getByLabelText(/^Contraseña/, { selector: 'input' }), {

@@ -1,6 +1,6 @@
 import '@mantine/core/styles.css'
 
-import { MantineProvider } from '@mantine/core'
+import { createTheme, MantineProvider, PasswordInput } from '@mantine/core'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createBrowserRouter } from 'react-router'
@@ -12,6 +12,17 @@ import { Login } from './paginas/Login'
 import { NoEncontrada } from './paginas/NoEncontrada'
 import { ProveedorSesion } from './sesion/ProveedorSesion'
 import { RequiereSesion } from './sesion/RequiereSesion'
+
+// Mantine trae en inglés el nombre del botón de mostrar la contraseña.
+const tema = createTheme({
+  components: {
+    PasswordInput: PasswordInput.extend({
+      defaultProps: {
+        visibilityToggleButtonProps: { 'aria-label': 'Mostrar u ocultar la contraseña' },
+      },
+    }),
+  },
+})
 
 const router = createBrowserRouter([
   {
@@ -32,7 +43,7 @@ const router = createBrowserRouter([
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <MantineProvider defaultColorScheme="auto">
+    <MantineProvider theme={tema} defaultColorScheme="auto">
       <RouterProvider router={router} />
     </MantineProvider>
   </StrictMode>,

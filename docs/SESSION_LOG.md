@@ -2,6 +2,13 @@
 
 Una entrada breve por sesión de trabajo, escrita con `/cierre`. La más nueva va primero.
 
+## 2026-12-17 — T5. Cierre del paso 1: revisión y prueba a mano
+
+- **Objetivo:** probar la app como un usuario, revisar el código del paso 1 y cerrar el paso.
+- **Resultado:** paso 1 terminado. La prueba a mano pasó completa. La revisión dejó 14 puntos; el usuario eligió corregir 5: sesiones que sobrevivían a un reseteo (al renovar y al entrar), mensaje de datos inválidos y botón del ojo en español, `JWT_SECRET` en `launch.json` y un comentario. Decisión 27.
+- **Verificaciones:** `./mvnw clean verify` en verde: 79 tests del backend y 36 de la web. `npm run lint` sin errores. Forzando la coincidencia con un reseteo, antes sobrevivían 20 de 150 sesiones al renovar y 150 de 150 al entrar; ahora, ninguna. El arranque de `launch.json` se probó con el mismo comando en otro puerto, no desde el panel. La web no se volvió a recorrer a mano después de los arreglos.
+- **Pendientes:** pedidos de la web sin tiempo límite (paso 4) y refresh tokens que no se borran (paso 6).
+
 ## 2026-12-17 — T4. Login, sesión y cambio de contraseña en la web
 
 - **Objetivo:** que la web pida login, mantenga la sesión y permita cambiar la contraseña, adaptando la app Entrenamiento.
