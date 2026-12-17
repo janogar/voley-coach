@@ -13,6 +13,7 @@ import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.ProviderManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.authorization.AuthenticatedAuthorizationManager;
+import org.springframework.security.authorization.AuthorizationManager;
 import org.springframework.security.authorization.AuthorityAuthorizationManager;
 import org.springframework.security.authorization.AuthorizationManagers;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -25,12 +26,14 @@ import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.intercept.RequestAuthorizationContext;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.security.web.util.matcher.AndRequestMatcher;
 import org.springframework.security.web.util.matcher.NegatedRequestMatcher;
 import org.springframework.security.web.util.matcher.OrRequestMatcher;
 import org.springframework.security.web.util.matcher.RequestMatcher;
 
+import com.voleycoach.model.Rol;
 import com.voleycoach.security.JwtAUsuarioPrincipal;
 import com.voleycoach.security.RespuestaProblemaJson;
 import com.voleycoach.security.UsuarioDetailsService;
@@ -84,7 +87,10 @@ public class SecurityConfig {
     // públicos: son la web (archivos estáticos y rutas de la SPA; ver
     // SpaConfig). GET /actuator/health también. Lo demás pide token y, si falta,
     // da 401, nunca un redirect.
-    // Con debeCambiarPassword=true en el token, todo lo que pide token da 403.
+    // Con debeCambiarPassword=true en el token, todo lo que pide token da 403,
+    // salvo POST /api/yo/password (el cambio de contraseña).
+    // /api/usuarios/** y /api/auditoria/** son solo del ADMIN: este es el único
+    // lugar donde se controla el rol, los servicios no lo repiten.
     @Bean
     public SecurityFilterChain securityFilterChain(
             HttpSecurity http,
@@ -100,11 +106,14 @@ public class SecurityConfig {
                         .permitAll()
                         .requestMatchers(rutasDeLaWeb())
                         .permitAll()
-                        .anyRequest()
+                        .requestMatchers(HttpMethod.POST, "/api/yo/password")
+                        .authenticated()
+                        .requestMatchers("/api/usuarios/**", "/api/auditoria/**")
                         .access(AuthorizationManagers.allOf(
-                                AuthenticatedAuthorizationManager.authenticated(),
-                                AuthorizationManagers.not(AuthorityAuthorizationManager.hasAuthority(
-                                        JwtAUsuarioPrincipal.PASSWORD_PENDIENTE)))))
+                                sesionSinPasswordPendiente(),
+                                AuthorityAuthorizationManager.hasRole(Rol.ADMIN.name())))
+                        .anyRequest()
+                        .access(sesionSinPasswordPendiente()))
                 .sessionManagement(sesion -> sesion
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .csrf(csrf -> csrf.disable())
@@ -119,6 +128,14 @@ public class SecurityConfig {
                         .accessDeniedHandler(problema.accesoDenegado()));
 
         return http.build();
+    }
+
+    // Autenticado y sin el cambio de contraseña pendiente.
+    private static AuthorizationManager<RequestAuthorizationContext> sesionSinPasswordPendiente() {
+        return AuthorizationManagers.allOf(
+                AuthenticatedAuthorizationManager.authenticated(),
+                AuthorizationManagers.not(AuthorityAuthorizationManager.hasAuthority(
+                        JwtAUsuarioPrincipal.PASSWORD_PENDIENTE)));
     }
 
     // GET y HEAD fuera de /api/** y /actuator/**. PathPatternRequestMatcher
