@@ -45,3 +45,15 @@ Documentos relacionados: `diseno.md` (cómo es la app), `PROJECT_MAP.md` (dónde
 25. **Bloqueo.** 5 contraseñas incorrectas seguidas impiden iniciar sesión 15 minutos, sin cerrar las sesiones abiertas. El administrador puede bloquear y desbloquear a mano; ese bloqueo sí cierra las sesiones. Aprobada el 2026-12-17.
 26. **Contraseña nueva.** Tiene que ser distinta de la actual. Aprobada el 2026-12-17.
 27. **Demora del bloqueo manual.** Aclara la 25: el bloqueo manual cierra las sesiones porque impide renovarlas, pero el acceso ya abierto puede seguir hasta 15 minutos. Lo mismo vale al resetear una contraseña. Aprobada el 2026-12-17.
+
+## Editor y biblioteca
+
+28. **Área de dibujo.** Mide 15 × 28 m, como una cancha de básquet. La cancha de vóley va centrada, con 3 m libres a los lados y 5 m en los fondos. Los aros de básquet solo se ubican en el centro de cada fondo. Aprobada el 2026-12-17.
+29. **Orientación.** En la pantalla la cancha va horizontal, con la red vertical en el medio. Los datos guardados no dependen de la orientación. Aprobada el 2026-12-17.
+30. **Elementos ocultos.** En cada paso un elemento puede ocultarse, y eso se hereda a los pasos siguientes igual que la posición. Aprobada el 2026-12-17.
+31. **Recorridos curvos.** Cada recorrido tiene como mucho un punto de control, que se arrastra para darle la curva; sin él, es recto. Aprobada el 2026-12-17.
+32. **Datos del ejercicio.** Un solo objetivo de una lista fija (saque, recepción, armado, ataque, bloqueo, defensa, transición, juego y físico), más etiquetas libres. Nivel: inicial, intermedio o avanzado. La cantidad de jugadoras y los materiales se calculan del dibujo al guardar. Aprobada el 2026-12-17.
+33. **Control del dibujo.** El backend hace un control liviano: versión 1, elementos con id único y tipo conocido, al menos un paso y un tamaño máximo. La forma de cada elemento la controla la web. Aprobada el 2026-12-17.
+34. **Guardado automático.** El editor guarda unos 2 segundos después del último cambio y muestra "Guardando…", "Guardado" o "No se pudo guardar". Cada ejercicio tiene un número de versión: si otro dispositivo guardó antes, el backend responde 409 y la web avisa en lugar de pisar los cambios. Aprobada el 2026-12-17.
+35. **Borrar ejercicios.** El borrado es definitivo y pide confirmación. Los entrenamientos guardan su propia copia, así que no pierden nada. Aprobada el 2026-12-17.
+36. **Editor en tablet.** El editor está pensado para PC con mouse y teclado. En la tablet se puede abrir un ejercicio y reproducirlo; la edición táctil no se garantiza. Aprobada el 2026-12-17.

@@ -2,14 +2,14 @@
 
 En qué punto está el proyecto. Se actualiza al cerrar cada tarea, en el mismo commit.
 
-**Última actualización:** 2026-12-17, se cerró T5 y con ella el paso 1. Siguiente: T6.
+**Última actualización:** 2026-12-17, se cerró T6 con las tareas del paso 2. Siguiente: T7.
 
 ## Resumen
 
 - **Paso actual:** 2 (editor de ejercicios y biblioteca).
-- **Tarea actual:** T6, definir las tareas del paso 2 (ver `NEXT_ACTION.md`).
+- **Tarea actual:** T7, ejercicios en la API (ver `NEXT_ACTION.md`).
 - **Rama de trabajo:** `desarrollo`. Repositorio privado `janogar/voley-coach` conectado como `origin`; todavía no se subió nada.
-- **Tests:** 79 del backend y 36 de Vitest en verde con `./mvnw clean verify` (2026-12-17).
+- **Tests:** 79 del backend en verde con `./mvnw clean test` (2026-12-17, T6) y 36 de Vitest en verde con `./mvnw clean verify` (2026-12-17, T5).
 
 ## Hoja de ruta
 
@@ -24,7 +24,19 @@ En qué punto está el proyecto. Se actualiza al cerrar cada tarea, en el mismo 
 
 ## Paso 2: tareas
 
-Se definen en T6 (ver `NEXT_ACTION.md`). Las de los pasos 3 a 6 se definen al empezar cada paso. Las del paso 1 están en `HISTORIAL.md`.
+Aprobadas por el usuario el 2026-12-17, con las decisiones 28 a 36. Las de los pasos 3 a 6 se definen al empezar cada paso. Las del paso 1 están en `HISTORIAL.md`.
+
+- [x] **T6.** Definir las tareas del paso 2. Hecho: 2026-12-17.
+- [ ] **T7.** Ejercicios en la API: tabla, endpoints para crear, listar, ver, modificar, duplicar y borrar, y cada ejercicio solo para su dueño.
+- [ ] **T8.** Biblioteca en la web: menú de la app, lista con búsqueda y filtros por objetivo, nivel, cantidad de jugadoras y material; crear, editar los datos, duplicar y borrar.
+- [ ] **T9.** Editor base: Konva, cancha entera con zona libre, paleta de jugadoras y pelotas, arrastrar y borrar, un solo paso y guardado automático.
+- [ ] **T10.** Materiales: carritos, conos, aros en el piso, aros de básquet y varillas en la red (se enganchan y se reparten a distancias iguales).
+- [ ] **T11.** Marcas: tapes (líneas y zonas), flechas, zonas de color y texto, con controles de tamaño.
+- [ ] **T12.** Pasos y animación: agregar (copia el anterior), ordenar y borrar pasos, duración, recorridos rectos o curvos por tipo, reproducir, pausar, paso a paso, repetir y velocidad.
+- [ ] **T13.** Herramientas de edición: deshacer y rehacer, duplicar, rotar, alinear a la grilla y atajos de teclado.
+- [ ] **T14.** Cierre del paso 2: revisión y prueba a mano.
+
+**Queda para después:** miniaturas en la biblioteca, plantillas de rotaciones, exportar a PDF, compartir ejercicios entre coaches, nombres reales en los bloques (paso 3), dibujo a mano alzada y uso sin conexión (paso 4).
 
 ## Problemas conocidos
 

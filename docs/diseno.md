@@ -35,12 +35,14 @@ Al principio hay un solo usuario. El diseño permite sumar otros coaches más ad
 
 ## 4. Editor de ejercicios
 
+**Área de dibujo:** 15 × 28 m, con la cancha de vóley centrada (3 m libres a los lados y 5 m en los fondos). En la pantalla va horizontal, con la red vertical en el medio. El editor está pensado para PC; en la tablet se abre y se reproduce.
+
 **Elementos**
 
 - Jugadoras: armadora, central, punta, opuesta, líbero y coach.
 - Pelotas y carritos de pelotas.
 - Conos y aros en el piso.
-- Aros de básquet fijos, ubicados en los extremos del gimnasio.
+- Aros de básquet fijos, que solo se ubican en el centro de cada fondo.
 - Tapes: líneas o zonas marcadas en el piso.
 - Varillas: siempre en la red, todas las que se quieran y en cualquier punto a lo largo. Se enganchan a la red al arrastrarlas, se pueden repartir a distancias iguales y sirven para marcar zonas de ataque o de armado.
 - Flechas, zonas de color y texto.
@@ -49,11 +51,12 @@ Al principio hay un solo usuario. El diseño permite sumar otros coaches más ad
 
 - Cada ejercicio tiene uno o más pasos. Cada paso guarda dónde está cada elemento.
 - Al agregar un paso se copia el anterior y solo se mueve lo que cambia.
-- La app anima el recorrido entre pasos, recto o curvo.
+- En cada paso un elemento puede ocultarse (una flecha, un texto, una pelota que todavía no entró).
+- La app anima el recorrido entre pasos, recto o curvo. La curva se da con un punto de control que se arrastra.
 - Los recorridos se distinguen por tipo: desplazamiento, saque, pase, armado y ataque.
 - Controles: reproducir, pausar, paso a paso, repetir y velocidad.
 
-**Edición:** deshacer y rehacer, duplicar, rotar, alinear a una grilla y guardado automático.
+**Edición:** deshacer y rehacer, duplicar, rotar, alinear a una grilla y guardado automático (unos 2 segundos después del último cambio, con aviso si otro dispositivo guardó antes).
 
 ## 5. Arquitectura
 
@@ -96,10 +99,12 @@ Servidor Linux
 - El bloque guarda una copia del ejercicio. Si después cambia la biblioteca, el historial queda igual.
 - Los nombres reales se asignan en el bloque, nunca en el ejercicio de la biblioteca.
 - Duplicar un entrenamiento copia el plan, pero no la asistencia, las notas ni los tiempos reales.
+- El ejercicio tiene un solo objetivo, de una lista fija (saque, recepción, armado, ataque, bloqueo, defensa, transición, juego y físico), y el nivel es inicial, intermedio o avanzado. La cantidad de jugadoras y los materiales se calculan del dibujo al guardar.
+- Borrar un ejercicio es definitivo; los bloques que lo usaron conservan su copia.
 
 **Formato del dibujo**
 
-Las posiciones están en metros, con origen en una esquina de la cancha de 9 × 18 m. Así se ven igual en cualquier pantalla y se podrían reutilizar en 3D.
+Las posiciones están en metros, con origen en una esquina de la cancha de 9 × 18 m: `x` va a lo ancho (0 a 9) e `y` a lo largo (0 a 18). La zona libre da valores negativos o mayores, de −3 a 12 en `x` y de −5 a 23 en `y`. Así se ven igual en cualquier pantalla y se podrían reutilizar en 3D.
 
 ```json
 {
@@ -121,14 +126,17 @@ Las posiciones están en metros, con origen en una esquina de la cancha de 9 × 
     {
       "duracionMs": 1200,
       "posiciones": {
-        "p1": { "x": 6.0, "y": 8.0, "recorrido": "pase" }
+        "p1": { "x": 6.0, "y": 8.0, "recorrido": "pase", "curva": { "x": 5.5, "y": 5.0 } },
+        "c1": { "visible": false }
       }
     }
   ]
 }
 ```
 
-Un elemento que no aparece en un paso conserva su posición anterior.
+Un elemento que no aparece en un paso conserva su posición anterior. Lo mismo vale para `visible`: un elemento oculto sigue oculto hasta que otro paso lo vuelve a mostrar. `curva` es el punto de control del recorrido; sin él, el recorrido es recto.
+
+El backend solo controla lo básico: versión 1, elementos con id único y tipo conocido, al menos un paso y un tamaño máximo. La forma de cada elemento la controla la web.
 
 ## 7. Funcionamiento sin conexión
 
