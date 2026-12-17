@@ -6,12 +6,17 @@ import { describe, expect, it } from 'vitest'
 
 import { obtenerToken } from './api/sesion'
 import { Inicio } from './Inicio'
+import { Marco } from './Marco'
 import { Login } from './paginas/Login'
 import { ProveedorSesion } from './sesion/ProveedorSesion'
 import { RequiereSesion } from './sesion/RequiereSesion'
 import { apiFalsa, jwt, json, NO_AUTORIZADO, problema, sesionCon } from './test/apiFalsa'
 
 const YO = { id: 1, nombre: 'Ana', apellido: null, email: 'ana@ejemplo.com', rol: 'COACH' }
+
+function abrirMenuDelUsuario() {
+  fireEvent.click(screen.getByRole('button', { name: 'Menú del usuario' }))
+}
 
 function montar() {
   const router = createMemoryRouter(
@@ -23,7 +28,7 @@ function montar() {
           {
             element: <RequiereSesion />,
             children: [
-              { path: '/', element: <Inicio /> },
+              { element: <Marco />, children: [{ path: '/', element: <Inicio /> }] },
               { path: '/cambiar-password', element: <p>Pantalla de cambio</p> },
             ],
           },
@@ -33,7 +38,7 @@ function montar() {
     { initialEntries: ['/'] },
   )
   render(
-    <MantineProvider>
+    <MantineProvider env="test">
       <RouterProvider router={router} />
     </MantineProvider>,
   )
@@ -46,7 +51,9 @@ describe('Inicio', () => {
     montar()
 
     expect(await screen.findByText('Hola, Ana')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Cambiar contraseña' })).toHaveAttribute('href', '/cambiar-password')
+    abrirMenuDelUsuario()
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Cambiar contraseña' }))
+    expect(await screen.findByText('Pantalla de cambio')).toBeInTheDocument()
   })
 
   it('si falla muestra el detalle, deja cambiar contraseña y cerrar sesión, y reintenta', async () => {
@@ -60,8 +67,9 @@ describe('Inicio', () => {
     montar()
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Falló la consulta')
-    expect(screen.getByRole('link', { name: 'Cambiar contraseña' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Cerrar sesión' })).toBeInTheDocument()
+    abrirMenuDelUsuario()
+    expect(await screen.findByRole('menuitem', { name: 'Cambiar contraseña' })).toBeInTheDocument()
+    expect(await screen.findByRole('menuitem', { name: 'Cerrar sesión' })).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
 
@@ -79,7 +87,9 @@ describe('Inicio', () => {
       'POST /api/auth/logout': logout,
     })
     montar()
-    fireEvent.click(await screen.findByRole('button', { name: 'Cerrar sesión' }))
+    await screen.findByText('Hola, Ana')
+    abrirMenuDelUsuario()
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Cerrar sesión' }))
 
     expect(await screen.findByRole('button', { name: 'Entrar' })).toBeInTheDocument()
     expect(pedidos.some((p) => p.metodo === 'POST' && p.ruta === '/api/auth/logout')).toBe(true)
@@ -106,6 +116,22 @@ describe('recorrido completo', () => {
       'POST /api/auth/login': sesionCon(tokenTemporal),
       'POST /api/yo/password': sesionCon(tokenFinal),
       'GET /api/yo': json(YO),
+      'GET /api/ejercicios': json([
+        {
+          id: 1,
+          nombre: 'Saque flotado',
+          objetivo: 'SAQUE',
+          descripcion: null,
+          nivel: 'INICIAL',
+          duracionMinutos: null,
+          etiquetas: [],
+          cantidadJugadoras: 2,
+          materiales: ['pelota'],
+          version: 0,
+          creadoEn: '2026-01-01T00:00:00Z',
+          actualizadoEn: '2026-01-01T00:00:00Z',
+        },
+      ]),
       'POST /api/auth/logout': new Response(null, { status: 204 }),
     })
     const sinTokensEnStorage = () => {
@@ -152,8 +178,14 @@ describe('recorrido completo', () => {
     expect(pedidos.find((p) => p.ruta === '/api/yo')?.authorization).toBe(`Bearer ${tokenFinal}`)
     sinTokensEnStorage()
 
-    // Cierra la sesión y vuelve al login.
-    fireEvent.click(screen.getByRole('button', { name: 'Cerrar sesión' }))
+    // Desde el menú lateral llega a la Biblioteca y ve la lista.
+    fireEvent.click(screen.getByRole('link', { name: 'Biblioteca' }))
+    expect(await screen.findByRole('heading', { name: 'Saque flotado' })).toBeInTheDocument()
+    expect(window.location.pathname).toBe('/ejercicios')
+
+    // Cierra la sesión desde el menú del usuario y vuelve al login.
+    abrirMenuDelUsuario()
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Cerrar sesión' }))
     expect(await screen.findByRole('button', { name: 'Entrar' })).toBeInTheDocument()
     expect(window.location.pathname).toBe('/login')
     expect(obtenerToken()).toBeNull()

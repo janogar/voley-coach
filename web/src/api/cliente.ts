@@ -13,7 +13,7 @@ export interface RespuestaSesion {
 }
 
 interface Opciones {
-  metodo?: 'GET' | 'POST'
+  metodo?: 'GET' | 'POST' | 'PUT' | 'DELETE'
   cuerpo?: unknown
 }
 

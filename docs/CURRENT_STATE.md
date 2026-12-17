@@ -2,14 +2,14 @@
 
 En qué punto está el proyecto. Se actualiza al cerrar cada tarea, en el mismo commit.
 
-**Última actualización:** 2026-12-17, se cerró T7 con los ejercicios en la API. Siguiente: T8.
+**Última actualización:** 2026-12-17, se cerró T8 con la biblioteca en la web. Siguiente: T9.
 
 ## Resumen
 
 - **Paso actual:** 2 (editor de ejercicios y biblioteca).
-- **Tarea actual:** T8, biblioteca en la web (ver `NEXT_ACTION.md`).
+- **Tarea actual:** T9, editor base (ver `NEXT_ACTION.md`).
 - **Rama de trabajo:** `desarrollo`. Repositorio privado `janogar/voley-coach` conectado como `origin`; todavía no se subió nada.
-- **Tests:** 99 del backend en verde con `./mvnw clean test` (2026-12-17, T7) y 36 de Vitest en verde con `./mvnw clean verify` (2026-12-17, T5).
+- **Tests:** 99 del backend y 56 de Vitest en verde con `./mvnw clean verify` (2026-12-17, T8).
 
 ## Hoja de ruta
 
@@ -28,7 +28,7 @@ Aprobadas por el usuario el 2026-12-17, con las decisiones 28 a 36. Las de los p
 
 - [x] **T6.** Definir las tareas del paso 2. Hecho: 2026-12-17.
 - [x] **T7.** Ejercicios en la API: tabla, endpoints para crear, listar, ver, modificar, duplicar y borrar, y cada ejercicio solo para su dueño. Hecho: 2026-12-17.
-- [ ] **T8.** Biblioteca en la web: menú de la app, lista con búsqueda y filtros por objetivo, nivel, cantidad de jugadoras y material; crear, editar los datos, duplicar y borrar.
+- [x] **T8.** Biblioteca en la web: menú de la app, lista con búsqueda y filtros por objetivo, nivel, cantidad de jugadoras y material; crear, editar los datos, duplicar y borrar. Hecho: 2026-12-17.
 - [ ] **T9.** Editor base: Konva, cancha entera con zona libre, paleta de jugadoras y pelotas, arrastrar y borrar, un solo paso y guardado automático.
 - [ ] **T10.** Materiales: carritos, conos, aros en el piso, aros de básquet y varillas en la red (se enganchan y se reparten a distancias iguales).
 - [ ] **T11.** Marcas: tapes (líneas y zonas), flechas, zonas de color y texto, con controles de tamaño.
@@ -54,6 +54,12 @@ Aprobadas por el usuario el 2026-12-17, con las decisiones 28 a 36. Las de los p
 
 - `GET /api/usuarios` no dice quién está bloqueado; la pantalla de usuarios, que se hace cuando haya más coaches, lo va a necesitar.
 - `GET /api/auditoria` devuelve todos los eventos, sin paginar.
+
+### Sin paso asignado
+
+- En la biblioteca, cuando ningún ejercicio coincide con la búsqueda, no hay un botón para limpiar los filtros.
+- Si borrar un ejercicio falla (por ejemplo, porque ya no existe), la biblioteca muestra el error pero no recarga la lista.
+- El build de la web avisa que hay archivos de más de 500 kB.
 
 ### Se dejan así
 
