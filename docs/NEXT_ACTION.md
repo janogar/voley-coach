@@ -2,43 +2,47 @@
 
 La próxima sesión empieza acá.
 
-## T2. Usuarios y login en la API
+## T3. Contraseñas, bloqueos, auditoría y alta de coaches
 
-Segunda tarea del paso 1. Adapta de la app Entrenamiento el login con token de acceso y renovación, y el primer administrador. Contraseñas, bloqueos, auditoría y alta de coaches van en T3; la web, en T4.
+Tercera tarea del paso 1. Adapta de la app Entrenamiento el cambio y reseteo de contraseña, los bloqueos, el registro de acciones sensibles y el alta de usuarios por el administrador. Solo la API; la web va en T4.
 
-### Acordado con el usuario (2026-12-17, en el cierre de T1)
+### Acordado con el usuario (2026-12-17, en el cierre de T2)
 
-- **Alcance:** tabla de usuarios, login, renovar y cerrar sesión con cookie propia, y el primer administrador por variables de entorno.
-- **Decisión 23 (entra a `DECISIONS.md` al cerrar T2):** la contraseña tiene al menos 10 caracteres, igual que en Entrenamiento.
-- Lo demás sale de las decisiones 17 (seguridad copiada de Entrenamiento), 18 (alta por el administrador) y 19 (sesión de 30 días y margen de 60 segundos).
+- **Decisión 25 (entra a `DECISIONS.md` al cerrar T3):** "Bloqueo. 5 contraseñas incorrectas seguidas impiden iniciar sesión 15 minutos, sin cerrar las sesiones abiertas. El administrador puede bloquear y desbloquear a mano; ese bloqueo sí cierra las sesiones."
+- **Cuentas:** el administrador crea y lista usuarios. Desactivar y reactivar queda para cuando haya otros coaches; para cortar el acceso alcanza con el bloqueo manual.
+- **Red:** `server.address` sigue en `127.0.0.1` hasta la publicación del paso 6. Sin HTTPS, otro dispositivo no guarda la cookie de sesión. Solo se corrige el comentario de `application.properties`.
+- **Auditoría:** registra login fallido, bloqueo automático, bloqueo manual, desbloqueo, reseteo de contraseña y alta de usuario.
+- Lo demás sale de las decisiones 17 (seguridad copiada de Entrenamiento), 18 (alta por el administrador), 19 (sesión), 23 (mínimo de 10 caracteres) y 24 (403 con la contraseña temporal sin cambiar).
 
 ### Qué hacer
 
-- Migración `V1` con las tablas `usuario` (nombre, apellido, email único sin distinguir mayúsculas, hash de la contraseña, rol `ADMIN` o `COACH`, activo, debe cambiar la contraseña) y `refresh_token` (solo se guarda el hash SHA-256).
-- `POST /api/auth/login`, `/refresh` y `/logout`, y `GET /api/yo`. Access token JWT de 15 minutos (HS256) con el id y el rol. Refresh token en la cookie `voley_refresh`: `HttpOnly`, `Secure`, `SameSite=Strict`, `Path=/api/auth`, 30 días.
-- Renovar rota el token. Un token ya reemplazado se acepta durante 60 segundos y devuelve otro par sin cerrar las demás sesiones; pasado ese margen, presentarlo cierra todas las sesiones del usuario.
-- El 401 de un login fallido no dice si falló el email o la contraseña. Un usuario inactivo no entra ni renueva.
-- `JWT_SECRET` obligatorio de al menos 32 bytes: sin él, la app no arranca. Un secreto de prueba en `src/test/resources/config/application.properties`.
-- Primer administrador desde `ADMIN_EMAIL` y `ADMIN_PASSWORD` si no hay ninguno, con cambio de contraseña obligatorio. Sin esas variables, la app arranca igual.
-- Reglas de acceso: sin sesión solo sirven `/api/auth/*` y la web (GET fuera de `/api` y `/actuator`); lo demás pide token. Con "debe cambiar la contraseña" en el token, todo da 403 (el endpoint para cambiarla llega en T3). Errores 401 y 403 en JSON (`ProblemDetail`).
-- Dependencias nuevas: `spring-boot-starter-security`, `spring-boot-starter-oauth2-resource-server`, `spring-boot-starter-validation` y `spring-security-test`. Sin Swagger todavía.
-- `server.address` sigue en `127.0.0.1` hasta que T3 permita cambiar la contraseña inicial.
+- Migración `V2`: en `usuario`, `intentos_fallidos`, `bloqueado_hasta` y `bloqueo_manual`; tabla `evento_auditoria` (tipo, actor, afectado, fecha y detalle), sin emails ni nombres en el detalle.
+- `POST /api/yo/password`: pide la contraseña actual y la nueva. Cierra todas las sesiones del usuario y devuelve un par nuevo, ya sin la marca de cambio pendiente. Es lo único que pide token y responde con la contraseña temporal sin cambiar.
+- Solo para el administrador (403 para un coach):
+  - `POST /api/usuarios`: crea un `COACH` con nombre, apellido, email y contraseña temporal, que tiene que cambiar al entrar. Email repetido: 409.
+  - `GET /api/usuarios`: lista todas las cuentas, sin el hash.
+  - `POST /api/usuarios/{id}/reset-password`: asigna una contraseña temporal y cierra las sesiones de ese usuario.
+  - `POST /api/usuarios/{id}/bloquear` y `/desbloquear`. No puede bloquearse a sí mismo. Desbloquear levanta también el bloqueo automático.
+  - `GET /api/auditoria`: del más nuevo al más viejo.
+- Bloqueo automático: al quinto fallo seguido, 15 minutos sin poder iniciar sesión; un login correcto reinicia la cuenta. El 401 es el mismo de siempre, sin decir que está bloqueado. Renovar la sesión sigue funcionando durante el bloqueo automático, pero no con el bloqueo manual.
+- Toda contraseña nueva (cambio, reseteo y alta) tiene entre 10 caracteres y 72 bytes, el límite de BCrypt. Una sola validación para las tres y para `PrimerAdmin`, que hoy tiene la suya.
 
 ### Archivos
 
-- Nuevos en `src/main/java/com/voleycoach/`: `config/SecurityConfig`, `security/`, `controller/` (`AuthController`, `RefreshTokenCookie`, `YoController`, `ApiExceptionHandler`), `service/` (`LoginService`, `RefreshTokenService`, `excepcion/`), `model/`, `repository/`, `dto/`, `init/PrimerAdmin`.
-- Nuevos: `V1__usuarios.sql`, los tests de cada pieza, y cambios en `pom.xml` y `application.properties`.
+- Nuevos en `src/main/java/com/voleycoach/`: `service/` (`PasswordService`, `BloqueoService`, `AuditoriaService`, `UsuarioService` y las excepciones que falten), `controller/` (`UsuarioController`, `AuditoriaController`), `model/` (`EventoAuditoria`, `TipoEventoAuditoria`), `repository/` y `dto/`.
+- Cambian: `config/SecurityConfig`, `controller/YoController`, `controller/ApiExceptionHandler`, `service/LoginService`, `service/RefreshTokenService`, `security/UsuarioPrincipal`, `security/UsuarioDetailsService`, `model/Usuario`, `repository/UsuarioRepository`, `init/PrimerAdmin` y el comentario de `server.address` en `application.properties`.
+- Nuevos: `V2__contrasenas_y_bloqueos.sql` y los tests de cada pieza. Cambian los tests de T2 que haga falta.
 - Documentos: los de `docs/` que actualiza `/cierre`.
-- De referencia, solo lectura, en `/Users/janogarcia/Documents/proyecto app entrenamiento/app-entrenamiento/` (paquete `com/entrenamiento/app_entrenamiento/`): los de `docs/REUTILIZAR_SEGURIDAD.md`.
+- De referencia, solo lectura, en `/Users/janogarcia/Documents/proyecto app entrenamiento/app-entrenamiento/` (paquete `com/entrenamiento/app_entrenamiento/`): los de `docs/REUTILIZAR_SEGURIDAD.md` y `controller/UsuarioController`.
 
 ### Terminado cuando
 
-- `./mvnw clean verify` en verde, con tests de: login correcto e incorrecto, usuario inactivo, rotación del refresh token, margen de 60 segundos, reutilización pasado el margen, cookie y token vencido, rutas públicas y protegidas, y primer administrador.
-- Con la app corriendo contra la base de Docker, el administrador inicial inicia sesión y `GET /api/yo` responde con su rol.
+- `./mvnw clean test` en verde, con tests de: cambio de contraseña (correcto, actual incorrecta, nueva demasiado corta o larga, sesiones cerradas), contraseña temporal que solo deja cambiarla, reseteo, alta (correcta y email repetido), lista sin hash, bloqueo automático (al quinto fallo, vencimiento, sesión abierta que sigue renovando), bloqueo manual y desbloqueo, auditoría de cada evento, y 403 para un coach en todo lo del administrador.
+- Un login fallido queda en la auditoría aunque la respuesta sea 401.
 - Nada de Entrenamiento cambia.
 
 ### Fuera de alcance
 
-- Cambio y reseteo de contraseña, bloqueo tras intentos fallidos, auditoría y alta de coaches (T3).
-- Páginas de login y de sesión en la web (T4).
+- Desactivar, reactivar o borrar cuentas.
+- Páginas de la web (T4).
 - Códigos de invitación, registro público y avisos push.
