@@ -2,6 +2,13 @@
 
 Una entrada breve por sesión de trabajo, escrita con `/cierre`. La más nueva va primero.
 
+## 2026-12-18 — T16. Equipos y jugadoras en la API
+
+- **Objetivo:** hacer la parte del backend de los equipos y su plantel, cada uno visible solo para su dueño.
+- **Resultado:** migración `V4__equipos.sql` (tablas `equipo` y `jugadora`) y los 12 endpoints de `/api/equipos` en `EquipoController` y `EquipoService`: crear, listar, ver, modificar, archivar o dar de baja (reversibles) y borrar. Lo ajeno da 404. `PROJECT_MAP.md` actualizado. En el mismo cierre se commiteó T15, que había quedado sin commit.
+- **Verificaciones:** `./mvnw clean test` en verde: 116 tests del backend, 17 nuevos en `EquipoControllerTest`. No se probó a mano.
+- **Pendientes:** ninguno.
+
 ## 2026-12-18 — T15. Tareas del paso 3
 
 - **Objetivo:** definir las tareas del paso 3 (equipos, jugadoras, entrenamientos y calendario).
