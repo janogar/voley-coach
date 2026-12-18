@@ -2,14 +2,14 @@
 
 En qué punto está el proyecto. Se actualiza al cerrar cada tarea, en el mismo commit.
 
-**Última actualización:** 2026-12-18, se cerró T15 (tareas del paso 3). Siguiente: T16.
+**Última actualización:** 2026-12-18, se cerró T16 (equipos y jugadoras en la API). Siguiente: T17.
 
 ## Resumen
 
 - **Paso actual:** 3 (equipos, jugadoras, entrenamientos y calendario).
-- **Tarea actual:** T16, equipos y jugadoras en la API (ver `NEXT_ACTION.md`).
+- **Tarea actual:** T17, equipos en la web (ver `NEXT_ACTION.md`).
 - **Rama de trabajo:** `desarrollo`. Repositorio privado `janogar/voley-coach` conectado como `origin`; todavía no se subió nada.
-- **Tests:** 99 del backend y 105 de Vitest en verde con `./mvnw clean verify` y `npm run lint` sin errores (2026-12-18, T14).
+- **Tests:** 116 del backend en verde con `./mvnw clean test` (2026-12-18, T16). 105 de Vitest en verde y `npm run lint` sin errores (2026-12-18, T14); desde entonces `web/` no cambió.
 
 ## Hoja de ruta
 
@@ -27,7 +27,7 @@ En qué punto está el proyecto. Se actualiza al cerrar cada tarea, en el mismo 
 Aprobadas por el usuario el 2026-12-18, con las decisiones 37 a 44. Las de los pasos 4 a 6 se definen al empezar cada paso. Las de los pasos 1 y 2 están en `HISTORIAL.md`.
 
 - [x] **T15.** Definir las tareas del paso 3. Hecho: 2026-12-18.
-- [ ] **T16.** Equipos y jugadoras en la API: tablas, endpoints para crear, listar, ver, modificar, archivar o dar de baja y borrar, y cada equipo solo para su dueño.
+- [x] **T16.** Equipos y jugadoras en la API: tablas, endpoints para crear, listar, ver, modificar, archivar o dar de baja y borrar, y cada equipo solo para su dueño. Hecho: 2026-12-18.
 - [ ] **T17.** Equipos en la web: ítem en el menú, lista de equipos y plantel.
 - [ ] **T18.** Entrenamientos en la API: datos, bloques ordenados con copia del ejercicio, control de versión, duplicar, cancelar y borrar. Desde acá, un equipo con entrenamientos no se puede borrar (decisión 37).
 - [ ] **T19.** Calendario en la web: semana y mes, filtro por equipo; crear, duplicar, cancelar y borrar entrenamientos.
