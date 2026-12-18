@@ -2,14 +2,14 @@
 
 En qué punto está el proyecto. Se actualiza al cerrar cada tarea, en el mismo commit.
 
-**Última actualización:** 2026-12-18, se cerró T12 con pasos, recorridos curvos y animación en el editor. Siguiente: T13.
+**Última actualización:** 2026-12-18, se cerró T13 con herramientas de edición (deshacer/rehacer, duplicar, rotar, grilla y atajos). Siguiente: T14.
 
 ## Resumen
 
 - **Paso actual:** 2 (editor de ejercicios y biblioteca).
-- **Tarea actual:** T13, herramientas de edición (ver `NEXT_ACTION.md`).
+- **Tarea actual:** T14, cierre del paso 2: revisión y prueba a mano (ver `NEXT_ACTION.md`).
 - **Rama de trabajo:** `desarrollo`. Repositorio privado `janogar/voley-coach` conectado como `origin`; todavía no se subió nada.
-- **Tests:** 99 del backend y 94 de Vitest en verde con `./mvnw clean verify` (2026-12-18, T12).
+- **Tests:** 99 del backend y 105 de Vitest en verde con `./mvnw clean verify` (2026-12-18, T13).
 
 ## Hoja de ruta
 
@@ -33,7 +33,7 @@ Aprobadas por el usuario el 2026-12-17, con las decisiones 28 a 36. Las de los p
 - [x] **T10.** Materiales: carritos, conos, aros en el piso, aros de básquet y varillas en la red (se enganchan y se reparten a distancias iguales). Hecho: 2026-12-17.
 - [x] **T11.** Marcas: tapes (líneas y zonas), flechas, zonas de color y texto, con controles de tamaño. Hecho: 2026-12-18.
 - [x] **T12.** Pasos y animación: agregar (copia el anterior), ordenar y borrar pasos, duración, recorridos rectos o curvos por tipo, reproducir, pausar, paso a paso, repetir y velocidad. Hecho: 2026-12-18.
-- [ ] **T13.** Herramientas de edición: deshacer y rehacer, duplicar, rotar, alinear a la grilla y atajos de teclado.
+- [x] **T13.** Herramientas de edición: deshacer y rehacer, duplicar, rotar, alinear a la grilla y atajos de teclado. Hecho: 2026-12-18.
 - [ ] **T14.** Cierre del paso 2: revisión y prueba a mano.
 
 **Queda para después:** miniaturas en la biblioteca, plantillas de rotaciones, exportar a PDF, compartir ejercicios entre coaches, nombres reales en los bloques (paso 3), dibujo a mano alzada y uso sin conexión (paso 4).

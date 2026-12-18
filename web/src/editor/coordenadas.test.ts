@@ -1,13 +1,19 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  ajustarALaRedConGrilla,
+  ajustarPuntoAGrilla,
   AREA_ANCHO,
   AREA_LARGO,
+  CANCHA_ANCHO,
   CENTRO_CANCHA,
   dimensionesPantalla,
   limitarAlArea,
   metrosAPantalla,
   pantallaAMetros,
+  PASO_GRILLA,
+  RED_Y,
+  redondearAGrilla,
   X_MAX,
   X_MIN,
   Y_MAX,
@@ -55,5 +61,19 @@ describe('coordenadas', () => {
     expect(limitarAlArea({ x: -10, y: 30 })).toEqual({ x: X_MIN, y: Y_MAX })
     expect(limitarAlArea({ x: 15, y: -8 })).toEqual({ x: X_MAX, y: Y_MIN })
     expect(limitarAlArea({ x: 4.126, y: 9.004 })).toEqual({ x: 4.13, y: 9 })
+  })
+
+  it('redondea a la grilla de 0,5 m respetando los límites del área y la red', () => {
+    expect(PASO_GRILLA).toBe(0.5)
+    expect(redondearAGrilla(4.24)).toBe(4)
+    expect(redondearAGrilla(4.26)).toBe(4.5)
+    expect(redondearAGrilla(-0.24)).toBe(0)
+
+    expect(ajustarPuntoAGrilla({ x: 4.26, y: 9.74 })).toEqual({ x: 4.5, y: 9.5 })
+    expect(ajustarPuntoAGrilla({ x: -10, y: 40 })).toEqual({ x: X_MIN, y: Y_MAX })
+
+    expect(ajustarALaRedConGrilla({ x: 2.34, y: 3 })).toEqual({ x: 2.5, y: RED_Y })
+    expect(ajustarALaRedConGrilla({ x: -3, y: 1 })).toEqual({ x: 0, y: RED_Y })
+    expect(ajustarALaRedConGrilla({ x: 12, y: 15 })).toEqual({ x: CANCHA_ANCHO, y: RED_Y })
   })
 })

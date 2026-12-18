@@ -14,6 +14,7 @@ export const AREA_LARGO = Y_MAX - Y_MIN // 28 m
 export const RED_Y = 9
 export const LINEA_ATAQUE_1 = 6
 export const LINEA_ATAQUE_2 = 12
+export const PASO_GRILLA = 0.5
 
 export interface Punto {
   x: number
@@ -30,6 +31,22 @@ export function limitarAlArea(punto: Punto): Punto {
   const x = Math.min(X_MAX, Math.max(X_MIN, punto.x))
   const y = Math.min(Y_MAX, Math.max(Y_MIN, punto.y))
   return { x: redondearMetros(x), y: redondearMetros(y) }
+}
+
+export function redondearAGrilla(valor: number, paso = PASO_GRILLA): number {
+  return redondearMetros(Math.round(valor / paso) * paso)
+}
+
+export function ajustarPuntoAGrilla(punto: Punto, paso = PASO_GRILLA): Punto {
+  return limitarAlArea({
+    x: redondearAGrilla(punto.x, paso),
+    y: redondearAGrilla(punto.y, paso),
+  })
+}
+
+export function ajustarALaRedConGrilla(punto: Punto, paso = PASO_GRILLA): Punto {
+  const x = Math.min(CANCHA_ANCHO, Math.max(0, redondearAGrilla(punto.x, paso)))
+  return { x: redondearMetros(x), y: RED_Y }
 }
 
 /**

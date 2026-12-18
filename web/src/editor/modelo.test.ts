@@ -24,6 +24,8 @@ import {
   COLOR_POR_DEFECTO_ZONA,
   cuerpoParaGuardar,
   dibujoVacio,
+  duplicarElemento,
+  esElementoRotable,
   extremosDeSegmento,
   FONDOS_ARO_BASQUET,
   moverElemento,
@@ -34,6 +36,8 @@ import {
   posicionEnPasoInicial,
   redimensionarRectanguloDesdeEsquina,
   repartirVarillas,
+  rotacionDeElemento,
+  rotarElemento,
   TAMANO_MIN_ZONA,
   TEXTO_POR_DEFECTO,
 } from './modelo'
@@ -488,5 +492,103 @@ describe('modelo del dibujo', () => {
     expect(resolverPaso(dibujo, 1).p1.visible).toBe(true)
     dibujo = alternarVisibilidadElemento(dibujo, 'p1', 1)
     expect(dibujo.pasos[1].posiciones.p1.visible).toBeUndefined()
+  })
+
+  it('rota en ±15° solo zona, tape zona, carrito, texto y cono normalizando 0..359', () => {
+    let dibujo = dibujoVacio()
+    dibujo = agregarElemento(dibujo, { tipo: 'zona' }).dibujo // z1
+    dibujo = agregarElemento(dibujo, { tipo: 'tape', forma: 'zona' }).dibujo // t1
+    dibujo = agregarElemento(dibujo, { tipo: 'carrito' }).dibujo // ca1
+    dibujo = agregarElemento(dibujo, { tipo: 'texto' }).dibujo // tx1
+    dibujo = agregarElemento(dibujo, { tipo: 'cono' }).dibujo // c1
+    dibujo = agregarElemento(dibujo, { tipo: 'jugadora', puesto: 'armadora' }).dibujo // j1
+    dibujo = agregarElemento(dibujo, { tipo: 'pelota' }).dibujo // p1
+    dibujo = agregarElemento(dibujo, { tipo: 'aro' }).dibujo // a1
+    dibujo = agregarElemento(dibujo, { tipo: 'aroBasquet' }).dibujo // ab1
+    dibujo = agregarElemento(dibujo, { tipo: 'varilla' }).dibujo // v1
+    dibujo = agregarElemento(dibujo, { tipo: 'flecha' }).dibujo // f1
+    dibujo = agregarElemento(dibujo, { tipo: 'tape', forma: 'linea' }).dibujo // t2
+
+    for (const idRotable of ['z1', 't1', 'ca1', 'tx1', 'c1']) {
+      const el = dibujo.elementos.find((e) => e.id === idRotable)!
+      expect(esElementoRotable(el)).toBe(true)
+      dibujo = rotarElemento(dibujo, idRotable, 15)
+      expect(rotacionDeElemento(dibujo.elementos.find((e) => e.id === idRotable)!)).toBe(15)
+    }
+
+    // Envuelve a 345° al restar desde 0° y limpia rotacion al volver a 0°.
+    dibujo = rotarElemento(dibujo, 'z1', -30)
+    expect(rotacionDeElemento(dibujo.elementos[0])).toBe(345)
+    dibujo = rotarElemento(dibujo, 'z1', 15)
+    expect(rotacionDeElemento(dibujo.elementos[0])).toBe(0)
+    expect('rotacion' in dibujo.elementos[0]).toBe(false)
+
+    // Elementos no rotables no cambian.
+    for (const idFijo of ['j1', 'p1', 'a1', 'ab1', 'v1', 'f1', 't2']) {
+      const el = dibujo.elementos.find((e) => e.id === idFijo)!
+      expect(esElementoRotable(el)).toBe(false)
+      expect(rotarElemento(dibujo, idFijo, 15)).toBe(dibujo)
+    }
+  })
+
+  it('duplica elementos conservando propiedades y recorrido en todos los pasos respetando límites', () => {
+    let dibujo = agregarElemento(dibujoVacio(), { tipo: 'zona' }, { x: 4, y: 8 }).dibujo // z1
+    dibujo = cambiarColorElemento(dibujo, 'z1', 'verde')
+    dibujo = cambiarTamanoRectangulo(dibujo, 'z1', { ancho: 4, alto: 2 })
+    dibujo = rotarElemento(dibujo, 'z1', 30)
+    dibujo = agregarPaso(dibujo, 0).dibujo
+    dibujo = moverElemento(dibujo, 'z1', { x: 6, y: 12 }, 1)
+    dibujo = cambiarRecorridoElemento(dibujo, 'z1', 1, 'pase')
+    dibujo = cambiarCurvaElemento(dibujo, 'z1', 1, { x: 5, y: 10 })
+
+    // Paso 3 oculta z1.
+    dibujo = agregarPaso(dibujo, 1).dibujo
+    dibujo = alternarVisibilidadElemento(dibujo, 'z1', 2)
+
+    const dupZona = duplicarElemento(dibujo, 'z1')
+    expect(dupZona.id).toBe('z2')
+    dibujo = dupZona.dibujo
+    expect(dibujo.elementos.find((e) => e.id === 'z2')).toEqual({
+      id: 'z2',
+      tipo: 'zona',
+      color: 'verde',
+      ancho: 4,
+      alto: 2,
+      rotacion: 30,
+    })
+    expect(resolverPaso(dibujo, 0).z2).toMatchObject({ x: 4.5, y: 8.5, visible: true })
+    expect(resolverPaso(dibujo, 1).z2).toMatchObject({
+      x: 6.5,
+      y: 12.5,
+      visible: true,
+      recorrido: 'pase',
+      curva: { x: 5.5, y: 10.5 },
+    })
+    expect(resolverPaso(dibujo, 2).z2).toMatchObject({ x: 6.5, y: 12.5, visible: false })
+
+    // Flecha en el borde mantiene su largo al duplicar sin aplastarse.
+    const segDib = agregarElemento(dibujoVacio(), { tipo: 'flecha' }, { x: X_MAX, y: 20 }).dibujo
+    const dupFlecha = duplicarElemento(segDib, 'f1')
+    expect(dupFlecha.id).toBe('f2')
+    expect(extremosDeSegmento(dupFlecha.dibujo, 'f2')).toEqual({
+      inicio: { x: X_MAX, y: 19 },
+      fin: { x: X_MAX, y: 22 },
+    })
+
+    // Varilla duplicada queda sobre la red.
+    const varDib = agregarElemento(dibujoVacio(), { tipo: 'varilla' }, { x: 8.8, y: 9 }).dibujo
+    const dupVar = duplicarElemento(varDib, 'v1')
+    expect(dupVar.id).toBe('v2')
+    expect(posicionEnPasoInicial(dupVar.dibujo, 'v2')).toEqual({ x: CANCHA_ANCHO, y: RED_Y })
+
+    // Aro de básquet duplicado va al fondo libre y si ya hay 2 devuelve null.
+    const abDib = agregarElemento(dibujoVacio(), { tipo: 'aroBasquet' }, { x: 4.5, y: 0 }).dibujo
+    const dupAb1 = duplicarElemento(abDib, 'ab1')
+    expect(dupAb1.id).toBe('ab2')
+    expect(posicionEnPasoInicial(dupAb1.dibujo, 'ab2')).toEqual(FONDOS_ARO_BASQUET[1])
+
+    const dupAb2 = duplicarElemento(dupAb1.dibujo, 'ab1')
+    expect(dupAb2.id).toBeNull()
+    expect(dupAb2.dibujo).toBe(dupAb1.dibujo)
   })
 })

@@ -17,12 +17,15 @@ import {
   coloresDisponiblesPara,
   type ColorMarca,
   type ElementoDibujo,
+  esElementoRotable,
   esRectanguloRedimensionable,
   ESTILO_COLOR,
   ESTILO_COLOR_MATERIAL,
   ESTILO_PUESTO,
   type ItemPaleta,
+  PASO_ROTACION_GRADOS,
   PUESTOS,
+  rotacionDeElemento,
   TAMANO_MIN_ZONA,
   tamanoDeRectangulo,
   TAMANOS_TEXTO,
@@ -50,6 +53,8 @@ interface Props {
   alAgregar: (item: ItemPaleta) => void
   elementoSeleccionado: ElementoDibujo | null
   estadoSeleccionado: EstadoElementoEnPaso | null
+  alDuplicarSeleccionado: () => void
+  alRotarSeleccionado: (deltaGrados: number) => void
   alBorrarSeleccionado: () => void
   alCambiarColor: (color: ColorMarca) => void
   alCambiarTrazo: (trazo: TrazoFlecha) => void
@@ -74,6 +79,8 @@ export function Paleta({
   alAgregar,
   elementoSeleccionado,
   estadoSeleccionado,
+  alDuplicarSeleccionado,
+  alRotarSeleccionado,
   alBorrarSeleccionado,
   alCambiarColor,
   alCambiarTrazo,
@@ -96,6 +103,9 @@ export function Paleta({
       : null
   const trazoActual = elementoSeleccionado?.tipo === 'flecha' ? trazoDeFlecha(elementoSeleccionado) : null
   const esTexto = elementoSeleccionado?.tipo === 'texto'
+  const esRotable = elementoSeleccionado !== null && esElementoRotable(elementoSeleccionado)
+  const rotacionActual =
+    elementoSeleccionado !== null && esRotable ? rotacionDeElemento(elementoSeleccionado) : null
 
   function manejarCambioMedida(clave: 'ancho' | 'alto', valor: string | number) {
     const numero = typeof valor === 'number' ? valor : Number(valor)
@@ -528,6 +538,37 @@ export function Paleta({
         </Stack>
       )}
 
+      {esRotable && rotacionActual !== null && (
+        <Stack gap={6}>
+          <Group justify="space-between" align="center">
+            <Text size="xs" fw={600}>
+              Rotación
+            </Text>
+            <Text size="xs" c="dimmed" data-testid="indicador-rotacion">
+              {rotacionActual}°
+            </Text>
+          </Group>
+          <Group gap={4} role="group" aria-label="Rotación">
+            <Button
+              size="compact-xs"
+              variant="default"
+              disabled={deshabilitado}
+              onClick={() => alRotarSeleccionado(-PASO_ROTACION_GRADOS)}
+            >
+              {'\u221215°'}
+            </Button>
+            <Button
+              size="compact-xs"
+              variant="default"
+              disabled={deshabilitado}
+              onClick={() => alRotarSeleccionado(PASO_ROTACION_GRADOS)}
+            >
+              +15°
+            </Button>
+          </Group>
+        </Stack>
+      )}
+
       {elementoSeleccionado !== null && estadoSeleccionado !== null && (
         <Stack gap="xs">
           <Button
@@ -586,6 +627,18 @@ export function Paleta({
           )}
         </Stack>
       )}
+
+      <Button
+        variant="default"
+        disabled={
+          deshabilitado ||
+          elementoSeleccionado === null ||
+          (elementoSeleccionado.tipo === 'aroBasquet' && arosBasquetLlenos)
+        }
+        onClick={alDuplicarSeleccionado}
+      >
+        Duplicar
+      </Button>
 
       <Button
         variant="default"

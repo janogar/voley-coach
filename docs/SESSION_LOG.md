@@ -2,6 +2,13 @@
 
 Una entrada breve por sesión de trabajo, escrita con `/cierre`. La más nueva va primero.
 
+## 2026-12-18 — T13. Herramientas de edición
+
+- **Objetivo:** agregar al editor deshacer y rehacer, duplicar, rotar, alinear a la grilla y atajos de teclado.
+- **Resultado:** creado `web/src/editor/historial.ts` (pila pura de hasta 50 estados) y extendidos `coordenadas.ts`, `modelo.ts`, `Cancha.tsx`, `Paleta.tsx` y `Editor.tsx` con barra compacta (`Deshacer`, `Rehacer`, `Alinear a la grilla` a `0,5 m`), duplicado de elementos conservando propiedades y estado en todos los pasos, rotación en `±15°` para elementos rotables (`zona`, `tape` zona, `carrito`, `texto` y `cono`) aplicada en Konva, integración con el autoguardado y reinicio al recargar, atajos de teclado (`Ctrl/Cmd+Z`, `Ctrl/Cmd+Shift+Z`/`Ctrl+Y`, `Ctrl/Cmd+D`, `Delete`/`Backspace`, `R`/`Shift+R`, `G`, `Espacio`, `←`/`→`, `Escape`) bloqueados en campos de texto y los de edición durante reproducción, tests de Vitest y actualización de `PROJECT_MAP.md`.
+- **Verificaciones:** `./mvnw clean verify` en verde: 99 tests del backend y 105 de Vitest (12 archivos); `npm run lint` sin errores. No se probó a mano en el navegador.
+- **Pendientes:** ninguno.
+
 ## 2026-12-18 — T12. Pasos y animación
 
 - **Objetivo:** agregar al editor múltiples pasos con herencia de posiciones y visibilidad, recorridos rectos o curvos diferenciados por tipo y controles de reproducción animada.
