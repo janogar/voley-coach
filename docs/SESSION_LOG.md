@@ -2,6 +2,13 @@
 
 Una entrada breve por sesión de trabajo, escrita con `/cierre`. La más nueva va primero.
 
+## 2026-12-18 — T15. Tareas del paso 3
+
+- **Objetivo:** definir las tareas del paso 3 (equipos, jugadoras, entrenamientos y calendario).
+- **Resultado:** tareas T16 a T23 en `CURRENT_STATE.md`, decisiones 37 a 44 en `DECISIONS.md`, `diseno.md` al día con ellas y T16 preparada en `NEXT_ACTION.md`. Esta entrada y el commit se hicieron en el cierre de T16.
+- **Verificaciones:** solo documentos; no se corrieron tests.
+- **Pendientes:** ninguno.
+
 ## 2026-12-18 — T14. Cierre del paso 2: revisión y prueba a mano
 
 - **Objetivo:** levantar la aplicación completa con PostgreSQL, revisar y probar a mano todo el flujo de biblioteca y editor del paso 2, corregir ajustes chicos si aparecían y cerrar el paso 2.
