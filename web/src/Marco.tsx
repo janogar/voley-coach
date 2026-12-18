@@ -7,6 +7,7 @@ import { useSesion } from './sesion/contexto'
 const ENLACES = [
   { ruta: '/', texto: 'Inicio' },
   { ruta: '/ejercicios', texto: 'Biblioteca' },
+  { ruta: '/equipos', texto: 'Equipos' },
 ]
 
 export function Marco() {

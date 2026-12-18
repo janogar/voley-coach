@@ -11,6 +11,8 @@ import { Marco } from './Marco'
 import { Biblioteca } from './paginas/Biblioteca'
 import { CambiarPassword } from './paginas/CambiarPassword'
 import { Editor } from './paginas/Editor'
+import { Equipo } from './paginas/Equipo'
+import { Equipos } from './paginas/Equipos'
 import { Login } from './paginas/Login'
 import { NoEncontrada } from './paginas/NoEncontrada'
 import { ProveedorSesion } from './sesion/ProveedorSesion'
@@ -40,6 +42,8 @@ const router = createBrowserRouter([
             children: [
               { path: '/', element: <Inicio /> },
               { path: '/ejercicios', element: <Biblioteca /> },
+              { path: '/equipos', element: <Equipos /> },
+              { path: '/equipos/:id', element: <Equipo /> },
             ],
           },
           { path: '/ejercicios/:id', element: <Editor /> },

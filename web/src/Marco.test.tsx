@@ -10,7 +10,7 @@ import { ProveedorSesion } from './sesion/ProveedorSesion'
 import { RequiereSesion } from './sesion/RequiereSesion'
 import { apiFalsa, jwt, sesionCon } from './test/apiFalsa'
 
-function montar() {
+function montar(inicial = '/') {
   const router = createMemoryRouter(
     [
       {
@@ -25,6 +25,8 @@ function montar() {
                 children: [
                   { path: '/', element: <p>Pantalla de inicio</p> },
                   { path: '/ejercicios', element: <p>Pantalla de biblioteca</p> },
+                  { path: '/equipos', element: <p>Pantalla de equipos</p> },
+                  { path: '/equipos/:id', element: <p>Pantalla de un equipo</p> },
                 ],
               },
               { path: '/cambiar-password', element: <p>Pantalla de cambio</p> },
@@ -33,7 +35,7 @@ function montar() {
         ],
       },
     ],
-    { initialEntries: ['/'] },
+    { initialEntries: [inicial] },
   )
   render(
     <MantineProvider env="test">
@@ -58,6 +60,27 @@ describe('Marco', () => {
 
     fireEvent.click(screen.getByRole('link', { name: 'Inicio' }))
     expect(await screen.findByText('Pantalla de inicio')).toBeInTheDocument()
+  })
+
+  it('el menú lateral lleva a Equipos y lo marca activo', async () => {
+    apiFalsa({ 'POST /api/auth/refresh': sesionCon(jwt()) })
+    montar('/')
+    await screen.findByText('Pantalla de inicio')
+    expect(screen.getByRole('link', { name: 'Equipos' })).not.toHaveAttribute('data-active')
+
+    fireEvent.click(screen.getByRole('link', { name: 'Equipos' }))
+    expect(await screen.findByText('Pantalla de equipos')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Equipos' })).toHaveAttribute('data-active', 'true')
+    expect(screen.getByRole('link', { name: 'Biblioteca' })).not.toHaveAttribute('data-active')
+  })
+
+  it('en /equipos/:id el menú sigue marcando Equipos', async () => {
+    apiFalsa({ 'POST /api/auth/refresh': sesionCon(jwt()) })
+    montar('/equipos/5')
+
+    expect(await screen.findByText('Pantalla de un equipo')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Equipos' })).toHaveAttribute('data-active', 'true')
+    expect(screen.getByRole('link', { name: 'Inicio' })).not.toHaveAttribute('data-active')
   })
 
   it('Cambiar contraseña del menú del usuario navega a esa pantalla', async () => {

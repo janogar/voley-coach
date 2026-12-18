@@ -2,6 +2,13 @@
 
 Una entrada breve por sesión de trabajo, escrita con `/cierre`. La más nueva va primero.
 
+## 2026-12-18 — T17. Equipos en la web
+
+- **Objetivo:** hacer las pantallas de equipos y plantel sobre la API de T16.
+- **Resultado:** ítem "Equipos" en el menú, lista en `/equipos` y plantel en `/equipos/:id`, con crear, editar, archivar o dar de baja (reversibles) y borrar con confirmación. Carpeta nueva `web/src/equipos/` con los dos formularios. Si una acción falla, se ve el error y se recarga la lista. `PROJECT_MAP.md` actualizado y T18 preparada en `NEXT_ACTION.md`.
+- **Verificaciones:** `./mvnw clean verify` en verde: 116 tests del backend y 143 de Vitest, 38 nuevos; `npm run lint` sin errores. No se probó a mano.
+- **Pendientes:** ninguno.
+
 ## 2026-12-18 — T16. Equipos y jugadoras en la API
 
 - **Objetivo:** hacer la parte del backend de los equipos y su plantel, cada uno visible solo para su dueño.
