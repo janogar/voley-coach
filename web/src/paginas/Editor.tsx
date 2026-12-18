@@ -1,4 +1,4 @@
-import { Alert, Anchor, Box, Button, Container, Group, Loader, Stack, Text, Title } from '@mantine/core'
+import { Alert, Anchor, Box, Button, Container, Group, Loader, Stack, Switch, Text, Title } from '@mantine/core'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
 
@@ -18,6 +18,15 @@ import { BarraPasos } from '../editor/BarraPasos'
 import { Cancha } from '../editor/Cancha'
 import { CENTRO_CANCHA, type Punto } from '../editor/coordenadas'
 import {
+  crearHistorial,
+  deshacer,
+  type Historial,
+  puedeDeshacer,
+  puedeRehacer,
+  registrarCambio,
+  rehacer,
+} from '../editor/historial'
+import {
   agregarElemento,
   agregarPaso,
   alternarVisibilidadElemento,
@@ -35,6 +44,7 @@ import {
   cuerpoParaGuardar,
   type Dibujo,
   dibujoVacio,
+  duplicarElemento,
   type EjercicioConDibujo,
   type EsquinaRectangulo,
   type ExtremoSegmento,
@@ -43,8 +53,10 @@ import {
   moverExtremoSegmento,
   moverPaso,
   normalizarDibujo,
+  PASO_ROTACION_GRADOS,
   redimensionarRectanguloDesdeEsquina,
   repartirVarillas,
+  rotarElemento,
   type TamanoTexto,
   type TrazoFlecha,
 } from '../editor/modelo'
@@ -76,9 +88,27 @@ function NoEncontrado() {
   )
 }
 
+function esCampoDeTexto(destino: EventTarget | null): boolean {
+  if (!(destino instanceof HTMLElement)) return false
+  if (destino.isContentEditable) return true
+  if (destino.tagName === 'TEXTAREA' || destino.tagName === 'SELECT') return true
+  if (destino.tagName === 'INPUT') {
+    const tipo = (destino as HTMLInputElement).type
+    return (
+      tipo !== 'checkbox' &&
+      tipo !== 'radio' &&
+      tipo !== 'button' &&
+      tipo !== 'submit' &&
+      tipo !== 'reset'
+    )
+  }
+  return false
+}
+
 function EditorActivo({ id }: { id: number }) {
   const [ejercicio, setEjercicio] = useState<EjercicioResumen | null>(null)
-  const [dibujo, setDibujo] = useState<Dibujo>(() => dibujoVacio())
+  const [historial, setHistorial] = useState<Historial<Dibujo>>(() => crearHistorial(dibujoVacio()))
+  const [grillaActiva, setGrillaActiva] = useState(false)
   const [pasoIndice, setPasoIndice] = useState(0)
   const [seleccionadoId, setSeleccionadoId] = useState<string | null>(null)
   const [reproduciendo, setReproduciendo] = useState(false)
@@ -94,7 +124,7 @@ function EditorActivo({ id }: { id: number }) {
 
   const ejercicioRef = useRef<EjercicioResumen | null>(null)
   const versionRef = useRef(0)
-  const dibujoRef = useRef<Dibujo>(dibujo)
+  const historialRef = useRef<Historial<Dibujo>>(historial)
   const pasoIndiceRef = useRef(0)
   const repetirRef = useRef(false)
   const velocidadRef = useRef<VelocidadReproduccion>(1)
@@ -128,13 +158,14 @@ function EditorActivo({ id }: { id: number }) {
       (cargado) => {
         if (!vigenteRef.current) return
         const normalizado = normalizarDibujo(cargado.dibujo)
+        const historialInicial = crearHistorial(normalizado)
         ejercicioRef.current = cargado
         versionRef.current = cargado.version
-        dibujoRef.current = normalizado
+        historialRef.current = historialInicial
         conflictoRef.current = false
         guardandoRef.current = false
         setEjercicio(cargado)
-        setDibujo(normalizado)
+        setHistorial(historialInicial)
         actualizarPasoIndice(0)
         salirDeAnimacion()
         setSeleccionadoId(null)
@@ -166,7 +197,7 @@ function EditorActivo({ id }: { id: number }) {
       if (ej === null || guardandoRef.current || conflictoRef.current) {
         return
       }
-      const dibujoEnviado = dibujoRef.current
+      const dibujoEnviado = historialRef.current.presente
       const versionEnviada = versionRef.current
       guardandoRef.current = true
       setEstadoGuardado('guardando')
@@ -182,7 +213,7 @@ function EditorActivo({ id }: { id: number }) {
         versionRef.current = respuesta.version
         ejercicioRef.current = respuesta
         setEjercicio(respuesta)
-        if (dibujoRef.current !== dibujoEnviado && !conflictoRef.current) {
+        if (historialRef.current.presente !== dibujoEnviado && !conflictoRef.current) {
           setEstadoGuardado('pendiente')
           timerRef.current = setTimeout(() => {
             timerRef.current = null
@@ -208,32 +239,68 @@ function EditorActivo({ id }: { id: number }) {
     await intentar()
   }, [cancelarTimer])
 
+  const programarGuardado = useCallback(() => {
+    if (conflictoRef.current) {
+      return
+    }
+    setEstadoGuardado('pendiente')
+    setErrorGuardado(null)
+    cancelarTimer()
+    if (!guardandoRef.current) {
+      timerRef.current = setTimeout(() => {
+        timerRef.current = null
+        void guardarAhora()
+      }, ESPERA_GUARDADO_MS)
+    }
+  }, [cancelarTimer, guardarAhora])
+
   const aplicarCambio = useCallback(
     (nuevoDibujo: Dibujo) => {
-      dibujoRef.current = nuevoDibujo
-      setDibujo(nuevoDibujo)
-      if (conflictoRef.current) {
-        return
-      }
-      setEstadoGuardado('pendiente')
-      setErrorGuardado(null)
-      cancelarTimer()
-      if (!guardandoRef.current) {
-        timerRef.current = setTimeout(() => {
-          timerRef.current = null
-          void guardarAhora()
-        }, ESPERA_GUARDADO_MS)
-      }
+      const siguiente = registrarCambio(historialRef.current, nuevoDibujo)
+      if (siguiente === historialRef.current) return
+      historialRef.current = siguiente
+      setHistorial(siguiente)
+      programarGuardado()
     },
-    [cancelarTimer, guardarAhora],
+    [programarGuardado],
   )
+
+  const deshacerCambio = useCallback(() => {
+    if (reproduciendo || !puedeDeshacer(historialRef.current)) return
+    salirDeAnimacion()
+    const siguiente = deshacer(historialRef.current)
+    historialRef.current = siguiente
+    setHistorial(siguiente)
+    if (pasoIndiceRef.current >= siguiente.presente.pasos.length) {
+      actualizarPasoIndice(Math.max(0, siguiente.presente.pasos.length - 1))
+    }
+    setSeleccionadoId((actual) =>
+      actual !== null && siguiente.presente.elementos.some((e) => e.id === actual) ? actual : null,
+    )
+    programarGuardado()
+  }, [reproduciendo, salirDeAnimacion, actualizarPasoIndice, programarGuardado])
+
+  const rehacerCambio = useCallback(() => {
+    if (reproduciendo || !puedeRehacer(historialRef.current)) return
+    salirDeAnimacion()
+    const siguiente = rehacer(historialRef.current)
+    historialRef.current = siguiente
+    setHistorial(siguiente)
+    if (pasoIndiceRef.current >= siguiente.presente.pasos.length) {
+      actualizarPasoIndice(Math.max(0, siguiente.presente.pasos.length - 1))
+    }
+    setSeleccionadoId((actual) =>
+      actual !== null && siguiente.presente.elementos.some((e) => e.id === actual) ? actual : null,
+    )
+    programarGuardado()
+  }, [reproduciendo, salirDeAnimacion, actualizarPasoIndice, programarGuardado])
 
   const agregarEnPosicion = useCallback(
     (item: ItemPaleta, posicion: Punto) => {
       if (reproduciendo) return
       salirDeAnimacion()
       const { dibujo: siguiente, id: nuevoId } = agregarElemento(
-        dibujoRef.current,
+        historialRef.current.presente,
         item,
         posicion,
         pasoIndiceRef.current,
@@ -257,12 +324,12 @@ function EditorActivo({ id }: { id: number }) {
       if (reproduciendo) return
       salirDeAnimacion()
       const siguiente = moverElemento(
-        dibujoRef.current,
+        historialRef.current.presente,
         elementoId,
         posicion,
         pasoIndiceRef.current,
       )
-      if (siguiente === dibujoRef.current) return
+      if (siguiente === historialRef.current.presente) return
       aplicarCambio(siguiente)
     },
     [reproduciendo, salirDeAnimacion, aplicarCambio],
@@ -273,13 +340,13 @@ function EditorActivo({ id }: { id: number }) {
       if (reproduciendo) return
       salirDeAnimacion()
       const siguiente = moverExtremoSegmento(
-        dibujoRef.current,
+        historialRef.current.presente,
         elementoId,
         extremo,
         posicion,
         pasoIndiceRef.current,
       )
-      if (siguiente === dibujoRef.current) return
+      if (siguiente === historialRef.current.presente) return
       aplicarCambio(siguiente)
     },
     [reproduciendo, salirDeAnimacion, aplicarCambio],
@@ -290,22 +357,45 @@ function EditorActivo({ id }: { id: number }) {
       if (reproduciendo) return
       salirDeAnimacion()
       const siguiente = redimensionarRectanguloDesdeEsquina(
-        dibujoRef.current,
+        historialRef.current.presente,
         elementoId,
         esquina,
         posicion,
         pasoIndiceRef.current,
       )
-      if (siguiente === dibujoRef.current) return
+      if (siguiente === historialRef.current.presente) return
       aplicarCambio(siguiente)
     },
     [reproduciendo, salirDeAnimacion, aplicarCambio],
   )
 
+  const duplicarSeleccionado = useCallback(() => {
+    if (reproduciendo || seleccionadoId === null) return
+    salirDeAnimacion()
+    const { dibujo: siguiente, id: nuevoId } = duplicarElemento(
+      historialRef.current.presente,
+      seleccionadoId,
+    )
+    if (nuevoId === null) return
+    aplicarCambio(siguiente)
+    setSeleccionadoId(nuevoId)
+  }, [reproduciendo, seleccionadoId, salirDeAnimacion, aplicarCambio])
+
+  const rotarSeleccionado = useCallback(
+    (deltaGrados: number) => {
+      if (reproduciendo || seleccionadoId === null) return
+      salirDeAnimacion()
+      const siguiente = rotarElemento(historialRef.current.presente, seleccionadoId, deltaGrados)
+      if (siguiente === historialRef.current.presente) return
+      aplicarCambio(siguiente)
+    },
+    [reproduciendo, seleccionadoId, salirDeAnimacion, aplicarCambio],
+  )
+
   const borrarSeleccionado = useCallback(() => {
     if (reproduciendo || seleccionadoId === null) return
     salirDeAnimacion()
-    aplicarCambio(borrarElemento(dibujoRef.current, seleccionadoId))
+    aplicarCambio(borrarElemento(historialRef.current.presente, seleccionadoId))
     setSeleccionadoId(null)
   }, [reproduciendo, seleccionadoId, salirDeAnimacion, aplicarCambio])
 
@@ -313,8 +403,8 @@ function EditorActivo({ id }: { id: number }) {
     (color: ColorMarca) => {
       if (reproduciendo || seleccionadoId === null) return
       salirDeAnimacion()
-      const siguiente = cambiarColorElemento(dibujoRef.current, seleccionadoId, color)
-      if (siguiente === dibujoRef.current) return
+      const siguiente = cambiarColorElemento(historialRef.current.presente, seleccionadoId, color)
+      if (siguiente === historialRef.current.presente) return
       aplicarCambio(siguiente)
     },
     [reproduciendo, seleccionadoId, salirDeAnimacion, aplicarCambio],
@@ -324,8 +414,8 @@ function EditorActivo({ id }: { id: number }) {
     (trazo: TrazoFlecha) => {
       if (reproduciendo || seleccionadoId === null) return
       salirDeAnimacion()
-      const siguiente = cambiarTrazoFlecha(dibujoRef.current, seleccionadoId, trazo)
-      if (siguiente === dibujoRef.current) return
+      const siguiente = cambiarTrazoFlecha(historialRef.current.presente, seleccionadoId, trazo)
+      if (siguiente === historialRef.current.presente) return
       aplicarCambio(siguiente)
     },
     [reproduciendo, seleccionadoId, salirDeAnimacion, aplicarCambio],
@@ -336,12 +426,12 @@ function EditorActivo({ id }: { id: number }) {
       if (reproduciendo || seleccionadoId === null) return
       salirDeAnimacion()
       const siguiente = cambiarTamanoRectangulo(
-        dibujoRef.current,
+        historialRef.current.presente,
         seleccionadoId,
         cambio,
         pasoIndiceRef.current,
       )
-      if (siguiente === dibujoRef.current) return
+      if (siguiente === historialRef.current.presente) return
       aplicarCambio(siguiente)
     },
     [reproduciendo, seleccionadoId, salirDeAnimacion, aplicarCambio],
@@ -351,8 +441,8 @@ function EditorActivo({ id }: { id: number }) {
     (texto: string) => {
       if (reproduciendo || seleccionadoId === null) return
       salirDeAnimacion()
-      const siguiente = cambiarTextoElemento(dibujoRef.current, seleccionadoId, texto)
-      if (siguiente === dibujoRef.current) return
+      const siguiente = cambiarTextoElemento(historialRef.current.presente, seleccionadoId, texto)
+      if (siguiente === historialRef.current.presente) return
       aplicarCambio(siguiente)
     },
     [reproduciendo, seleccionadoId, salirDeAnimacion, aplicarCambio],
@@ -362,8 +452,8 @@ function EditorActivo({ id }: { id: number }) {
     (tamano: TamanoTexto) => {
       if (reproduciendo || seleccionadoId === null) return
       salirDeAnimacion()
-      const siguiente = cambiarTamanoTexto(dibujoRef.current, seleccionadoId, tamano)
-      if (siguiente === dibujoRef.current) return
+      const siguiente = cambiarTamanoTexto(historialRef.current.presente, seleccionadoId, tamano)
+      if (siguiente === historialRef.current.presente) return
       aplicarCambio(siguiente)
     },
     [reproduciendo, seleccionadoId, salirDeAnimacion, aplicarCambio],
@@ -372,8 +462,8 @@ function EditorActivo({ id }: { id: number }) {
   const distribuirVarillas = useCallback(() => {
     if (reproduciendo) return
     salirDeAnimacion()
-    const siguiente = repartirVarillas(dibujoRef.current, pasoIndiceRef.current)
-    if (siguiente === dibujoRef.current) return
+    const siguiente = repartirVarillas(historialRef.current.presente, pasoIndiceRef.current)
+    if (siguiente === historialRef.current.presente) return
     aplicarCambio(siguiente)
   }, [reproduciendo, salirDeAnimacion, aplicarCambio])
 
@@ -381,11 +471,11 @@ function EditorActivo({ id }: { id: number }) {
     if (reproduciendo || seleccionadoId === null) return
     salirDeAnimacion()
     const siguiente = alternarVisibilidadElemento(
-      dibujoRef.current,
+      historialRef.current.presente,
       seleccionadoId,
       pasoIndiceRef.current,
     )
-    if (siguiente === dibujoRef.current) return
+    if (siguiente === historialRef.current.presente) return
     aplicarCambio(siguiente)
   }, [reproduciendo, seleccionadoId, salirDeAnimacion, aplicarCambio])
 
@@ -394,12 +484,12 @@ function EditorActivo({ id }: { id: number }) {
       if (reproduciendo || seleccionadoId === null) return
       salirDeAnimacion()
       const siguiente = cambiarRecorridoElemento(
-        dibujoRef.current,
+        historialRef.current.presente,
         seleccionadoId,
         pasoIndiceRef.current,
         recorrido,
       )
-      if (siguiente === dibujoRef.current) return
+      if (siguiente === historialRef.current.presente) return
       aplicarCambio(siguiente)
     },
     [reproduciendo, seleccionadoId, salirDeAnimacion, aplicarCambio],
@@ -410,12 +500,12 @@ function EditorActivo({ id }: { id: number }) {
       if (reproduciendo) return
       salirDeAnimacion()
       const siguiente = cambiarCurvaElemento(
-        dibujoRef.current,
+        historialRef.current.presente,
         elementoId,
         pasoIndiceRef.current,
         curva,
       )
-      if (siguiente === dibujoRef.current) return
+      if (siguiente === historialRef.current.presente) return
       aplicarCambio(siguiente)
     },
     [reproduciendo, salirDeAnimacion, aplicarCambio],
@@ -425,19 +515,22 @@ function EditorActivo({ id }: { id: number }) {
     if (reproduciendo || seleccionadoId === null) return
     salirDeAnimacion()
     const siguiente = cambiarCurvaElemento(
-      dibujoRef.current,
+      historialRef.current.presente,
       seleccionadoId,
       pasoIndiceRef.current,
       null,
     )
-    if (siguiente === dibujoRef.current) return
+    if (siguiente === historialRef.current.presente) return
     aplicarCambio(siguiente)
   }, [reproduciendo, seleccionadoId, salirDeAnimacion, aplicarCambio])
 
   const seleccionarPaso = useCallback(
     (indice: number) => {
       salirDeAnimacion()
-      const limitado = Math.min(Math.max(0, indice), Math.max(0, dibujoRef.current.pasos.length - 1))
+      const limitado = Math.min(
+        Math.max(0, indice),
+        Math.max(0, historialRef.current.presente.pasos.length - 1),
+      )
       actualizarPasoIndice(limitado)
     },
     [salirDeAnimacion, actualizarPasoIndice],
@@ -446,7 +539,10 @@ function EditorActivo({ id }: { id: number }) {
   const manejarAgregarPaso = useCallback(() => {
     if (reproduciendo) return
     salirDeAnimacion()
-    const { dibujo: siguiente, indice } = agregarPaso(dibujoRef.current, pasoIndiceRef.current)
+    const { dibujo: siguiente, indice } = agregarPaso(
+      historialRef.current.presente,
+      pasoIndiceRef.current,
+    )
     aplicarCambio(siguiente)
     actualizarPasoIndice(indice)
   }, [reproduciendo, salirDeAnimacion, aplicarCambio, actualizarPasoIndice])
@@ -455,8 +551,8 @@ function EditorActivo({ id }: { id: number }) {
     (desde: number, hacia: number) => {
       if (reproduciendo) return
       salirDeAnimacion()
-      const siguiente = moverPaso(dibujoRef.current, desde, hacia)
-      if (siguiente === dibujoRef.current) return
+      const siguiente = moverPaso(historialRef.current.presente, desde, hacia)
+      if (siguiente === historialRef.current.presente) return
       aplicarCambio(siguiente)
       actualizarPasoIndice(hacia)
     },
@@ -467,8 +563,8 @@ function EditorActivo({ id }: { id: number }) {
     (indice: number) => {
       if (reproduciendo) return
       salirDeAnimacion()
-      const siguiente = borrarPaso(dibujoRef.current, indice)
-      if (siguiente === dibujoRef.current) return
+      const siguiente = borrarPaso(historialRef.current.presente, indice)
+      if (siguiente === historialRef.current.presente) return
       aplicarCambio(siguiente)
       actualizarPasoIndice(Math.min(indice, siguiente.pasos.length - 1))
     },
@@ -479,20 +575,24 @@ function EditorActivo({ id }: { id: number }) {
     (ms: number) => {
       if (reproduciendo) return
       salirDeAnimacion()
-      const siguiente = cambiarDuracionPaso(dibujoRef.current, pasoIndiceRef.current, ms)
-      if (siguiente === dibujoRef.current) return
+      const siguiente = cambiarDuracionPaso(
+        historialRef.current.presente,
+        pasoIndiceRef.current,
+        ms,
+      )
+      if (siguiente === historialRef.current.presente) return
       aplicarCambio(siguiente)
     },
     [reproduciendo, salirDeAnimacion, aplicarCambio],
   )
 
   const alternarReproduccion = useCallback(() => {
-    if (dibujoRef.current.pasos.length < 2) return
+    if (historialRef.current.presente.pasos.length < 2) return
     if (reproduciendo) {
       setReproduciendo(false)
       return
     }
-    const duracionTotal = duracionTotalAnimacion(dibujoRef.current)
+    const duracionTotal = duracionTotalAnimacion(historialRef.current.presente)
     if (tiempoAnimacionMsRef.current === null || tiempoAnimacionMsRef.current >= duracionTotal) {
       tiempoAnimacionMsRef.current = 0
       setTiempoAnimacionMs(0)
@@ -509,7 +609,7 @@ function EditorActivo({ id }: { id: number }) {
   const pasoSiguiente = useCallback(() => {
     salirDeAnimacion()
     actualizarPasoIndice(
-      Math.min(dibujoRef.current.pasos.length - 1, pasoIndiceRef.current + 1),
+      Math.min(historialRef.current.presente.pasos.length - 1, pasoIndiceRef.current + 1),
     )
   }, [salirDeAnimacion, actualizarPasoIndice])
 
@@ -536,7 +636,7 @@ function EditorActivo({ id }: { id: number }) {
       const deltaRealMs = Math.max(0, ahoraMs - ultimoMs)
       ultimoMs = ahoraMs
 
-      const dibujoActual = dibujoRef.current
+      const dibujoActual = historialRef.current.presente
       const duracionTotal = duracionTotalAnimacion(dibujoActual)
       const actualMs = tiempoAnimacionMsRef.current ?? 0
       const avance = avanzarTiempoAnimacion(
@@ -574,23 +674,94 @@ function EditorActivo({ id }: { id: number }) {
     }
   }, [reproduciendo, actualizarPasoIndice])
 
+  const editorActivo = ejercicio !== null && !noEncontrado && errorCarga === null
+
   useEffect(() => {
-    if (seleccionadoId === null || reproduciendo) return
+    if (!editorActivo) return
     function manejarTecla(e: KeyboardEvent) {
-      if (e.key !== 'Delete' && e.key !== 'Backspace') return
-      const destino = e.target as HTMLElement | null
-      if (
-        destino !== null &&
-        (destino.tagName === 'INPUT' || destino.tagName === 'TEXTAREA' || destino.isContentEditable)
-      ) {
+      if (esCampoDeTexto(e.target)) return
+
+      const tecla = e.key.toLowerCase()
+      const conMod = e.ctrlKey || e.metaKey
+
+      if (conMod && !e.altKey && !e.shiftKey && tecla === 'z') {
+        e.preventDefault()
+        if (!reproduciendo) deshacerCambio()
         return
       }
-      e.preventDefault()
-      borrarSeleccionado()
+
+      if (
+        (conMod && !e.altKey && e.shiftKey && tecla === 'z') ||
+        (e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && tecla === 'y')
+      ) {
+        e.preventDefault()
+        if (!reproduciendo) rehacerCambio()
+        return
+      }
+
+      if (conMod && !e.altKey && !e.shiftKey && tecla === 'd') {
+        e.preventDefault()
+        if (!reproduciendo && seleccionadoId !== null) duplicarSeleccionado()
+        return
+      }
+
+      if (!conMod && !e.altKey && (e.key === 'Delete' || e.key === 'Backspace')) {
+        e.preventDefault()
+        if (!reproduciendo && seleccionadoId !== null) borrarSeleccionado()
+        return
+      }
+
+      if (!conMod && !e.altKey && tecla === 'r') {
+        e.preventDefault()
+        if (!reproduciendo && seleccionadoId !== null) {
+          rotarSeleccionado(e.shiftKey ? -PASO_ROTACION_GRADOS : PASO_ROTACION_GRADOS)
+        }
+        return
+      }
+
+      if (!conMod && !e.altKey && !e.shiftKey && tecla === 'g') {
+        e.preventDefault()
+        setGrillaActiva((v) => !v)
+        return
+      }
+
+      if (!conMod && !e.altKey && !e.shiftKey && e.key === ' ') {
+        e.preventDefault()
+        alternarReproduccion()
+        return
+      }
+
+      if (!conMod && !e.altKey && !e.shiftKey && e.key === 'ArrowLeft') {
+        e.preventDefault()
+        pasoAnterior()
+        return
+      }
+
+      if (!conMod && !e.altKey && !e.shiftKey && e.key === 'ArrowRight') {
+        e.preventDefault()
+        pasoSiguiente()
+        return
+      }
+
+      if (e.key === 'Escape') {
+        setSeleccionadoId(null)
+      }
     }
     window.addEventListener('keydown', manejarTecla)
     return () => window.removeEventListener('keydown', manejarTecla)
-  }, [seleccionadoId, reproduciendo, borrarSeleccionado])
+  }, [
+    editorActivo,
+    reproduciendo,
+    seleccionadoId,
+    deshacerCambio,
+    rehacerCambio,
+    duplicarSeleccionado,
+    borrarSeleccionado,
+    rotarSeleccionado,
+    alternarReproduccion,
+    pasoAnterior,
+    pasoSiguiente,
+  ])
 
   async function cargarVersionGuardada() {
     cancelarTimer()
@@ -599,12 +770,13 @@ function EditorActivo({ id }: { id: number }) {
       const actual = await pedir<EjercicioConDibujo>(`/api/ejercicios/${id}`)
       if (!vigenteRef.current) return
       const normalizado = normalizarDibujo(actual.dibujo)
+      const historialInicial = crearHistorial(normalizado)
       ejercicioRef.current = actual
       versionRef.current = actual.version
-      dibujoRef.current = normalizado
+      historialRef.current = historialInicial
       conflictoRef.current = false
       setEjercicio(actual)
-      setDibujo(normalizado)
+      setHistorial(historialInicial)
       actualizarPasoIndice(0)
       salirDeAnimacion()
       setSeleccionadoId(null)
@@ -657,6 +829,7 @@ function EditorActivo({ id }: { id: number }) {
     )
   }
 
+  const dibujo = historial.presente
   const indiceSeguro = Math.min(pasoIndice, Math.max(0, dibujo.pasos.length - 1))
   const modoReproduccion = reproduciendo || tiempoAnimacionMs !== null
   const estadosCancha = modoReproduccion
@@ -745,6 +918,8 @@ function EditorActivo({ id }: { id: number }) {
             alAgregar={agregarEnCentro}
             elementoSeleccionado={elementoSeleccionado}
             estadoSeleccionado={estadoSeleccionado}
+            alDuplicarSeleccionado={duplicarSeleccionado}
+            alRotarSeleccionado={rotarSeleccionado}
             alBorrarSeleccionado={borrarSeleccionado}
             alCambiarColor={cambiarColorSeleccionado}
             alCambiarTrazo={cambiarTrazoSeleccionado}
@@ -760,11 +935,38 @@ function EditorActivo({ id }: { id: number }) {
             deshabilitado={reproduciendo}
           />
           <Stack gap="sm" style={{ flex: 1, minWidth: 0 }}>
+            <Group justify="space-between" align="center" wrap="wrap" role="toolbar" aria-label="Herramientas de edición">
+              <Group gap="xs">
+                <Button
+                  size="xs"
+                  variant="default"
+                  disabled={reproduciendo || !puedeDeshacer(historial)}
+                  onClick={deshacerCambio}
+                >
+                  Deshacer
+                </Button>
+                <Button
+                  size="xs"
+                  variant="default"
+                  disabled={reproduciendo || !puedeRehacer(historial)}
+                  onClick={rehacerCambio}
+                >
+                  Rehacer
+                </Button>
+              </Group>
+              <Switch
+                size="xs"
+                label="Alinear a la grilla"
+                checked={grillaActiva}
+                onChange={(e) => setGrillaActiva(e.currentTarget.checked)}
+              />
+            </Group>
             <Cancha
               dibujo={dibujo}
               pasoIndice={indiceSeguro}
               estados={estadosCancha}
               modoReproduccion={modoReproduccion}
+              grillaActiva={grillaActiva}
               seleccionadoId={seleccionadoId}
               alSeleccionar={setSeleccionadoId}
               alMover={mover}

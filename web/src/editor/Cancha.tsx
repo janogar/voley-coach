@@ -8,6 +8,8 @@ import {
   puntoMedio,
 } from './animacion'
 import {
+  ajustarALaRedConGrilla,
+  ajustarPuntoAGrilla,
   CANCHA_ANCHO,
   CANCHA_LARGO,
   dimensionesPantalla,
@@ -16,13 +18,19 @@ import {
   LINEA_ATAQUE_2,
   metrosAPantalla,
   pantallaAMetros,
+  PASO_GRILLA,
   type Punto,
   RED_Y,
+  X_MAX,
+  X_MIN,
+  Y_MAX,
+  Y_MIN,
 } from './coordenadas'
 import {
   colorDeElemento,
   type Dibujo,
   type ElementoDibujo,
+  esElementoRotable,
   esItemPaleta,
   esPuesto,
   esRectanguloRedimensionable,
@@ -38,6 +46,7 @@ import {
   limitarDesplazamientoSegmento,
   limitarEsquinaRectangulo,
   resolverPosicionAroBasquet,
+  rotacionDeElemento,
   tamanoDeRectangulo,
   type TamanoTexto,
   tamanoTextoDeElemento,
@@ -509,6 +518,7 @@ interface Props {
   pasoIndice: number
   estados: Record<string, EstadoElementoEnPaso>
   modoReproduccion: boolean
+  grillaActiva?: boolean
   seleccionadoId: string | null
   alSeleccionar: (id: string | null) => void
   alMover: (id: string, posicion: Punto) => void
@@ -658,6 +668,7 @@ export function Cancha({
   pasoIndice,
   estados,
   modoReproduccion,
+  grillaActiva = false,
   seleccionadoId,
   alSeleccionar,
   alMover,
@@ -669,6 +680,14 @@ export function Cancha({
   const contenedorRef = useRef<HTMLDivElement | null>(null)
   const [anchoDisponible, setAnchoDisponible] = useState(ANCHO_POR_DEFECTO)
   const [vistaPrevia, setVistaPrevia] = useState<VistaPrevia>(null)
+
+  function ajustarPunto(punto: Punto): Punto {
+    return grillaActiva ? ajustarPuntoAGrilla(punto) : limitarAlArea(punto)
+  }
+
+  function ajustarPuntoVarilla(punto: Punto): Punto {
+    return grillaActiva ? ajustarALaRedConGrilla(punto) : limitarALaRed(punto)
+  }
 
   useEffect(() => {
     const nodo = contenedorRef.current
@@ -724,7 +743,9 @@ export function Cancha({
     const px = rect ? e.clientX - rect.left : e.clientX
     const py = rect ? e.clientY - rect.top : e.clientY
     if (!Number.isFinite(px) || !Number.isFinite(py)) return
-    const posicion = limitarAlArea(pantallaAMetros({ x: px, y: py }, escala))
+    const metrosCrudos = pantallaAMetros({ x: px, y: py }, escala)
+    const posicion =
+      parsed.tipo === 'varilla' ? ajustarPuntoVarilla(metrosCrudos) : ajustarPunto(metrosCrudos)
     alSoltarNuevo(parsed, posicion)
   }
 
@@ -744,7 +765,7 @@ export function Cancha({
         : limitarAlArea({ x: estado.x, y: estado.y + LARGO_POR_DEFECTO_SEGMENTO })
     const base = { inicio, fin }
     if (!modoReproduccion && vistaPrevia?.tipo === 'segmento' && vistaPrevia.id === elId) {
-      const punto = limitarAlArea(vistaPrevia.punto)
+      const punto = grillaActiva ? ajustarPuntoAGrilla(vistaPrevia.punto) : limitarAlArea(vistaPrevia.punto)
       return vistaPrevia.extremo === 'inicio'
         ? { inicio: punto, fin: base.fin }
         : { inicio: base.inicio, fin: punto }
@@ -758,12 +779,15 @@ export function Cancha({
     const centroBase: Punto = { x: estado.x, y: estado.y }
     const { ancho: anchoBase, alto: altoBase } = tamanoDeRectangulo(el)
     if (!modoReproduccion && vistaPrevia?.tipo === 'esquina' && vistaPrevia.id === el.id) {
+      const puntoEsquinaAjustado = grillaActiva
+        ? ajustarPuntoAGrilla(vistaPrevia.punto)
+        : vistaPrevia.punto
       const ajustado = limitarEsquinaRectangulo(
         centroBase,
         anchoBase,
         altoBase,
         vistaPrevia.esquina,
-        vistaPrevia.punto,
+        puntoEsquinaAjustado,
       )
       return {
         centroBase,
@@ -827,6 +851,44 @@ export function Cancha({
             stroke="#ffffff"
             strokeWidth={2}
           />
+          {grillaActiva && (
+            <Group name="grilla" listening={false}>
+              {Array.from(
+                { length: Math.round((Y_MAX - Y_MIN) / PASO_GRILLA) - 1 },
+                (_, idx) => {
+                  const yMetros = Y_MIN + (idx + 1) * PASO_GRILLA
+                  const p1 = metrosAPantalla({ x: X_MIN, y: yMetros }, escala)
+                  const p2 = metrosAPantalla({ x: X_MAX, y: yMetros }, escala)
+                  return (
+                    <Line
+                      key={`grilla-v-${idx}`}
+                      points={[p1.x, p1.y, p2.x, p2.y]}
+                      stroke="rgba(15, 23, 42, 0.12)"
+                      strokeWidth={1}
+                      listening={false}
+                    />
+                  )
+                },
+              )}
+              {Array.from(
+                { length: Math.round((X_MAX - X_MIN) / PASO_GRILLA) - 1 },
+                (_, idx) => {
+                  const xMetros = X_MIN + (idx + 1) * PASO_GRILLA
+                  const p1 = metrosAPantalla({ x: xMetros, y: Y_MIN }, escala)
+                  const p2 = metrosAPantalla({ x: xMetros, y: Y_MAX }, escala)
+                  return (
+                    <Line
+                      key={`grilla-h-${idx}`}
+                      points={[p1.x, p1.y, p2.x, p2.y]}
+                      stroke="rgba(15, 23, 42, 0.12)"
+                      strokeWidth={1}
+                      listening={false}
+                    />
+                  )
+                },
+              )}
+            </Group>
+          )}
           <Line
             points={[ataque1Inicio.x, ataque1Inicio.y, ataque1Fin.x, ataque1Fin.y]}
             stroke="#ffffff"
@@ -872,7 +934,7 @@ export function Cancha({
 
             const curvaActiva =
               !modoReproduccion && vistaPrevia?.tipo === 'curva' && vistaPrevia.id === el.id
-                ? limitarAlArea(vistaPrevia.punto)
+                ? ajustarPunto(vistaPrevia.punto)
                 : estado.curva
             const estilo = ESTILO_RECORRIDO[estado.recorrido ?? 'desplazamiento']
             const puntosPx = muestrearRecorrido(estado.origen, destino, curvaActiva).flatMap((pt) => {
@@ -933,7 +995,8 @@ export function Cancha({
                   listening={!modoReproduccion}
                   draggable={!modoReproduccion}
                   dragBoundFunc={(posAbs) => {
-                    const metros = pantallaAMetros(posAbs, escala)
+                    const metrosBase = pantallaAMetros(posAbs, escala)
+                    const metros = grillaActiva ? ajustarPuntoAGrilla(metrosBase) : metrosBase
                     const ajustado = limitarDesplazamientoSegmento(seg.inicio, seg.fin, metros)
                     return metrosAPantalla(ajustado.inicio, escala)
                   }}
@@ -952,7 +1015,8 @@ export function Cancha({
                   }}
                   onDragEnd={(e) => {
                     if (modoReproduccion) return
-                    alMover(el.id, pantallaAMetros({ x: e.target.x(), y: e.target.y() }, escala))
+                    const metrosBase = pantallaAMetros({ x: e.target.x(), y: e.target.y() }, escala)
+                    alMover(el.id, grillaActiva ? ajustarPuntoAGrilla(metrosBase) : metrosBase)
                   }}
                 >
                   {dibujarMarcaSegmento(el, dxPx, dyPx, escala, seleccionado)}
@@ -970,11 +1034,13 @@ export function Cancha({
                   name={el.id}
                   x={p.x}
                   y={p.y}
+                  rotation={rotacionDeElemento(el)}
                   opacity={opacidad}
                   listening={!modoReproduccion}
                   draggable={!modoReproduccion}
                   dragBoundFunc={(posAbs) => {
-                    const metros = pantallaAMetros(posAbs, escala)
+                    const metrosBase = pantallaAMetros(posAbs, escala)
+                    const metros = grillaActiva ? ajustarPuntoAGrilla(metrosBase) : metrosBase
                     return metrosAPantalla(
                       limitarCentroRectangulo(metros, rect.ancho, rect.alto),
                       escala,
@@ -995,7 +1061,8 @@ export function Cancha({
                   }}
                   onDragEnd={(e) => {
                     if (modoReproduccion) return
-                    alMover(el.id, pantallaAMetros({ x: e.target.x(), y: e.target.y() }, escala))
+                    const metrosBase = pantallaAMetros({ x: e.target.x(), y: e.target.y() }, escala)
+                    alMover(el.id, grillaActiva ? ajustarPuntoAGrilla(metrosBase) : metrosBase)
                   }}
                 >
                   {dibujarMarcaRectangulo(el, rect.ancho, rect.alto, escala, seleccionado)}
@@ -1012,13 +1079,14 @@ export function Cancha({
                 name={el.id}
                 x={p.x}
                 y={p.y}
+                rotation={esElementoRotable(el) ? rotacionDeElemento(el) : undefined}
                 opacity={opacidad}
                 listening={!modoReproduccion}
                 draggable={!modoReproduccion}
                 dragBoundFunc={(posAbs) => {
                   const metros = pantallaAMetros(posAbs, escala)
                   if (el.tipo === 'varilla') {
-                    return metrosAPantalla(limitarALaRed(metros), escala)
+                    return metrosAPantalla(ajustarPuntoVarilla(metros), escala)
                   }
                   if (el.tipo === 'aroBasquet') {
                     return metrosAPantalla(
@@ -1026,7 +1094,7 @@ export function Cancha({
                       escala,
                     )
                   }
-                  return metrosAPantalla(limitarAlArea(metros), escala)
+                  return metrosAPantalla(ajustarPunto(metros), escala)
                 }}
                 onClick={(e) => {
                   if (modoReproduccion) return
@@ -1043,7 +1111,16 @@ export function Cancha({
                 }}
                 onDragEnd={(e) => {
                   if (modoReproduccion) return
-                  alMover(el.id, pantallaAMetros({ x: e.target.x(), y: e.target.y() }, escala))
+                  const metros = pantallaAMetros({ x: e.target.x(), y: e.target.y() }, escala)
+                  if (el.tipo === 'varilla') {
+                    alMover(el.id, ajustarPuntoVarilla(metros))
+                    return
+                  }
+                  if (el.tipo === 'aroBasquet') {
+                    alMover(el.id, metros)
+                    return
+                  }
+                  alMover(el.id, ajustarPunto(metros))
                 }}
               >
                 {dibujarElemento(el, pos, escala, seleccionado)}
@@ -1076,7 +1153,7 @@ export function Cancha({
                     hitStrokeWidth={12}
                     draggable
                     dragBoundFunc={(posAbs) =>
-                      metrosAPantalla(limitarAlArea(pantallaAMetros(posAbs, escala)), escala)
+                      metrosAPantalla(ajustarPunto(pantallaAMetros(posAbs, escala)), escala)
                     }
                     onClick={(e) => {
                       e.cancelBubble = true
@@ -1089,7 +1166,9 @@ export function Cancha({
                         tipo: 'segmento',
                         id: elementoSeleccionado.id,
                         extremo: clave,
-                        punto: pantallaAMetros({ x: e.target.x(), y: e.target.y() }, escala),
+                        punto: ajustarPunto(
+                          pantallaAMetros({ x: e.target.x(), y: e.target.y() }, escala),
+                        ),
                       })
                     }}
                     onDragEnd={(e) => {
@@ -1097,7 +1176,7 @@ export function Cancha({
                       alMoverExtremo(
                         elementoSeleccionado.id,
                         clave,
-                        pantallaAMetros({ x: e.target.x(), y: e.target.y() }, escala),
+                        ajustarPunto(pantallaAMetros({ x: e.target.x(), y: e.target.y() }, escala)),
                       )
                     }}
                   />
@@ -1129,7 +1208,7 @@ export function Cancha({
                     hitStrokeWidth={12}
                     draggable
                     dragBoundFunc={(posAbs) => {
-                      const metros = pantallaAMetros(posAbs, escala)
+                      const metros = ajustarPunto(pantallaAMetros(posAbs, escala))
                       const ajustado = limitarEsquinaRectangulo(
                         rect.centroBase,
                         rect.anchoBase,
@@ -1153,7 +1232,9 @@ export function Cancha({
                         tipo: 'esquina',
                         id: elementoSeleccionado.id,
                         esquina,
-                        punto: pantallaAMetros({ x: e.target.x(), y: e.target.y() }, escala),
+                        punto: ajustarPunto(
+                          pantallaAMetros({ x: e.target.x(), y: e.target.y() }, escala),
+                        ),
                       })
                     }}
                     onDragEnd={(e) => {
@@ -1161,7 +1242,7 @@ export function Cancha({
                       alRedimensionarEsquina(
                         elementoSeleccionado.id,
                         esquina,
-                        pantallaAMetros({ x: e.target.x(), y: e.target.y() }, escala),
+                        ajustarPunto(pantallaAMetros({ x: e.target.x(), y: e.target.y() }, escala)),
                       )
                     }}
                   />
@@ -1180,7 +1261,7 @@ export function Cancha({
               const estilo = ESTILO_RECORRIDO[estado.recorrido ?? 'desplazamiento']
               const puntoControl =
                 vistaPrevia?.tipo === 'curva' && vistaPrevia.id === el.id
-                  ? limitarAlArea(vistaPrevia.punto)
+                  ? ajustarPunto(vistaPrevia.punto)
                   : (estado.curva ?? puntoMedio(estado.origen, destino))
               const p = metrosAPantalla(puntoControl, escala)
 
@@ -1197,7 +1278,7 @@ export function Cancha({
                   hitStrokeWidth={12}
                   draggable
                   dragBoundFunc={(posAbs) =>
-                    metrosAPantalla(limitarAlArea(pantallaAMetros(posAbs, escala)), escala)
+                    metrosAPantalla(ajustarPunto(pantallaAMetros(posAbs, escala)), escala)
                   }
                   onClick={(e) => {
                     e.cancelBubble = true
@@ -1212,14 +1293,16 @@ export function Cancha({
                     setVistaPrevia({
                       tipo: 'curva',
                       id: el.id,
-                      punto: pantallaAMetros({ x: e.target.x(), y: e.target.y() }, escala),
+                      punto: ajustarPunto(
+                        pantallaAMetros({ x: e.target.x(), y: e.target.y() }, escala),
+                      ),
                     })
                   }}
                   onDragEnd={(e) => {
                     setVistaPrevia(null)
                     alCambiarCurva(
                       el.id,
-                      pantallaAMetros({ x: e.target.x(), y: e.target.y() }, escala),
+                      ajustarPunto(pantallaAMetros({ x: e.target.x(), y: e.target.y() }, escala)),
                     )
                   }}
                 />

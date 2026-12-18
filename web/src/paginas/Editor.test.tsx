@@ -48,6 +48,7 @@ vi.mock('react-konva', () => {
       name,
       x,
       y,
+      rotation,
       opacity,
       onClick,
       onDragStart,
@@ -57,6 +58,7 @@ vi.mock('react-konva', () => {
       name?: string
       x?: number
       y?: number
+      rotation?: number
       opacity?: number
       onClick?: (e: { cancelBubble: boolean }) => void
       onDragStart?: () => void
@@ -67,6 +69,7 @@ vi.mock('react-konva', () => {
         data-testid={name ? `grupo-${name}` : undefined}
         data-x={x}
         data-y={y}
+        data-rotation={rotation}
         data-opacity={opacity}
         onClick={(e) => {
           e.stopPropagation()
@@ -856,5 +859,331 @@ describe('Editor', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Paso anterior' }))
     expect(screen.getByRole('button', { name: 'Reproducir' })).toBeInTheDocument()
     expect(screen.getByTestId('grupo-p1')).toBeInTheDocument()
+  })
+
+  it('deshace y rehace con botones y atajos, guarda los cambios y reinicia al recargar', async () => {
+    let gets = 0
+    let puts = 0
+    const pedidos = apiFalsa({
+      'GET /api/ejercicios/1': () => {
+        gets += 1
+        if (gets === 1) {
+          return json(
+            ejercicio({ dibujo: { version: 1, elementos: [], pasos: [{ posiciones: {} }] } }),
+          )
+        }
+        return json(ejercicio({ version: 7 }))
+      },
+      'PUT /api/ejercicios/1': () =>
+        ++puts === 1 ? json(ejercicio({ version: 4 })) : problema(409, 'Conflict', 'Versión vieja'),
+    })
+
+    montar()
+    await screen.findByRole('heading', { name: 'Recepción en W' })
+    vi.useFakeTimers()
+
+    const botonDeshacer = screen.getByRole('button', { name: 'Deshacer' })
+    const botonRehacer = screen.getByRole('button', { name: 'Rehacer' })
+    expect(botonDeshacer).toBeDisabled()
+    expect(botonRehacer).toBeDisabled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Armadora' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Pelota' }))
+    expect(botonDeshacer).toBeEnabled()
+    expect(botonRehacer).toBeDisabled()
+
+    // Deshacer con botón quita la pelota.
+    fireEvent.click(botonDeshacer)
+    expect(screen.queryByTestId('grupo-p1')).not.toBeInTheDocument()
+    expect(screen.getByTestId('grupo-j1')).toBeInTheDocument()
+    expect(botonRehacer).toBeEnabled()
+
+    // Deshacer con Ctrl+Z quita la armadora.
+    fireEvent.keyDown(window, { key: 'z', ctrlKey: true })
+    expect(screen.queryByTestId('grupo-j1')).not.toBeInTheDocument()
+    expect(botonDeshacer).toBeDisabled()
+
+    // Rehacer con Ctrl+Shift+Z y con botón / Ctrl+Y.
+    fireEvent.keyDown(window, { key: 'z', ctrlKey: true, shiftKey: true })
+    expect(screen.getByTestId('grupo-j1')).toBeInTheDocument()
+    fireEvent.keyDown(window, { key: 'y', ctrlKey: true })
+    expect(screen.getByTestId('grupo-p1')).toBeInTheDocument()
+    expect(botonRehacer).toBeDisabled()
+
+    // Deshacer nuevamente antes de guardar envía solo j1 en el PUT.
+    fireEvent.click(botonDeshacer)
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2000)
+    })
+    expect(pedidos.filter((p) => p.metodo === 'PUT')[0].cuerpo).toMatchObject({
+      dibujo: {
+        elementos: [{ id: 'j1', tipo: 'jugadora', puesto: 'armadora' }],
+      },
+    })
+
+    // Conflicto 409 + recargar versión guardada reinicia el historial.
+    fireEvent.click(screen.getByRole('button', { name: 'Cono' }))
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2000)
+    })
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Cargar la versión guardada' }))
+    })
+    expect(screen.getByRole('button', { name: 'Deshacer' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Rehacer' })).toBeDisabled()
+  })
+
+  it('duplica elementos con sus pasos y rota los elementos rotables enviando el resultado en el PUT', async () => {
+    const pedidos = apiFalsa({
+      'GET /api/ejercicios/1': json(
+        ejercicio({ dibujo: { version: 1, elementos: [], pasos: [{ posiciones: {} }] } }),
+      ),
+      'PUT /api/ejercicios/1': json(ejercicio({ version: 4 })),
+    })
+
+    montar()
+    await screen.findByRole('heading', { name: 'Recepción en W' })
+    vi.useFakeTimers()
+
+    // Agregar zona en el centro (4.5, 9), rotar +15° con botón y +15° con tecla R -> 30°.
+    fireEvent.click(screen.getByRole('button', { name: 'Zona' }))
+    expect(screen.getByTestId('indicador-rotacion')).toHaveTextContent('0°')
+    fireEvent.click(screen.getByRole('button', { name: '+15°' }))
+    expect(screen.getByTestId('indicador-rotacion')).toHaveTextContent('15°')
+    fireEvent.keyDown(window, { key: 'r' })
+    expect(screen.getByTestId('indicador-rotacion')).toHaveTextContent('30°')
+    expect(screen.getByTestId('grupo-z1')).toHaveAttribute('data-rotation', '30')
+
+    // Agregar Paso 2 y mover z1 a (6, 10 -> px=450, py=270).
+    fireEvent.click(screen.getByRole('button', { name: 'Agregar paso' }))
+    const z1 = screen.getByTestId('grupo-z1')
+    z1.dataset.dragX = '450'
+    z1.dataset.dragY = '270'
+    fireEvent.dragEnd(z1)
+
+    // Seleccionar z1 y duplicar con botón; z2 queda seleccionada con la misma rotación y desplazada +0.5 m.
+    fireEvent.click(screen.getByTestId('grupo-z1'))
+    fireEvent.click(screen.getByRole('button', { name: 'Duplicar' }))
+    expect(screen.getByTestId('grupo-z2')).toHaveAttribute('data-rotation', '30')
+    expect(screen.getByTestId('indicador-rotacion')).toHaveTextContent('30°')
+
+    // Rotar z2 con Shift+R (-15°) -> 15°.
+    fireEvent.keyDown(window, { key: 'R', shiftKey: true })
+    expect(screen.getByTestId('indicador-rotacion')).toHaveTextContent('15°')
+    expect(screen.getByTestId('grupo-z2')).toHaveAttribute('data-rotation', '15')
+
+    // Duplicar con Ctrl+D un cono y verificar que una jugadora no muestra controles de rotación.
+    fireEvent.click(screen.getByRole('button', { name: 'Cono' }))
+    fireEvent.keyDown(window, { key: 'r' })
+    expect(screen.getByTestId('grupo-c1')).toHaveAttribute('data-rotation', '15')
+    fireEvent.keyDown(window, { key: 'd', ctrlKey: true })
+    expect(screen.getByTestId('grupo-c2')).toHaveAttribute('data-rotation', '15')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Armadora' }))
+    expect(screen.queryByRole('group', { name: 'Rotación' })).not.toBeInTheDocument()
+
+    // Aro de básquet duplicado ocupa ambos fondos y deshabilita Duplicar.
+    fireEvent.click(screen.getByRole('button', { name: 'Aro de básquet' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Duplicar' }))
+    expect(screen.getByTestId('grupo-ab2')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Duplicar' })).toBeDisabled()
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2000)
+    })
+
+    const puts = pedidos.filter((p) => p.metodo === 'PUT')
+    expect(puts).toHaveLength(1)
+    expect(puts[0].cuerpo).toMatchObject({
+      dibujo: {
+        elementos: [
+          { id: 'z1', tipo: 'zona', rotacion: 30 },
+          { id: 'z2', tipo: 'zona', rotacion: 15 },
+          { id: 'c1', tipo: 'cono', rotacion: 15 },
+          { id: 'c2', tipo: 'cono', rotacion: 15 },
+          { id: 'j1', tipo: 'jugadora', puesto: 'armadora' },
+          { id: 'ab1', tipo: 'aroBasquet' },
+          { id: 'ab2', tipo: 'aroBasquet' },
+        ],
+        pasos: [
+          {
+            posiciones: {
+              z1: { x: 4.5, y: 9 },
+              z2: { x: 5, y: 9.5 },
+            },
+          },
+          {
+            posiciones: {
+              z1: { x: 6, y: 10 },
+              z2: { x: 6.5, y: 10.5 },
+            },
+          },
+        ],
+      },
+    })
+  })
+
+  it('activa la grilla con el interruptor o G y alinea a 0,5 m al soltar y arrastrar', async () => {
+    const pedidos = apiFalsa({
+      'GET /api/ejercicios/1': json(
+        ejercicio({ dibujo: { version: 1, elementos: [], pasos: [{ posiciones: {} }] } }),
+      ),
+      'PUT /api/ejercicios/1': json(ejercicio({ version: 4 })),
+    })
+
+    montar()
+    await screen.findByRole('heading', { name: 'Recepción en W' })
+    vi.useFakeTimers()
+
+    const interruptor = screen.getByRole('switch', { name: 'Alinear a la grilla' })
+    expect(interruptor).not.toBeChecked()
+    expect(screen.queryByTestId('grupo-grilla')).not.toBeInTheDocument()
+
+    // Activar con tecla G.
+    fireEvent.keyDown(window, { key: 'g' })
+    expect(interruptor).toBeChecked()
+    expect(screen.getByTestId('grupo-grilla')).toBeInTheDocument()
+
+    // Soltar pelota en (px=249 -> y=3.3 -> 3.5 -> px=255; py=132 -> x=1.4 -> 1.5 -> py=135).
+    const cancha = screen.getByTestId('cancha-contenedor')
+    const eventoDrop = createEvent.drop(cancha)
+    Object.defineProperties(eventoDrop, {
+      clientX: { value: 249 },
+      clientY: { value: 132 },
+      dataTransfer: {
+        value: {
+          getData: (tipo: string) => (tipo === TIPO_ARRASTRE ? JSON.stringify({ tipo: 'pelota' }) : ''),
+        },
+      },
+    })
+    fireEvent(cancha, eventoDrop)
+    expect(screen.getByTestId('grupo-p1')).toHaveAttribute('data-x', '255')
+    expect(screen.getByTestId('grupo-p1')).toHaveAttribute('data-y', '135')
+
+    // Varilla arrastrada a x=2.3 (py=159) se alinea a x=2.5 (py=165) sobre la red (px=420).
+    fireEvent.click(screen.getByRole('button', { name: 'Varilla' }))
+    const v1 = screen.getByTestId('grupo-v1')
+    v1.dataset.dragX = '300'
+    v1.dataset.dragY = '159'
+    fireEvent.dragEnd(v1)
+    expect(screen.getByTestId('grupo-v1')).toHaveAttribute('data-x', '420')
+    expect(screen.getByTestId('grupo-v1')).toHaveAttribute('data-y', '165')
+
+    // Extremo de flecha redondeado a 0,5 m: (px=318 -> y=5.6 -> 5.5; py=138 -> x=1.6 -> 1.5).
+    fireEvent.click(screen.getByRole('button', { name: 'Flecha' }))
+    const f1Inicio = screen.getByTestId('manejador-f1-inicio')
+    f1Inicio.dataset.dragX = '318'
+    f1Inicio.dataset.dragY = '138'
+    fireEvent.dragEnd(f1Inicio)
+
+    // Esquina SE de zona redondeada a 0,5 m: (px=522 -> y=12.4 -> 12.5; py=294 -> x=6.8 -> 7).
+    fireEvent.click(screen.getByRole('button', { name: 'Zona' }))
+    const z1Se = screen.getByTestId('manejador-z1-se')
+    z1Se.dataset.dragX = '522'
+    z1Se.dataset.dragY = '294'
+    fireEvent.dragEnd(z1Se)
+
+    // Curva de p1 en Paso 2 redondeada a 0,5 m: (px=492 -> y=11.4 -> 11.5; py=216 -> x=4.2 -> 4).
+    fireEvent.click(screen.getByRole('button', { name: 'Agregar paso' }))
+    const p1Paso2 = screen.getByTestId('grupo-p1')
+    p1Paso2.dataset.dragX = '453'
+    p1Paso2.dataset.dragY = '183'
+    fireEvent.dragEnd(p1Paso2)
+    const curvaP1 = screen.getByTestId('manejador-curva-p1')
+    curvaP1.dataset.dragX = '492'
+    curvaP1.dataset.dragY = '216'
+    fireEvent.dragEnd(curvaP1)
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2000)
+    })
+    expect(pedidos.filter((p) => p.metodo === 'PUT')[0].cuerpo).toMatchObject({
+      dibujo: {
+        elementos: [
+          { id: 'p1', tipo: 'pelota' },
+          { id: 'v1', tipo: 'varilla' },
+          { id: 'f1', tipo: 'flecha' },
+          { id: 'z1', tipo: 'zona', ancho: 5, alto: 4 },
+        ],
+        pasos: [
+          {
+            posiciones: {
+              p1: { x: 1.5, y: 3.5 },
+              v1: { x: 2.5, y: 9 },
+              f1: { x: 1.5, y: 5.5, x2: 4.5, y2: 10.5 },
+              z1: { x: 5, y: 10 },
+            },
+          },
+          {
+            posiciones: {
+              p1: { x: 3, y: 10, curva: { x: 4, y: 11.5 } },
+            },
+          },
+        ],
+      },
+    })
+  })
+
+  it('responde a atajos de teclado, los bloquea en campos de texto y bloquea edición durante reproducción', async () => {
+    apiFalsa({
+      'GET /api/ejercicios/1': json(
+        ejercicio({
+          dibujo: {
+            version: 1,
+            elementos: [
+              { id: 'j1', tipo: 'jugadora', puesto: 'armadora' },
+              { id: 'tx1', tipo: 'texto', texto: 'Hola', tamano: 'mediano', color: 'negro' },
+            ],
+            pasos: [
+              { posiciones: { j1: { x: 1, y: 1 }, tx1: { x: 3, y: 3 } } },
+              { duracionMs: 1000, posiciones: { j1: { x: 5, y: 5 } } },
+            ],
+          },
+        }),
+      ),
+    })
+
+    montar()
+    await screen.findByRole('heading', { name: 'Recepción en W' })
+
+    // Escape quita la selección.
+    fireEvent.click(screen.getByTestId('grupo-tx1'))
+    const inputTexto = screen.getByLabelText('Texto')
+    expect(inputTexto).toBeInTheDocument()
+
+    // Dentro del campo de texto los atajos no se disparan.
+    fireEvent.keyDown(inputTexto, { key: 'g' })
+    fireEvent.keyDown(inputTexto, { key: 'ArrowRight' })
+    fireEvent.keyDown(inputTexto, { key: ' ' })
+    fireEvent.keyDown(inputTexto, { key: 'Delete' })
+    expect(screen.getByRole('switch', { name: 'Alinear a la grilla' })).not.toBeChecked()
+    expect(screen.getByRole('button', { name: 'Paso 1' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Reproducir' })).toBeInTheDocument()
+    expect(screen.getByTestId('grupo-tx1')).toBeInTheDocument()
+
+    // Escape sí quita la selección fuera del input.
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(screen.queryByLabelText('Texto')).not.toBeInTheDocument()
+
+    // Flechas navegan entre pasos.
+    fireEvent.keyDown(window, { key: 'ArrowRight' })
+    expect(screen.getByRole('button', { name: 'Paso 2' })).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.keyDown(window, { key: 'ArrowLeft' })
+    expect(screen.getByRole('button', { name: 'Paso 1' })).toHaveAttribute('aria-pressed', 'true')
+
+    // Espacio inicia reproducción; atajos de edición no actúan mientras reproduce.
+    fireEvent.click(screen.getByTestId('grupo-tx1'))
+    fireEvent.keyDown(window, { key: ' ' })
+    expect(screen.getByRole('button', { name: 'Pausar' })).toBeInTheDocument()
+
+    fireEvent.keyDown(window, { key: 'Delete' })
+    fireEvent.keyDown(window, { key: 'd', ctrlKey: true })
+    fireEvent.keyDown(window, { key: 'r' })
+    expect(screen.getByTestId('grupo-tx1')).toBeInTheDocument()
+    expect(screen.queryByTestId('grupo-tx2')).not.toBeInTheDocument()
+
+    // Espacio pausa nuevamente.
+    fireEvent.keyDown(window, { key: ' ' })
+    expect(screen.getByRole('button', { name: 'Reproducir' })).toBeInTheDocument()
   })
 })

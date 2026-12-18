@@ -68,6 +68,8 @@ export const TAMANO_POR_DEFECTO_ZONA = { ancho: 3, alto: 3 } as const
 export const TEXTO_POR_DEFECTO = 'Texto'
 export const TRAZOS_FLECHA: TrazoFlecha[] = ['continua', 'punteada']
 export const TAMANOS_TEXTO: TamanoTexto[] = ['chico', 'mediano', 'grande']
+export const PASO_ROTACION_GRADOS = 15
+export const DESPLAZAMIENTO_DUPLICADO = 0.5
 
 export const FONDOS_ARO_BASQUET: readonly [Punto, Punto] = [
   { x: CANCHA_ANCHO / 2, y: Y_MIN },
@@ -94,6 +96,7 @@ export interface ElementoPelota {
 export interface ElementoCarrito {
   id: string
   tipo: 'carrito'
+  rotacion?: number
   [clave: string]: unknown
 }
 
@@ -101,6 +104,7 @@ export interface ElementoCono {
   id: string
   tipo: 'cono'
   color: ColorMaterial
+  rotacion?: number
   [clave: string]: unknown
 }
 
@@ -130,6 +134,7 @@ export interface ElementoTape {
   color: ColorTape
   ancho?: number
   alto?: number
+  rotacion?: number
   [clave: string]: unknown
 }
 
@@ -147,6 +152,7 @@ export interface ElementoZona {
   color: ColorMaterial
   ancho: number
   alto: number
+  rotacion?: number
   [clave: string]: unknown
 }
 
@@ -156,6 +162,7 @@ export interface ElementoTexto {
   texto: string
   tamano: TamanoTexto
   color: ColorFlechaTexto
+  rotacion?: number
   [clave: string]: unknown
 }
 
@@ -259,6 +266,29 @@ export function esSegmento(el: ElementoDibujo): el is ElementoTape | ElementoFle
 
 export function esRectanguloRedimensionable(el: ElementoDibujo): el is ElementoZona | ElementoTape {
   return el.tipo === 'zona' || (el.tipo === 'tape' && formaDeTape(el) === 'zona')
+}
+
+export function esElementoRotable(el: ElementoDibujo): boolean {
+  return (
+    el.tipo === 'zona' ||
+    el.tipo === 'carrito' ||
+    el.tipo === 'texto' ||
+    el.tipo === 'cono' ||
+    (el.tipo === 'tape' && formaDeTape(el) === 'zona')
+  )
+}
+
+export function normalizarRotacion(grados: number): number {
+  if (!Number.isFinite(grados)) return 0
+  return (((Math.round(grados) % 360) + 360) % 360) + 0
+}
+
+export function rotacionDeElemento(el: ElementoDibujo): number {
+  if (!esElementoRotable(el)) return 0
+  if (typeof el.rotacion === 'number' && Number.isFinite(el.rotacion)) {
+    return normalizarRotacion(el.rotacion)
+  }
+  return 0
 }
 
 export function coloresDisponiblesPara(el: ElementoDibujo): readonly ColorMarca[] | null {
@@ -1301,6 +1331,205 @@ export function borrarElemento(dibujo: Dibujo, id: string): Dibujo {
     ...dibujo,
     elementos,
     pasos,
+  }
+}
+
+export function rotarElemento(dibujo: Dibujo, id: string, deltaGrados: number): Dibujo {
+  if (!Number.isFinite(deltaGrados)) return dibujo
+  const indice = dibujo.elementos.findIndex((e) => e.id === id)
+  if (indice === -1) return dibujo
+  const elemento = dibujo.elementos[indice]
+  if (!esElementoRotable(elemento)) return dibujo
+
+  const actual = rotacionDeElemento(elemento)
+  const nueva = normalizarRotacion(actual + deltaGrados)
+  if (nueva === actual && (nueva === 0 ? elemento.rotacion === undefined : elemento.rotacion === nueva)) {
+    return dibujo
+  }
+
+  const elementos = [...dibujo.elementos]
+  if (nueva === 0) {
+    const { rotacion: _r, ...resto } = elemento
+    void _r
+    elementos[indice] = resto as ElementoDibujo
+  } else {
+    elementos[indice] = { ...elemento, rotacion: nueva }
+  }
+  return {
+    ...dibujo,
+    elementos,
+  }
+}
+
+interface EstadoDuplicadoEnPaso {
+  x: number
+  y: number
+  x2?: number
+  y2?: number
+  visible: boolean
+  recorridoExplicito?: TipoRecorrido
+  curva?: Punto
+}
+
+export function duplicarElemento(dibujo: Dibujo, id: string): { dibujo: Dibujo; id: string | null } {
+  const elemento = dibujo.elementos.find((e) => e.id === id)
+  if (!elemento || !(elemento.tipo in PREFIJO_POR_TIPO)) {
+    return { dibujo, id: null }
+  }
+  if (elemento.tipo === 'aroBasquet') {
+    const cantidad = dibujo.elementos.filter((e) => e.tipo === 'aroBasquet').length
+    if (cantidad >= 2) {
+      return { dibujo, id: null }
+    }
+  }
+
+  const prefijo = PREFIJO_POR_TIPO[elemento.tipo as ItemPaleta['tipo']]
+  const nuevoId = siguienteId(dibujo.elementos, prefijo)
+  const nuevoElemento: ElementoDibujo = { ...elemento, id: nuevoId }
+
+  const estadosPorPaso = resolverEstadosDePasos(dibujo)
+  const esSeg = esSegmento(elemento)
+  const esRect = esRectanguloRedimensionable(elemento)
+  const rectTamano = esRect ? tamanoDeRectangulo(elemento) : null
+
+  const desplazados: Array<EstadoDuplicadoEnPaso | undefined> = []
+  for (let i = 0; i < dibujo.pasos.length; i++) {
+    const orig = estadosPorPaso[i]?.[id]
+    if (!orig) {
+      desplazados.push(undefined)
+      continue
+    }
+
+    let nuevoX: number
+    let nuevoY: number
+    let nuevoX2: number | undefined
+    let nuevoY2: number | undefined
+
+    if (elemento.tipo === 'aroBasquet') {
+      const resuelto = resolverPosicionAroBasquet(dibujo, { x: orig.x, y: orig.y }, undefined, i)
+      if (resuelto === null) {
+        return { dibujo, id: null }
+      }
+      nuevoX = resuelto.x
+      nuevoY = resuelto.y
+    } else if (elemento.tipo === 'varilla') {
+      const enRed = limitarALaRed({ x: orig.x + DESPLAZAMIENTO_DUPLICADO, y: RED_Y })
+      nuevoX = enRed.x
+      nuevoY = enRed.y
+    } else if (esSeg) {
+      const inicio: Punto = { x: orig.x, y: orig.y }
+      const fin: Punto =
+        typeof orig.x2 === 'number' && typeof orig.y2 === 'number'
+          ? { x: orig.x2, y: orig.y2 }
+          : limitarAlArea({ x: orig.x, y: orig.y + LARGO_POR_DEFECTO_SEGMENTO })
+      const movido = limitarDesplazamientoSegmento(inicio, fin, {
+        x: inicio.x + DESPLAZAMIENTO_DUPLICADO,
+        y: inicio.y + DESPLAZAMIENTO_DUPLICADO,
+      })
+      nuevoX = movido.inicio.x
+      nuevoY = movido.inicio.y
+      nuevoX2 = movido.fin.x
+      nuevoY2 = movido.fin.y
+    } else if (rectTamano) {
+      const centro = limitarCentroRectangulo(
+        { x: orig.x + DESPLAZAMIENTO_DUPLICADO, y: orig.y + DESPLAZAMIENTO_DUPLICADO },
+        rectTamano.ancho,
+        rectTamano.alto,
+      )
+      nuevoX = centro.x
+      nuevoY = centro.y
+    } else {
+      const punto = limitarAlArea({
+        x: orig.x + DESPLAZAMIENTO_DUPLICADO,
+        y: orig.y + DESPLAZAMIENTO_DUPLICADO,
+      })
+      nuevoX = punto.x
+      nuevoY = punto.y
+    }
+
+    let nuevaCurva: Punto | undefined
+    if (orig.curva) {
+      const dx = nuevoX - orig.x
+      const dy = nuevoY - orig.y
+      nuevaCurva = limitarAlArea({
+        x: orig.curva.x + dx,
+        y: orig.curva.y + dy,
+      })
+    }
+
+    desplazados.push({
+      x: nuevoX,
+      y: nuevoY,
+      x2: nuevoX2,
+      y2: nuevoY2,
+      visible: orig.visible,
+      recorridoExplicito: orig.recorridoExplicito,
+      curva: nuevaCurva,
+    })
+  }
+
+  const nuevosPasos: PasoDibujo[] = dibujo.pasos.map((paso, i) => {
+    const curr = desplazados[i]
+    if (!curr) {
+      return paso
+    }
+    const prev = i > 0 ? desplazados[i - 1] : undefined
+    const pos: PosicionElemento = {}
+
+    if (i === 0 || !prev) {
+      pos.x = curr.x
+      pos.y = curr.y
+      if (esSeg && curr.x2 !== undefined && curr.y2 !== undefined) {
+        pos.x2 = curr.x2
+        pos.y2 = curr.y2
+      }
+      if (!curr.visible) {
+        pos.visible = false
+      }
+    } else {
+      const cambioPos =
+        curr.x !== prev.x ||
+        curr.y !== prev.y ||
+        (esSeg && (curr.x2 !== prev.x2 || curr.y2 !== prev.y2))
+      if (cambioPos) {
+        pos.x = curr.x
+        pos.y = curr.y
+        if (esSeg && curr.x2 !== undefined && curr.y2 !== undefined) {
+          pos.x2 = curr.x2
+          pos.y2 = curr.y2
+        }
+        if (curr.recorridoExplicito) {
+          pos.recorrido = curr.recorridoExplicito
+        }
+        if (curr.curva) {
+          pos.curva = { x: curr.curva.x, y: curr.curva.y }
+        }
+      }
+      if (curr.visible !== prev.visible) {
+        pos.visible = curr.visible
+      }
+    }
+
+    if (Object.keys(pos).length === 0) {
+      return paso
+    }
+
+    return {
+      ...paso,
+      posiciones: {
+        ...paso.posiciones,
+        [nuevoId]: pos,
+      },
+    }
+  })
+
+  return {
+    id: nuevoId,
+    dibujo: {
+      ...dibujo,
+      elementos: [...dibujo.elementos, nuevoElemento],
+      pasos: nuevosPasos,
+    },
   }
 }
 
