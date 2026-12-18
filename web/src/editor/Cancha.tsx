@@ -2,6 +2,12 @@ import { type DragEvent, useEffect, useRef, useState } from 'react'
 import { Arrow, Circle, Group, Layer, Line, Rect, Stage, Text } from 'react-konva'
 
 import {
+  type EstadoElementoEnPaso,
+  ESTILO_RECORRIDO,
+  muestrearRecorrido,
+  puntoMedio,
+} from './animacion'
+import {
   CANCHA_ANCHO,
   CANCHA_LARGO,
   dimensionesPantalla,
@@ -25,13 +31,12 @@ import {
   ESTILO_COLOR,
   ESTILO_PUESTO,
   type ExtremoSegmento,
-  extremosDeSegmento,
   type ItemPaleta,
+  LARGO_POR_DEFECTO_SEGMENTO,
   limitarALaRed,
   limitarCentroRectangulo,
   limitarDesplazamientoSegmento,
   limitarEsquinaRectangulo,
-  posicionEnPasoInicial,
   resolverPosicionAroBasquet,
   tamanoDeRectangulo,
   type TamanoTexto,
@@ -62,6 +67,7 @@ const ESQUINAS_RECTANGULO: readonly EsquinaRectangulo[] = ['nw', 'ne', 'sw', 'se
 type VistaPrevia =
   | { tipo: 'segmento'; id: string; extremo: ExtremoSegmento; punto: Punto }
   | { tipo: 'esquina'; id: string; esquina: EsquinaRectangulo; punto: Punto }
+  | { tipo: 'curva'; id: string; punto: Punto }
   | null
 
 function capaDeOrden(el: ElementoDibujo): number {
@@ -500,11 +506,15 @@ function dibujarElemento(
 
 interface Props {
   dibujo: Dibujo
+  pasoIndice: number
+  estados: Record<string, EstadoElementoEnPaso>
+  modoReproduccion: boolean
   seleccionadoId: string | null
   alSeleccionar: (id: string | null) => void
   alMover: (id: string, posicion: Punto) => void
   alMoverExtremo: (id: string, extremo: ExtremoSegmento, posicion: Punto) => void
   alRedimensionarEsquina: (id: string, esquina: EsquinaRectangulo, posicion: Punto) => void
+  alCambiarCurva: (id: string, curva: Punto) => void
   alSoltarNuevo: (item: ItemPaleta, posicion: Punto) => void
 }
 
@@ -645,11 +655,15 @@ function dibujarMarcaRectangulo(
 
 export function Cancha({
   dibujo,
+  pasoIndice,
+  estados,
+  modoReproduccion,
   seleccionadoId,
   alSeleccionar,
   alMover,
   alMoverExtremo,
   alRedimensionarEsquina,
+  alCambiarCurva,
   alSoltarNuevo,
 }: Props) {
   const contenedorRef = useRef<HTMLDivElement | null>(null)
@@ -688,11 +702,13 @@ export function Cancha({
   const redFin = metrosAPantalla({ x: CANCHA_ANCHO + 0.4, y: RED_Y }, escala)
 
   function manejarDragOver(e: DragEvent<HTMLDivElement>) {
+    if (modoReproduccion) return
     e.preventDefault()
     e.dataTransfer.dropEffect = 'copy'
   }
 
   function manejarDrop(e: DragEvent<HTMLDivElement>) {
+    if (modoReproduccion) return
     e.preventDefault()
     const crudo = e.dataTransfer.getData(TIPO_ARRASTRE)
     if (!crudo) return
@@ -714,12 +730,20 @@ export function Cancha({
 
   const elementosOrdenados = [...dibujo.elementos].sort((a, b) => capaDeOrden(a) - capaDeOrden(b))
   const elementoSeleccionado =
-    seleccionadoId === null ? null : (dibujo.elementos.find((e) => e.id === seleccionadoId) ?? null)
+    modoReproduccion || seleccionadoId === null
+      ? null
+      : (dibujo.elementos.find((e) => e.id === seleccionadoId) ?? null)
 
   function geometriaSegmento(elId: string) {
-    const base = extremosDeSegmento(dibujo, elId)
-    if (!base) return null
-    if (vistaPrevia?.tipo === 'segmento' && vistaPrevia.id === elId) {
+    const estado = estados[elId]
+    if (!estado) return null
+    const inicio: Punto = { x: estado.x, y: estado.y }
+    const fin: Punto =
+      typeof estado.x2 === 'number' && typeof estado.y2 === 'number'
+        ? { x: estado.x2, y: estado.y2 }
+        : limitarAlArea({ x: estado.x, y: estado.y + LARGO_POR_DEFECTO_SEGMENTO })
+    const base = { inicio, fin }
+    if (!modoReproduccion && vistaPrevia?.tipo === 'segmento' && vistaPrevia.id === elId) {
       const punto = limitarAlArea(vistaPrevia.punto)
       return vistaPrevia.extremo === 'inicio'
         ? { inicio: punto, fin: base.fin }
@@ -729,10 +753,11 @@ export function Cancha({
   }
 
   function geometriaRectangulo(el: ElementoDibujo) {
-    const centroBase = posicionEnPasoInicial(dibujo, el.id)
-    if (!centroBase) return null
+    const estado = estados[el.id]
+    if (!estado) return null
+    const centroBase: Punto = { x: estado.x, y: estado.y }
     const { ancho: anchoBase, alto: altoBase } = tamanoDeRectangulo(el)
-    if (vistaPrevia?.tipo === 'esquina' && vistaPrevia.id === el.id) {
+    if (!modoReproduccion && vistaPrevia?.tipo === 'esquina' && vistaPrevia.id === el.id) {
       const ajustado = limitarEsquinaRectangulo(
         centroBase,
         anchoBase,
@@ -771,12 +796,12 @@ export function Cancha({
         width={ancho}
         height={alto}
         onClick={(e) => {
-          if (e.target === e.target.getStage() || e.target.name() === 'fondo') {
+          if (!modoReproduccion && (e.target === e.target.getStage() || e.target.name() === 'fondo')) {
             alSeleccionar(null)
           }
         }}
         onTap={(e) => {
-          if (e.target === e.target.getStage() || e.target.name() === 'fondo') {
+          if (!modoReproduccion && (e.target === e.target.getStage() || e.target.name() === 'fondo')) {
             alSeleccionar(null)
           }
         }}
@@ -839,7 +864,57 @@ export function Cancha({
         <Layer>
           {elementosOrdenados.map((el) => {
             if (!TIPOS_RENDERIZABLES.has(el.tipo)) return null
-            const seleccionado = el.id === seleccionadoId
+            const estado = estados[el.id]
+            if (!estado || !estado.seMovio || !estado.origen) return null
+            if (modoReproduccion && !estado.visible) return null
+            const destino = estado.destino ?? { x: estado.x, y: estado.y }
+            if (estado.origen.x === destino.x && estado.origen.y === destino.y) return null
+
+            const curvaActiva =
+              !modoReproduccion && vistaPrevia?.tipo === 'curva' && vistaPrevia.id === el.id
+                ? limitarAlArea(vistaPrevia.punto)
+                : estado.curva
+            const estilo = ESTILO_RECORRIDO[estado.recorrido ?? 'desplazamiento']
+            const puntosPx = muestrearRecorrido(estado.origen, destino, curvaActiva).flatMap((pt) => {
+              const p = metrosAPantalla(pt, escala)
+              return [p.x, p.y]
+            })
+
+            return (
+              <Arrow
+                key={`trayectoria-${el.id}`}
+                name={`trayectoria-${el.id}`}
+                points={puntosPx}
+                stroke={estilo.color}
+                fill={estilo.color}
+                strokeWidth={Math.max(2.5, escala * 0.09)}
+                pointerLength={Math.max(9, escala * 0.35)}
+                pointerWidth={Math.max(7, escala * 0.28)}
+                dash={estilo.punteada ? [escala * 0.3, escala * 0.22] : undefined}
+                opacity={modoReproduccion ? 0.55 : estado.visible ? 0.9 : 0.3}
+                hitStrokeWidth={modoReproduccion ? 0 : Math.max(14, escala * 0.45)}
+                listening={!modoReproduccion}
+                onClick={(e) => {
+                  if (modoReproduccion) return
+                  e.cancelBubble = true
+                  alSeleccionar(el.id)
+                }}
+                onTap={(e) => {
+                  if (modoReproduccion) return
+                  e.cancelBubble = true
+                  alSeleccionar(el.id)
+                }}
+              />
+            )
+          })}
+
+          {elementosOrdenados.map((el) => {
+            if (!TIPOS_RENDERIZABLES.has(el.tipo)) return null
+            const estado = estados[el.id]
+            if (!estado) return null
+            if (modoReproduccion && !estado.visible) return null
+            const seleccionado = !modoReproduccion && el.id === seleccionadoId
+            const opacidad = estado.visible ? 1 : 0.3
 
             if (esSegmento(el)) {
               const seg = geometriaSegmento(el.id)
@@ -854,22 +929,29 @@ export function Cancha({
                   name={el.id}
                   x={pInicio.x}
                   y={pInicio.y}
-                  draggable
+                  opacity={opacidad}
+                  listening={!modoReproduccion}
+                  draggable={!modoReproduccion}
                   dragBoundFunc={(posAbs) => {
                     const metros = pantallaAMetros(posAbs, escala)
                     const ajustado = limitarDesplazamientoSegmento(seg.inicio, seg.fin, metros)
                     return metrosAPantalla(ajustado.inicio, escala)
                   }}
                   onClick={(e) => {
+                    if (modoReproduccion) return
                     e.cancelBubble = true
                     alSeleccionar(el.id)
                   }}
                   onTap={(e) => {
+                    if (modoReproduccion) return
                     e.cancelBubble = true
                     alSeleccionar(el.id)
                   }}
-                  onDragStart={() => alSeleccionar(el.id)}
+                  onDragStart={() => {
+                    if (!modoReproduccion) alSeleccionar(el.id)
+                  }}
                   onDragEnd={(e) => {
+                    if (modoReproduccion) return
                     alMover(el.id, pantallaAMetros({ x: e.target.x(), y: e.target.y() }, escala))
                   }}
                 >
@@ -888,7 +970,9 @@ export function Cancha({
                   name={el.id}
                   x={p.x}
                   y={p.y}
-                  draggable
+                  opacity={opacidad}
+                  listening={!modoReproduccion}
+                  draggable={!modoReproduccion}
                   dragBoundFunc={(posAbs) => {
                     const metros = pantallaAMetros(posAbs, escala)
                     return metrosAPantalla(
@@ -897,15 +981,20 @@ export function Cancha({
                     )
                   }}
                   onClick={(e) => {
+                    if (modoReproduccion) return
                     e.cancelBubble = true
                     alSeleccionar(el.id)
                   }}
                   onTap={(e) => {
+                    if (modoReproduccion) return
                     e.cancelBubble = true
                     alSeleccionar(el.id)
                   }}
-                  onDragStart={() => alSeleccionar(el.id)}
+                  onDragStart={() => {
+                    if (!modoReproduccion) alSeleccionar(el.id)
+                  }}
                   onDragEnd={(e) => {
+                    if (modoReproduccion) return
                     alMover(el.id, pantallaAMetros({ x: e.target.x(), y: e.target.y() }, escala))
                   }}
                 >
@@ -914,8 +1003,7 @@ export function Cancha({
               )
             }
 
-            const pos = posicionEnPasoInicial(dibujo, el.id)
-            if (!pos) return null
+            const pos: Punto = { x: estado.x, y: estado.y }
             const p = metrosAPantalla(pos, escala)
 
             return (
@@ -924,7 +1012,9 @@ export function Cancha({
                 name={el.id}
                 x={p.x}
                 y={p.y}
-                draggable
+                opacity={opacidad}
+                listening={!modoReproduccion}
+                draggable={!modoReproduccion}
                 dragBoundFunc={(posAbs) => {
                   const metros = pantallaAMetros(posAbs, escala)
                   if (el.tipo === 'varilla') {
@@ -932,22 +1022,27 @@ export function Cancha({
                   }
                   if (el.tipo === 'aroBasquet') {
                     return metrosAPantalla(
-                      resolverPosicionAroBasquet(dibujo, metros, el.id) ?? pos,
+                      resolverPosicionAroBasquet(dibujo, metros, el.id, pasoIndice) ?? pos,
                       escala,
                     )
                   }
                   return metrosAPantalla(limitarAlArea(metros), escala)
                 }}
                 onClick={(e) => {
+                  if (modoReproduccion) return
                   e.cancelBubble = true
                   alSeleccionar(el.id)
                 }}
                 onTap={(e) => {
+                  if (modoReproduccion) return
                   e.cancelBubble = true
                   alSeleccionar(el.id)
                 }}
-                onDragStart={() => alSeleccionar(el.id)}
+                onDragStart={() => {
+                  if (!modoReproduccion) alSeleccionar(el.id)
+                }}
                 onDragEnd={(e) => {
+                  if (modoReproduccion) return
                   alMover(el.id, pantallaAMetros({ x: e.target.x(), y: e.target.y() }, escala))
                 }}
               >
@@ -956,7 +1051,8 @@ export function Cancha({
             )
           })}
 
-          {elementoSeleccionado &&
+          {!modoReproduccion &&
+            elementoSeleccionado &&
             esSegmento(elementoSeleccionado) &&
             (() => {
               const seg = geometriaSegmento(elementoSeleccionado.id)
@@ -1009,7 +1105,8 @@ export function Cancha({
               })
             })()}
 
-          {elementoSeleccionado &&
+          {!modoReproduccion &&
+            elementoSeleccionado &&
             esRectanguloRedimensionable(elementoSeleccionado) &&
             (() => {
               const rect = geometriaRectangulo(elementoSeleccionado)
@@ -1071,6 +1168,63 @@ export function Cancha({
                 )
               })
             })()}
+
+          {!modoReproduccion &&
+            elementosOrdenados.map((el) => {
+              if (!TIPOS_RENDERIZABLES.has(el.tipo)) return null
+              const estado = estados[el.id]
+              if (!estado || !estado.seMovio || !estado.origen) return null
+              const destino = estado.destino ?? { x: estado.x, y: estado.y }
+              if (estado.origen.x === destino.x && estado.origen.y === destino.y) return null
+
+              const estilo = ESTILO_RECORRIDO[estado.recorrido ?? 'desplazamiento']
+              const puntoControl =
+                vistaPrevia?.tipo === 'curva' && vistaPrevia.id === el.id
+                  ? limitarAlArea(vistaPrevia.punto)
+                  : (estado.curva ?? puntoMedio(estado.origen, destino))
+              const p = metrosAPantalla(puntoControl, escala)
+
+              return (
+                <Circle
+                  key={`manejador-curva-${el.id}`}
+                  name={`manejador-curva-${el.id}`}
+                  x={p.x}
+                  y={p.y}
+                  radius={el.id === seleccionadoId ? 6 : 5}
+                  fill="#ffffff"
+                  stroke={estilo.color}
+                  strokeWidth={2}
+                  hitStrokeWidth={12}
+                  draggable
+                  dragBoundFunc={(posAbs) =>
+                    metrosAPantalla(limitarAlArea(pantallaAMetros(posAbs, escala)), escala)
+                  }
+                  onClick={(e) => {
+                    e.cancelBubble = true
+                    alSeleccionar(el.id)
+                  }}
+                  onTap={(e) => {
+                    e.cancelBubble = true
+                    alSeleccionar(el.id)
+                  }}
+                  onDragStart={() => alSeleccionar(el.id)}
+                  onDragMove={(e) => {
+                    setVistaPrevia({
+                      tipo: 'curva',
+                      id: el.id,
+                      punto: pantallaAMetros({ x: e.target.x(), y: e.target.y() }, escala),
+                    })
+                  }}
+                  onDragEnd={(e) => {
+                    setVistaPrevia(null)
+                    alCambiarCurva(
+                      el.id,
+                      pantallaAMetros({ x: e.target.x(), y: e.target.y() }, escala),
+                    )
+                  }}
+                />
+              )
+            })}
         </Layer>
       </Stage>
     </div>

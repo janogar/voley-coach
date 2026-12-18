@@ -1,10 +1,17 @@
 import { describe, expect, it } from 'vitest'
 
+import { resolverEstadosDePasos, resolverPaso } from './animacion'
 import { AREA_ANCHO, AREA_LARGO, CANCHA_ANCHO, CENTRO_CANCHA, RED_Y, X_MAX, X_MIN, Y_MAX, Y_MIN } from './coordenadas'
 import {
   agregarElemento,
+  agregarPaso,
+  alternarVisibilidadElemento,
   borrarElemento,
+  borrarPaso,
   cambiarColorElemento,
+  cambiarCurvaElemento,
+  cambiarDuracionPaso,
+  cambiarRecorridoElemento,
   cambiarTamanoRectangulo,
   cambiarTamanoTexto,
   cambiarTextoElemento,
@@ -21,7 +28,9 @@ import {
   FONDOS_ARO_BASQUET,
   moverElemento,
   moverExtremoSegmento,
+  moverPaso,
   normalizarDibujo,
+  posicionEnPaso,
   posicionEnPasoInicial,
   redimensionarRectanguloDesdeEsquina,
   repartirVarillas,
@@ -379,5 +388,105 @@ describe('modelo del dibujo', () => {
     const sinFlecha = borrarElemento(dibujo, 'f1')
     expect(sinFlecha.elementos.map((e) => e.id)).toEqual(['t1', 'z1', 'tx1'])
     expect(sinFlecha.pasos[0].posiciones.f1).toBeUndefined()
+  })
+
+  it('agrega pasos, mueve elementos en pasos posteriores y compacta al volver a la posición heredada', () => {
+    let dibujo = agregarElemento(dibujoVacio(), { tipo: 'jugadora', puesto: 'armadora' }, { x: 2, y: 3 }).dibujo
+    dibujo = agregarElemento(dibujo, { tipo: 'pelota' }, { x: 4, y: 5 }).dibujo
+
+    const agregado = agregarPaso(dibujo, 0)
+    dibujo = agregado.dibujo
+    expect(agregado.indice).toBe(1)
+    expect(dibujo.pasos).toHaveLength(2)
+    expect(dibujo.pasos[1]).toEqual({ duracionMs: 1500, posiciones: {} })
+    expect(posicionEnPaso(dibujo, 'j1', 1)).toEqual({ x: 2, y: 3 })
+
+    // Mover j1 en el paso 2 solo cambia pasos[1].
+    dibujo = moverElemento(dibujo, 'j1', { x: 6, y: 7 }, 1)
+    expect(posicionEnPaso(dibujo, 'j1', 0)).toEqual({ x: 2, y: 3 })
+    expect(posicionEnPaso(dibujo, 'j1', 1)).toEqual({ x: 6, y: 7 })
+
+    // Volver j1 a (2, 3) limpia la entrada en pasos[1] para mantener la herencia compacta.
+    dibujo = cambiarRecorridoElemento(dibujo, 'j1', 1, 'ataque')
+    dibujo = cambiarCurvaElemento(dibujo, 'j1', 1, { x: 5, y: 5 })
+    dibujo = moverElemento(dibujo, 'j1', { x: 2, y: 3 }, 1)
+    expect(dibujo.pasos[1].posiciones.j1).toBeUndefined()
+  })
+
+  it('reordena y borra pasos conservando el estado efectivo de cada paso sin dejar menos de uno', () => {
+    let dibujo = agregarElemento(dibujoVacio(), { tipo: 'jugadora', puesto: 'punta' }, { x: 1, y: 1 }).dibujo
+    dibujo = agregarPaso(dibujo, 0).dibujo
+    dibujo = moverElemento(dibujo, 'j1', { x: 4, y: 4 }, 1)
+    dibujo = cambiarRecorridoElemento(dibujo, 'j1', 1, 'ataque')
+    dibujo = alternarVisibilidadElemento(dibujo, 'j1', 1) // oculta en paso 2
+
+    dibujo = agregarPaso(dibujo, 1).dibujo
+    dibujo = moverElemento(dibujo, 'j1', { x: 7, y: 7 }, 2)
+    dibujo = alternarVisibilidadElemento(dibujo, 'j1', 2) // vuelve a mostrar en paso 3
+
+    const antes = resolverEstadosDePasos(dibujo).map((e) => ({
+      x: e.j1.x,
+      y: e.j1.y,
+      visible: e.j1.visible,
+    }))
+
+    // Mover paso 2 (índice 1) al principio (índice 0): cada paso conserva exactamente su apariencia.
+    const reordenado = moverPaso(dibujo, 1, 0)
+    const despuesReordenar = resolverEstadosDePasos(reordenado).map((e) => ({
+      x: e.j1.x,
+      y: e.j1.y,
+      visible: e.j1.visible,
+    }))
+    expect(despuesReordenar).toEqual([antes[1], antes[0], antes[2]])
+    // El nuevo paso 0 no conserva recorrido/curva.
+    expect(reordenado.pasos[0].posiciones.j1?.recorrido).toBeUndefined()
+
+    // Borrar el paso 1 (índice 0) de reordenado: el paso restante que tenía (1,1) visible conserva su estado.
+    const trasBorrar = borrarPaso(reordenado, 0)
+    expect(trasBorrar.pasos).toHaveLength(2)
+    expect(resolverPaso(trasBorrar, 0).j1).toMatchObject({ x: 1, y: 1, visible: true })
+    expect(resolverPaso(trasBorrar, 1).j1).toMatchObject({ x: 7, y: 7, visible: true })
+
+    // No borra el último paso.
+    const unoSolo = borrarPaso(trasBorrar, 0)
+    expect(unoSolo.pasos).toHaveLength(1)
+    expect(borrarPaso(unoSolo, 0)).toBe(unoSolo)
+  })
+
+  it('edita duración, visibilidad, recorrido y curva respetando límites y condiciones', () => {
+    let dibujo = agregarElemento(dibujoVacio(), { tipo: 'pelota' }, { x: 2, y: 2 }).dibujo
+    dibujo = cambiarDuracionPaso(dibujo, 0, 50)
+    expect(dibujo.pasos[0].duracionMs).toBe(300)
+    dibujo = cambiarDuracionPaso(dibujo, 0, 15000)
+    expect(dibujo.pasos[0].duracionMs).toBe(10000)
+
+    // No cambia recorrido ni curva en el paso 0 ni si no se movió.
+    expect(cambiarRecorridoElemento(dibujo, 'p1', 0, 'saque')).toBe(dibujo)
+    dibujo = agregarPaso(dibujo, 0).dibujo
+    expect(cambiarCurvaElemento(dibujo, 'p1', 1, { x: 3, y: 3 })).toBe(dibujo)
+
+    // Al mover p1 en paso 2, se habilitan recorrido y curva (limitada al área y removible con null).
+    dibujo = moverElemento(dibujo, 'p1', { x: 6, y: 10 }, 1)
+    dibujo = cambiarRecorridoElemento(dibujo, 'p1', 1, 'saque')
+    dibujo = cambiarCurvaElemento(dibujo, 'p1', 1, { x: 50, y: 50 })
+    expect(dibujo.pasos[1].posiciones.p1).toMatchObject({
+      x: 6,
+      y: 10,
+      recorrido: 'saque',
+      curva: { x: X_MAX, y: Y_MAX },
+    })
+
+    dibujo = cambiarCurvaElemento(dibujo, 'p1', 1, null)
+    expect(dibujo.pasos[1].posiciones.p1.curva).toBeUndefined()
+
+    // Ocultar en paso 1 se hereda al paso 2; volver a mostrar en paso 2 restaura visible y compacta si vuelve al estado heredado.
+    dibujo = alternarVisibilidadElemento(dibujo, 'p1', 0)
+    expect(resolverPaso(dibujo, 0).p1.visible).toBe(false)
+    expect(resolverPaso(dibujo, 1).p1.visible).toBe(false)
+
+    dibujo = alternarVisibilidadElemento(dibujo, 'p1', 1)
+    expect(resolverPaso(dibujo, 1).p1.visible).toBe(true)
+    dibujo = alternarVisibilidadElemento(dibujo, 'p1', 1)
+    expect(dibujo.pasos[1].posiciones.p1.visible).toBeUndefined()
   })
 })

@@ -2,40 +2,40 @@
 
 La próxima sesión empieza acá.
 
-## T12. Pasos y animación
+## T13. Herramientas de edición
 
-Séptima tarea del paso 2. La lista de tareas del paso está en `CURRENT_STATE.md` ("Paso 2: tareas"). Agrega al editor múltiples pasos, herencia de posiciones y visibilidad, recorridos rectos o curvos por tipo y controles de reproducción animada.
+Octava tarea del paso 2. La lista de tareas del paso está en `CURRENT_STATE.md` ("Paso 2: tareas"). Agrega al editor deshacer y rehacer, duplicar, rotar, alinear a la grilla y atajos de teclado.
 
-### Acordado con el usuario (2026-12-18, en el cierre de T11)
+### Acordado con el usuario (2026-12-18, en el cierre de T12)
 
-- **Barra de pasos y controles de reproducción:** barra horizontal debajo de la cancha con los pasos (`Paso 1`, `Paso 2`, ...), botones para agregar paso (hereda el estado actual), mover paso (`←` / `→`), borrar paso (siempre dejando al menos 1), duración del paso en segundos (`1,5 s` por defecto, editable entre `0,3` y `10 s`) y controles de reproducción: Reproducir / Pausar, paso anterior / siguiente, Repetir (activar/desactivar) y velocidad (`0,5×`, `1×`, `1,5×`, `2×`).
-- **Edición de recorridos y curvas entre pasos:** en cualquier paso posterior al primero, si un elemento cambió de posición respecto al paso anterior, se dibuja su trayectoria en la cancha con estilo distinto por tipo (`desplazamiento` continua gris oscuro, `saque` punteada naranja, `pase` punteada azul, `armado` punteada verde, `ataque` continua roja) y un manejador arrastrable en el punto de control para curvarla (más un botón "Recto" en la paleta para quitar la curva). En la paleta, al seleccionar el elemento en ese paso, se elige el tipo de recorrido (por defecto `desplazamiento` para jugadoras y `pase` para pelotas).
-- **Elementos ocultos en un paso:** botón "Ocultar en este paso" / "Mostrar en este paso" en la paleta. Al editar el paso, un elemento oculto se muestra atenuado (baja opacidad) para poder seleccionarlo y volver a mostrarlo; al reproducir, desaparece por completo.
-- **Herencia al reordenar o borrar pasos:** al mover o borrar un paso, se resuelve primero la posición y visibilidad efectivas de cada paso y luego se recompacta la herencia, para que cada paso conserve exactamente cómo se veía sin saltos inesperados.
+- **Deshacer y rehacer:** barra compacta arriba de la cancha con `Deshacer`, `Rehacer` e interruptor `Alinear a la grilla`; historial en memoria de hasta 50 cambios (se reinicia al recargar el ejercicio).
+- **Duplicar:** botón `Duplicar` en la paleta (al tener un elemento seleccionado); copia el elemento con sus propiedades y su estado/recorrido en todos los pasos desplazado `+0,5 m` en `x` e `y` (limitado al área; `varilla` solo sobre la red; `aroBasquet` en el fondo libre si hay lugar) y deja seleccionada la copia.
+- **Rotar:** propiedad `rotacion` en grados en el elemento para `zona`, `tape` zona, `carrito`, `texto` y `cono`, con botones `−15°` / `+15°` en la paleta; `flecha` y `tape` línea siguen girando desde sus extremos, y `varilla` / `aroBasquet` no rotan por ir fijos.
+- **Alinear a la grilla:** interruptor `Alinear a la grilla` (desactivado por defecto) que dibuja una cuadrícula sutil cada `0,5 m` sobre la cancha y redondea a `0,5 m` al arrastrar/soltar elementos, extremos, esquinas y curvas (respetando `y = 9` en varillas y fondos en aros de básquet).
+- **Atajos de teclado:** inactivos dentro de campos de texto y los de edición bloqueados mientras reproduce: `Ctrl/Cmd+Z` (deshacer), `Ctrl/Cmd+Shift+Z` / `Ctrl+Y` (rehacer), `Ctrl/Cmd+D` (duplicar), `Delete`/`Backspace` (borrar), `R` / `Shift+R` (rotar `+15°` / `−15°`), `G` (grilla), `Espacio` (reproducir/pausar), `←` / `→` (paso anterior/siguiente) y `Escape` (quitar selección).
 
 ### Qué hacer
 
-- Leer las decisiones 30, 31, 33 y 36, y en `docs/diseno.md` la sección 4 ("Animación") y la sección 6 ("Formato del dibujo").
-- Crear `web/src/editor/animacion.ts` con la resolución de herencia por paso (posición, visibilidad, recorrido, curva) y la interpolación lineal y cuadrática Bézier entre pasos (con soporte de velocidad y repetición).
-- Extender `web/src/editor/modelo.ts` para operar sobre el paso activo (`pasoIndice`): agregar paso (copiando/heredando del anterior), reordenar y borrar pasos preservando el estado efectivo de cada paso, editar duración (`duracionMs`), alternar `visible`, cambiar tipo de `recorrido` y editar o quitar `curva`.
-- Crear `web/src/editor/BarraPasos.tsx` con los pasos, orden, borrado, duración y controles de reproducción (reproducir/pausar, paso a paso, repetir y velocidad).
-- Extender `web/src/editor/Cancha.tsx` y `web/src/editor/Paleta.tsx` para mostrar el paso activo o el fotograma animado, atenuar elementos ocultos en edición (ocultarlos en reproducción), dibujar trayectorias por tipo con manejador arrastrable de punto de control y mostrar los controles de recorrido/curva/visibilidad en la paleta.
-- Conectar pasos, edición por paso y reproducción (`requestAnimationFrame`) en `web/src/paginas/Editor.tsx` (guardando automáticamente al editar y pausando/bloqueando edición mientras reproduce).
-- Tests de Vitest: `animacion.test.ts` (herencia, interpolación recta y curva Bézier, visibilidad), `modelo.test.ts` (alta/orden/borrado de pasos con herencia, duración, recorrido, curva y visibilidad) y `Editor.test.tsx` (flujo de pasos, recorridos, ocultar/mostrar, controles de reproducción y JSON del PUT).
-- Actualizar `docs/PROJECT_MAP.md` con los archivos nuevos de `web/src/editor/`.
+- Leer las decisiones 33 y 36, y en `docs/diseno.md` la sección 4 ("Editor de ejercicios").
+- Crear `web/src/editor/historial.ts` con la pila pura de deshacer/rehacer (hasta 50 estados en memoria).
+- Extender `web/src/editor/coordenadas.ts` con redondeo a la grilla (`0,5 m`) respetando los límites del área y la red.
+- Extender `web/src/editor/modelo.ts` con `duplicarElemento` (manteniendo propiedades y recorridos en todos los pasos) y `rotarElemento` (propiedad `rotacion` en grados para `zona`, `tape` zona, `carrito`, `texto` y `cono`).
+- Extender `web/src/editor/Cancha.tsx` para dibujar la cuadrícula sutil cuando la grilla está activa, alinear arrastres/sueltas/extremos/esquinas/curvas a la grilla y aplicar `rotation` en Konva a los elementos rotables.
+- Extender `web/src/editor/Paleta.tsx` con botón `Duplicar` y controles de rotación (`−15°` / `+15°` e indicador de ángulo), y `web/src/paginas/Editor.tsx` con la barra compacta (`Deshacer`, `Rehacer`, `Alinear a la grilla`), la integración del historial con el guardado automático y todos los atajos de teclado.
+- Tests de Vitest: `historial.test.ts`, más tests en `coordenadas.test.ts`, `modelo.test.ts` y `Editor.test.tsx`.
+- Actualizar `docs/PROJECT_MAP.md` con `web/src/editor/historial.ts`.
 
 ### Archivos
 
-- `web/src/editor/animacion.ts`, `web/src/editor/BarraPasos.tsx`, `web/src/editor/modelo.ts`, `web/src/editor/Cancha.tsx`, `web/src/editor/Paleta.tsx` y `web/src/paginas/Editor.tsx`, con sus tests (`animacion.test.ts`, `modelo.test.ts`, `Editor.test.tsx`).
+- `web/src/editor/historial.ts`, `web/src/editor/coordenadas.ts`, `web/src/editor/modelo.ts`, `web/src/editor/Cancha.tsx`, `web/src/editor/Paleta.tsx` y `web/src/paginas/Editor.tsx`, con sus tests (`historial.test.ts`, `coordenadas.test.ts`, `modelo.test.ts`, `Editor.test.tsx`).
 - `docs/PROJECT_MAP.md`.
 
 ### Terminado cuando
 
-- En el editor se pueden agregar, ordenar y borrar pasos (dejando siempre al menos uno), ajustar la duración de cada paso, ocultar/mostrar elementos por paso (con herencia), mover elementos entre pasos con recorridos rectos o curvos (arrastrando el punto de control) diferenciados por tipo (`desplazamiento`, `saque`, `pase`, `armado`, `ataque`), y todos los cambios se guardan solos.
-- Los controles de reproducción permiten reproducir, pausar, avanzar/retroceder paso a paso, activar repetición y cambiar velocidad (`0,5×`, `1×`, `1,5×`, `2×`).
+- En el editor se pueden deshacer y rehacer cambios (hasta 50 estados), duplicar un elemento seleccionado (con sus pasos), rotar los elementos rotables (`−15°` / `+15°`), activar/desactivar `Alinear a la grilla` (0,5 m) y usar todos los atajos de teclado acordados, guardando los cambios automáticamente.
 - `./mvnw clean verify` pasa en verde y `npm run lint` no da errores.
 
 ### Fuera de alcance
 
-- Deshacer y rehacer, duplicar, rotar, alinear a la grilla y atajos de teclado (T13).
+- T14 (cierre del paso 2: revisión y prueba a mano).
 - Cambios en la API, salvo un error que aparezca al usarla.

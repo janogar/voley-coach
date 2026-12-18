@@ -1,6 +1,12 @@
 import { Box, Button, Group, NumberInput, Stack, Text, TextInput } from '@mantine/core'
 import type { DragEvent } from 'react'
 
+import {
+  type EstadoElementoEnPaso,
+  ESTILO_RECORRIDO,
+  type TipoRecorrido,
+  TIPOS_RECORRIDO,
+} from './animacion'
 import { AREA_ANCHO, AREA_LARGO } from './coordenadas'
 import {
   COLOR_POR_DEFECTO_ARO,
@@ -43,15 +49,20 @@ const ETIQUETA_TAMANO_TEXTO: Record<TamanoTexto, string> = {
 interface Props {
   alAgregar: (item: ItemPaleta) => void
   elementoSeleccionado: ElementoDibujo | null
+  estadoSeleccionado: EstadoElementoEnPaso | null
   alBorrarSeleccionado: () => void
   alCambiarColor: (color: ColorMarca) => void
   alCambiarTrazo: (trazo: TrazoFlecha) => void
   alCambiarTamano: (cambio: { ancho?: number; alto?: number }) => void
   alCambiarTexto: (texto: string) => void
   alCambiarTamanoTexto: (tamano: TamanoTexto) => void
+  alAlternarVisibilidad: () => void
+  alCambiarRecorrido: (recorrido: TipoRecorrido) => void
+  alQuitarCurva: () => void
   arosBasquetLlenos: boolean
   hayVarillas: boolean
   alRepartirVarillas: () => void
+  deshabilitado?: boolean
 }
 
 function iniciarArrastre(e: DragEvent<HTMLButtonElement>, item: ItemPaleta) {
@@ -62,15 +73,20 @@ function iniciarArrastre(e: DragEvent<HTMLButtonElement>, item: ItemPaleta) {
 export function Paleta({
   alAgregar,
   elementoSeleccionado,
+  estadoSeleccionado,
   alBorrarSeleccionado,
   alCambiarColor,
   alCambiarTrazo,
   alCambiarTamano,
   alCambiarTexto,
   alCambiarTamanoTexto,
+  alAlternarVisibilidad,
+  alCambiarRecorrido,
+  alQuitarCurva,
   arosBasquetLlenos,
   hayVarillas,
   alRepartirVarillas,
+  deshabilitado = false,
 }: Props) {
   const coloresDisponibles = elementoSeleccionado ? coloresDisponiblesPara(elementoSeleccionado) : null
   const colorActual = elementoSeleccionado && coloresDisponibles ? colorDeElemento(elementoSeleccionado) : null
@@ -100,7 +116,8 @@ export function Paleta({
               key={puesto}
               variant="default"
               justify="flex-start"
-              draggable
+              disabled={deshabilitado}
+              draggable={!deshabilitado}
               onClick={() => alAgregar(item)}
               onDragStart={(e) => iniciarArrastre(e, item)}
               leftSection={
@@ -136,7 +153,8 @@ export function Paleta({
         <Button
           variant="default"
           justify="flex-start"
-          draggable
+          disabled={deshabilitado}
+          draggable={!deshabilitado}
           onClick={() => alAgregar({ tipo: 'pelota' })}
           onDragStart={(e) => iniciarArrastre(e, { tipo: 'pelota' })}
           leftSection={
@@ -158,7 +176,8 @@ export function Paleta({
         <Button
           variant="default"
           justify="flex-start"
-          draggable
+          disabled={deshabilitado}
+          draggable={!deshabilitado}
           onClick={() => alAgregar({ tipo: 'carrito' })}
           onDragStart={(e) => iniciarArrastre(e, { tipo: 'carrito' })}
           leftSection={
@@ -179,7 +198,8 @@ export function Paleta({
         <Button
           variant="default"
           justify="flex-start"
-          draggable
+          disabled={deshabilitado}
+          draggable={!deshabilitado}
           onClick={() => alAgregar({ tipo: 'cono' })}
           onDragStart={(e) => iniciarArrastre(e, { tipo: 'cono' })}
           leftSection={
@@ -200,7 +220,8 @@ export function Paleta({
         <Button
           variant="default"
           justify="flex-start"
-          draggable
+          disabled={deshabilitado}
+          draggable={!deshabilitado}
           onClick={() => alAgregar({ tipo: 'aro' })}
           onDragStart={(e) => iniciarArrastre(e, { tipo: 'aro' })}
           leftSection={
@@ -221,8 +242,8 @@ export function Paleta({
         <Button
           variant="default"
           justify="flex-start"
-          disabled={arosBasquetLlenos}
-          draggable={!arosBasquetLlenos}
+          disabled={deshabilitado || arosBasquetLlenos}
+          draggable={!deshabilitado && !arosBasquetLlenos}
           onClick={() => alAgregar({ tipo: 'aroBasquet' })}
           onDragStart={(e) => iniciarArrastre(e, { tipo: 'aroBasquet' })}
           leftSection={
@@ -239,7 +260,8 @@ export function Paleta({
         <Button
           variant="default"
           justify="flex-start"
-          draggable
+          disabled={deshabilitado}
+          draggable={!deshabilitado}
           onClick={() => alAgregar({ tipo: 'varilla' })}
           onDragStart={(e) => iniciarArrastre(e, { tipo: 'varilla' })}
           leftSection={
@@ -257,7 +279,7 @@ export function Paleta({
         <Button
           variant="default"
           size="xs"
-          disabled={!hayVarillas}
+          disabled={deshabilitado || !hayVarillas}
           onClick={alRepartirVarillas}
         >
           Repartir varillas
@@ -271,7 +293,8 @@ export function Paleta({
         <Button
           variant="default"
           justify="flex-start"
-          draggable
+          disabled={deshabilitado}
+          draggable={!deshabilitado}
           onClick={() => alAgregar({ tipo: 'tape', forma: 'linea' })}
           onDragStart={(e) => iniciarArrastre(e, { tipo: 'tape', forma: 'linea' })}
           leftSection={
@@ -286,7 +309,8 @@ export function Paleta({
         <Button
           variant="default"
           justify="flex-start"
-          draggable
+          disabled={deshabilitado}
+          draggable={!deshabilitado}
           onClick={() => alAgregar({ tipo: 'tape', forma: 'zona' })}
           onDragStart={(e) => iniciarArrastre(e, { tipo: 'tape', forma: 'zona' })}
           leftSection={
@@ -302,7 +326,8 @@ export function Paleta({
         <Button
           variant="default"
           justify="flex-start"
-          draggable
+          disabled={deshabilitado}
+          draggable={!deshabilitado}
           onClick={() => alAgregar({ tipo: 'flecha' })}
           onDragStart={(e) => iniciarArrastre(e, { tipo: 'flecha' })}
           leftSection={
@@ -326,7 +351,8 @@ export function Paleta({
         <Button
           variant="default"
           justify="flex-start"
-          draggable
+          disabled={deshabilitado}
+          draggable={!deshabilitado}
           onClick={() => alAgregar({ tipo: 'zona' })}
           onDragStart={(e) => iniciarArrastre(e, { tipo: 'zona' })}
           leftSection={
@@ -351,7 +377,8 @@ export function Paleta({
         <Button
           variant="default"
           justify="flex-start"
-          draggable
+          disabled={deshabilitado}
+          draggable={!deshabilitado}
           onClick={() => alAgregar({ tipo: 'texto' })}
           onDragStart={(e) => iniciarArrastre(e, { tipo: 'texto' })}
           leftSection={
@@ -392,6 +419,7 @@ export function Paleta({
                   type="button"
                   aria-label={estilo.nombre}
                   aria-pressed={activo}
+                  disabled={deshabilitado}
                   onClick={() => alCambiarColor(color)}
                   style={{
                     width: 24,
@@ -402,7 +430,7 @@ export function Paleta({
                     outline: activo ? (esBlanco ? '2px solid #cbd5e1' : '2px solid #ffffff') : 'none',
                     outlineOffset: -4,
                     padding: 0,
-                    cursor: 'pointer',
+                    cursor: deshabilitado ? 'not-allowed' : 'pointer',
                   }}
                 />
               )
@@ -425,6 +453,7 @@ export function Paleta({
                   size="compact-xs"
                   variant={activo ? 'filled' : 'default'}
                   aria-pressed={activo}
+                  disabled={deshabilitado}
                   onClick={() => alCambiarTrazo(trazo)}
                 >
                   {ETIQUETA_TRAZO[trazo]}
@@ -446,6 +475,7 @@ export function Paleta({
             decimalScale={2}
             allowNegative={false}
             clampBehavior="blur"
+            disabled={deshabilitado}
             value={tamanoRect.ancho}
             onChange={(valor) => manejarCambioMedida('ancho', valor)}
           />
@@ -458,6 +488,7 @@ export function Paleta({
             decimalScale={2}
             allowNegative={false}
             clampBehavior="blur"
+            disabled={deshabilitado}
             value={tamanoRect.alto}
             onChange={(valor) => manejarCambioMedida('alto', valor)}
           />
@@ -470,6 +501,7 @@ export function Paleta({
             size="xs"
             label="Texto"
             maxLength={120}
+            disabled={deshabilitado}
             value={textoDeElemento(elementoSeleccionado)}
             onChange={(e) => alCambiarTexto(e.currentTarget.value)}
           />
@@ -485,6 +517,7 @@ export function Paleta({
                   size="compact-xs"
                   variant={activo ? 'filled' : 'default'}
                   aria-pressed={activo}
+                  disabled={deshabilitado}
                   onClick={() => alCambiarTamanoTexto(tamano)}
                 >
                   {ETIQUETA_TAMANO_TEXTO[tamano]}
@@ -495,10 +528,69 @@ export function Paleta({
         </Stack>
       )}
 
+      {elementoSeleccionado !== null && estadoSeleccionado !== null && (
+        <Stack gap="xs">
+          <Button
+            size="xs"
+            variant="default"
+            disabled={deshabilitado}
+            onClick={alAlternarVisibilidad}
+          >
+            {estadoSeleccionado.visible ? 'Ocultar en este paso' : 'Mostrar en este paso'}
+          </Button>
+
+          {estadoSeleccionado.seMovio && (
+            <Stack gap={6}>
+              <Text size="xs" fw={600}>
+                Recorrido
+              </Text>
+              <Group gap={4} role="group" aria-label="Recorrido">
+                {TIPOS_RECORRIDO.map((tipo) => {
+                  const estilo = ESTILO_RECORRIDO[tipo]
+                  const activo = tipo === estadoSeleccionado.recorrido
+                  return (
+                    <Button
+                      key={tipo}
+                      size="compact-xs"
+                      variant={activo ? 'filled' : 'default'}
+                      aria-pressed={activo}
+                      disabled={deshabilitado}
+                      onClick={() => alCambiarRecorrido(tipo)}
+                      leftSection={
+                        <Box
+                          aria-hidden="true"
+                          style={{
+                            width: 10,
+                            height: 10,
+                            borderRadius: '50%',
+                            backgroundColor: estilo.color,
+                            border: activo ? '1px solid #ffffff' : 'none',
+                          }}
+                        />
+                      }
+                    >
+                      {estilo.nombre}
+                    </Button>
+                  )
+                })}
+              </Group>
+              <Button
+                size="xs"
+                variant="default"
+                disabled={deshabilitado || !estadoSeleccionado.curva}
+                onClick={alQuitarCurva}
+              >
+                Recto
+              </Button>
+            </Stack>
+          )}
+        </Stack>
+      )}
+
       <Button
         variant="default"
         color="red"
-        disabled={elementoSeleccionado === null}
+        disabled={deshabilitado || elementoSeleccionado === null}
         onClick={alBorrarSeleccionado}
       >
         Borrar seleccionado

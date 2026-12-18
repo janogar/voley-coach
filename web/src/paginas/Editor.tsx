@@ -4,12 +4,29 @@ import { Link, useParams } from 'react-router'
 
 import { pedir } from '../api/cliente'
 import { detalleDe, ErrorApi } from '../api/errores'
+import {
+  avanzarTiempoAnimacion,
+  calcularFotograma,
+  duracionDePaso,
+  duracionTotalAnimacion,
+  resolverPaso,
+  tiempoDePaso,
+  type TipoRecorrido,
+  type VelocidadReproduccion,
+} from '../editor/animacion'
+import { BarraPasos } from '../editor/BarraPasos'
 import { Cancha } from '../editor/Cancha'
 import { CENTRO_CANCHA, type Punto } from '../editor/coordenadas'
 import {
   agregarElemento,
+  agregarPaso,
+  alternarVisibilidadElemento,
   borrarElemento,
+  borrarPaso,
   cambiarColorElemento,
+  cambiarCurvaElemento,
+  cambiarDuracionPaso,
+  cambiarRecorridoElemento,
   cambiarTamanoRectangulo,
   cambiarTamanoTexto,
   cambiarTextoElemento,
@@ -24,6 +41,7 @@ import {
   type ItemPaleta,
   moverElemento,
   moverExtremoSegmento,
+  moverPaso,
   normalizarDibujo,
   redimensionarRectanguloDesdeEsquina,
   repartirVarillas,
@@ -61,7 +79,12 @@ function NoEncontrado() {
 function EditorActivo({ id }: { id: number }) {
   const [ejercicio, setEjercicio] = useState<EjercicioResumen | null>(null)
   const [dibujo, setDibujo] = useState<Dibujo>(() => dibujoVacio())
+  const [pasoIndice, setPasoIndice] = useState(0)
   const [seleccionadoId, setSeleccionadoId] = useState<string | null>(null)
+  const [reproduciendo, setReproduciendo] = useState(false)
+  const [repetir, setRepetir] = useState(false)
+  const [velocidad, setVelocidad] = useState<VelocidadReproduccion>(1)
+  const [tiempoAnimacionMs, setTiempoAnimacionMs] = useState<number | null>(null)
   const [noEncontrado, setNoEncontrado] = useState(false)
   const [errorCarga, setErrorCarga] = useState<string | null>(null)
   const [intento, setIntento] = useState(0)
@@ -72,10 +95,25 @@ function EditorActivo({ id }: { id: number }) {
   const ejercicioRef = useRef<EjercicioResumen | null>(null)
   const versionRef = useRef(0)
   const dibujoRef = useRef<Dibujo>(dibujo)
+  const pasoIndiceRef = useRef(0)
+  const repetirRef = useRef(false)
+  const velocidadRef = useRef<VelocidadReproduccion>(1)
+  const tiempoAnimacionMsRef = useRef<number | null>(null)
   const conflictoRef = useRef(false)
   const guardandoRef = useRef(false)
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const vigenteRef = useRef(true)
+
+  const actualizarPasoIndice = useCallback((indice: number) => {
+    pasoIndiceRef.current = indice
+    setPasoIndice(indice)
+  }, [])
+
+  const salirDeAnimacion = useCallback(() => {
+    setReproduciendo(false)
+    tiempoAnimacionMsRef.current = null
+    setTiempoAnimacionMs(null)
+  }, [])
 
   const cancelarTimer = useCallback(() => {
     if (timerRef.current !== null) {
@@ -97,6 +135,9 @@ function EditorActivo({ id }: { id: number }) {
         guardandoRef.current = false
         setEjercicio(cargado)
         setDibujo(normalizado)
+        actualizarPasoIndice(0)
+        salirDeAnimacion()
+        setSeleccionadoId(null)
         setNoEncontrado(false)
         setErrorCarga(null)
         setEstadoGuardado('guardado')
@@ -116,7 +157,7 @@ function EditorActivo({ id }: { id: number }) {
       vigenteRef.current = false
       cancelarTimer()
     }
-  }, [id, intento, cancelarTimer])
+  }, [id, intento, cancelarTimer, actualizarPasoIndice, salirDeAnimacion])
 
   const guardarAhora = useCallback(async () => {
     async function intentar() {
@@ -189,12 +230,19 @@ function EditorActivo({ id }: { id: number }) {
 
   const agregarEnPosicion = useCallback(
     (item: ItemPaleta, posicion: Punto) => {
-      const { dibujo: siguiente, id: nuevoId } = agregarElemento(dibujoRef.current, item, posicion)
+      if (reproduciendo) return
+      salirDeAnimacion()
+      const { dibujo: siguiente, id: nuevoId } = agregarElemento(
+        dibujoRef.current,
+        item,
+        posicion,
+        pasoIndiceRef.current,
+      )
       if (nuevoId === null) return
       aplicarCambio(siguiente)
       setSeleccionadoId(nuevoId)
     },
-    [aplicarCambio],
+    [reproduciendo, salirDeAnimacion, aplicarCambio],
   )
 
   const agregarEnCentro = useCallback(
@@ -206,100 +254,328 @@ function EditorActivo({ id }: { id: number }) {
 
   const mover = useCallback(
     (elementoId: string, posicion: Punto) => {
-      const siguiente = moverElemento(dibujoRef.current, elementoId, posicion)
+      if (reproduciendo) return
+      salirDeAnimacion()
+      const siguiente = moverElemento(
+        dibujoRef.current,
+        elementoId,
+        posicion,
+        pasoIndiceRef.current,
+      )
       if (siguiente === dibujoRef.current) return
       aplicarCambio(siguiente)
     },
-    [aplicarCambio],
+    [reproduciendo, salirDeAnimacion, aplicarCambio],
   )
 
   const moverExtremo = useCallback(
     (elementoId: string, extremo: ExtremoSegmento, posicion: Punto) => {
-      const siguiente = moverExtremoSegmento(dibujoRef.current, elementoId, extremo, posicion)
+      if (reproduciendo) return
+      salirDeAnimacion()
+      const siguiente = moverExtremoSegmento(
+        dibujoRef.current,
+        elementoId,
+        extremo,
+        posicion,
+        pasoIndiceRef.current,
+      )
       if (siguiente === dibujoRef.current) return
       aplicarCambio(siguiente)
     },
-    [aplicarCambio],
+    [reproduciendo, salirDeAnimacion, aplicarCambio],
   )
 
   const redimensionarEsquina = useCallback(
     (elementoId: string, esquina: EsquinaRectangulo, posicion: Punto) => {
+      if (reproduciendo) return
+      salirDeAnimacion()
       const siguiente = redimensionarRectanguloDesdeEsquina(
         dibujoRef.current,
         elementoId,
         esquina,
         posicion,
+        pasoIndiceRef.current,
       )
       if (siguiente === dibujoRef.current) return
       aplicarCambio(siguiente)
     },
-    [aplicarCambio],
+    [reproduciendo, salirDeAnimacion, aplicarCambio],
   )
 
   const borrarSeleccionado = useCallback(() => {
-    if (seleccionadoId === null) return
+    if (reproduciendo || seleccionadoId === null) return
+    salirDeAnimacion()
     aplicarCambio(borrarElemento(dibujoRef.current, seleccionadoId))
     setSeleccionadoId(null)
-  }, [seleccionadoId, aplicarCambio])
+  }, [reproduciendo, seleccionadoId, salirDeAnimacion, aplicarCambio])
 
   const cambiarColorSeleccionado = useCallback(
     (color: ColorMarca) => {
-      if (seleccionadoId === null) return
+      if (reproduciendo || seleccionadoId === null) return
+      salirDeAnimacion()
       const siguiente = cambiarColorElemento(dibujoRef.current, seleccionadoId, color)
       if (siguiente === dibujoRef.current) return
       aplicarCambio(siguiente)
     },
-    [seleccionadoId, aplicarCambio],
+    [reproduciendo, seleccionadoId, salirDeAnimacion, aplicarCambio],
   )
 
   const cambiarTrazoSeleccionado = useCallback(
     (trazo: TrazoFlecha) => {
-      if (seleccionadoId === null) return
+      if (reproduciendo || seleccionadoId === null) return
+      salirDeAnimacion()
       const siguiente = cambiarTrazoFlecha(dibujoRef.current, seleccionadoId, trazo)
       if (siguiente === dibujoRef.current) return
       aplicarCambio(siguiente)
     },
-    [seleccionadoId, aplicarCambio],
+    [reproduciendo, seleccionadoId, salirDeAnimacion, aplicarCambio],
   )
 
   const cambiarTamanoSeleccionado = useCallback(
     (cambio: { ancho?: number; alto?: number }) => {
-      if (seleccionadoId === null) return
-      const siguiente = cambiarTamanoRectangulo(dibujoRef.current, seleccionadoId, cambio)
+      if (reproduciendo || seleccionadoId === null) return
+      salirDeAnimacion()
+      const siguiente = cambiarTamanoRectangulo(
+        dibujoRef.current,
+        seleccionadoId,
+        cambio,
+        pasoIndiceRef.current,
+      )
       if (siguiente === dibujoRef.current) return
       aplicarCambio(siguiente)
     },
-    [seleccionadoId, aplicarCambio],
+    [reproduciendo, seleccionadoId, salirDeAnimacion, aplicarCambio],
   )
 
   const cambiarTextoSeleccionado = useCallback(
     (texto: string) => {
-      if (seleccionadoId === null) return
+      if (reproduciendo || seleccionadoId === null) return
+      salirDeAnimacion()
       const siguiente = cambiarTextoElemento(dibujoRef.current, seleccionadoId, texto)
       if (siguiente === dibujoRef.current) return
       aplicarCambio(siguiente)
     },
-    [seleccionadoId, aplicarCambio],
+    [reproduciendo, seleccionadoId, salirDeAnimacion, aplicarCambio],
   )
 
   const cambiarTamanoTextoSeleccionado = useCallback(
     (tamano: TamanoTexto) => {
-      if (seleccionadoId === null) return
+      if (reproduciendo || seleccionadoId === null) return
+      salirDeAnimacion()
       const siguiente = cambiarTamanoTexto(dibujoRef.current, seleccionadoId, tamano)
       if (siguiente === dibujoRef.current) return
       aplicarCambio(siguiente)
     },
-    [seleccionadoId, aplicarCambio],
+    [reproduciendo, seleccionadoId, salirDeAnimacion, aplicarCambio],
   )
 
   const distribuirVarillas = useCallback(() => {
-    const siguiente = repartirVarillas(dibujoRef.current)
+    if (reproduciendo) return
+    salirDeAnimacion()
+    const siguiente = repartirVarillas(dibujoRef.current, pasoIndiceRef.current)
     if (siguiente === dibujoRef.current) return
     aplicarCambio(siguiente)
-  }, [aplicarCambio])
+  }, [reproduciendo, salirDeAnimacion, aplicarCambio])
+
+  const alternarVisibilidadSeleccionado = useCallback(() => {
+    if (reproduciendo || seleccionadoId === null) return
+    salirDeAnimacion()
+    const siguiente = alternarVisibilidadElemento(
+      dibujoRef.current,
+      seleccionadoId,
+      pasoIndiceRef.current,
+    )
+    if (siguiente === dibujoRef.current) return
+    aplicarCambio(siguiente)
+  }, [reproduciendo, seleccionadoId, salirDeAnimacion, aplicarCambio])
+
+  const cambiarRecorridoSeleccionado = useCallback(
+    (recorrido: TipoRecorrido) => {
+      if (reproduciendo || seleccionadoId === null) return
+      salirDeAnimacion()
+      const siguiente = cambiarRecorridoElemento(
+        dibujoRef.current,
+        seleccionadoId,
+        pasoIndiceRef.current,
+        recorrido,
+      )
+      if (siguiente === dibujoRef.current) return
+      aplicarCambio(siguiente)
+    },
+    [reproduciendo, seleccionadoId, salirDeAnimacion, aplicarCambio],
+  )
+
+  const cambiarCurva = useCallback(
+    (elementoId: string, curva: Punto) => {
+      if (reproduciendo) return
+      salirDeAnimacion()
+      const siguiente = cambiarCurvaElemento(
+        dibujoRef.current,
+        elementoId,
+        pasoIndiceRef.current,
+        curva,
+      )
+      if (siguiente === dibujoRef.current) return
+      aplicarCambio(siguiente)
+    },
+    [reproduciendo, salirDeAnimacion, aplicarCambio],
+  )
+
+  const quitarCurvaSeleccionado = useCallback(() => {
+    if (reproduciendo || seleccionadoId === null) return
+    salirDeAnimacion()
+    const siguiente = cambiarCurvaElemento(
+      dibujoRef.current,
+      seleccionadoId,
+      pasoIndiceRef.current,
+      null,
+    )
+    if (siguiente === dibujoRef.current) return
+    aplicarCambio(siguiente)
+  }, [reproduciendo, seleccionadoId, salirDeAnimacion, aplicarCambio])
+
+  const seleccionarPaso = useCallback(
+    (indice: number) => {
+      salirDeAnimacion()
+      const limitado = Math.min(Math.max(0, indice), Math.max(0, dibujoRef.current.pasos.length - 1))
+      actualizarPasoIndice(limitado)
+    },
+    [salirDeAnimacion, actualizarPasoIndice],
+  )
+
+  const manejarAgregarPaso = useCallback(() => {
+    if (reproduciendo) return
+    salirDeAnimacion()
+    const { dibujo: siguiente, indice } = agregarPaso(dibujoRef.current, pasoIndiceRef.current)
+    aplicarCambio(siguiente)
+    actualizarPasoIndice(indice)
+  }, [reproduciendo, salirDeAnimacion, aplicarCambio, actualizarPasoIndice])
+
+  const manejarMoverPaso = useCallback(
+    (desde: number, hacia: number) => {
+      if (reproduciendo) return
+      salirDeAnimacion()
+      const siguiente = moverPaso(dibujoRef.current, desde, hacia)
+      if (siguiente === dibujoRef.current) return
+      aplicarCambio(siguiente)
+      actualizarPasoIndice(hacia)
+    },
+    [reproduciendo, salirDeAnimacion, aplicarCambio, actualizarPasoIndice],
+  )
+
+  const manejarBorrarPaso = useCallback(
+    (indice: number) => {
+      if (reproduciendo) return
+      salirDeAnimacion()
+      const siguiente = borrarPaso(dibujoRef.current, indice)
+      if (siguiente === dibujoRef.current) return
+      aplicarCambio(siguiente)
+      actualizarPasoIndice(Math.min(indice, siguiente.pasos.length - 1))
+    },
+    [reproduciendo, salirDeAnimacion, aplicarCambio, actualizarPasoIndice],
+  )
+
+  const manejarCambiarDuracionMs = useCallback(
+    (ms: number) => {
+      if (reproduciendo) return
+      salirDeAnimacion()
+      const siguiente = cambiarDuracionPaso(dibujoRef.current, pasoIndiceRef.current, ms)
+      if (siguiente === dibujoRef.current) return
+      aplicarCambio(siguiente)
+    },
+    [reproduciendo, salirDeAnimacion, aplicarCambio],
+  )
+
+  const alternarReproduccion = useCallback(() => {
+    if (dibujoRef.current.pasos.length < 2) return
+    if (reproduciendo) {
+      setReproduciendo(false)
+      return
+    }
+    const duracionTotal = duracionTotalAnimacion(dibujoRef.current)
+    if (tiempoAnimacionMsRef.current === null || tiempoAnimacionMsRef.current >= duracionTotal) {
+      tiempoAnimacionMsRef.current = 0
+      setTiempoAnimacionMs(0)
+      actualizarPasoIndice(0)
+    }
+    setReproduciendo(true)
+  }, [reproduciendo, actualizarPasoIndice])
+
+  const pasoAnterior = useCallback(() => {
+    salirDeAnimacion()
+    actualizarPasoIndice(Math.max(0, pasoIndiceRef.current - 1))
+  }, [salirDeAnimacion, actualizarPasoIndice])
+
+  const pasoSiguiente = useCallback(() => {
+    salirDeAnimacion()
+    actualizarPasoIndice(
+      Math.min(dibujoRef.current.pasos.length - 1, pasoIndiceRef.current + 1),
+    )
+  }, [salirDeAnimacion, actualizarPasoIndice])
+
+  const alternarRepetir = useCallback(() => {
+    const siguiente = !repetirRef.current
+    repetirRef.current = siguiente
+    setRepetir(siguiente)
+  }, [])
+
+  const cambiarVelocidad = useCallback((nueva: VelocidadReproduccion) => {
+    velocidadRef.current = nueva
+    setVelocidad(nueva)
+  }, [])
 
   useEffect(() => {
-    if (seleccionadoId === null) return
+    if (!reproduciendo) return
+    let rafId = 0
+    let ultimoMs: number | null = null
+
+    const tick = (ahoraMs: number) => {
+      if (ultimoMs === null) {
+        ultimoMs = ahoraMs
+      }
+      const deltaRealMs = Math.max(0, ahoraMs - ultimoMs)
+      ultimoMs = ahoraMs
+
+      const dibujoActual = dibujoRef.current
+      const duracionTotal = duracionTotalAnimacion(dibujoActual)
+      const actualMs = tiempoAnimacionMsRef.current ?? 0
+      const avance = avanzarTiempoAnimacion(
+        actualMs,
+        deltaRealMs,
+        velocidadRef.current,
+        duracionTotal,
+        repetirRef.current,
+      )
+
+      if (avance.terminado) {
+        setReproduciendo(false)
+        tiempoAnimacionMsRef.current = null
+        setTiempoAnimacionMs(null)
+        const ultimoIndice = Math.max(0, dibujoActual.pasos.length - 1)
+        if (pasoIndiceRef.current !== ultimoIndice) {
+          actualizarPasoIndice(ultimoIndice)
+        }
+        return
+      }
+
+      tiempoAnimacionMsRef.current = avance.tiempoMs
+      setTiempoAnimacionMs(avance.tiempoMs)
+      const fotograma = calcularFotograma(dibujoActual, avance.tiempoMs)
+      if (fotograma.pasoIndice !== pasoIndiceRef.current) {
+        actualizarPasoIndice(fotograma.pasoIndice)
+      }
+
+      rafId = window.requestAnimationFrame(tick)
+    }
+
+    rafId = window.requestAnimationFrame(tick)
+    return () => {
+      window.cancelAnimationFrame(rafId)
+    }
+  }, [reproduciendo, actualizarPasoIndice])
+
+  useEffect(() => {
+    if (seleccionadoId === null || reproduciendo) return
     function manejarTecla(e: KeyboardEvent) {
       if (e.key !== 'Delete' && e.key !== 'Backspace') return
       const destino = e.target as HTMLElement | null
@@ -314,7 +590,7 @@ function EditorActivo({ id }: { id: number }) {
     }
     window.addEventListener('keydown', manejarTecla)
     return () => window.removeEventListener('keydown', manejarTecla)
-  }, [seleccionadoId, borrarSeleccionado])
+  }, [seleccionadoId, reproduciendo, borrarSeleccionado])
 
   async function cargarVersionGuardada() {
     cancelarTimer()
@@ -329,6 +605,8 @@ function EditorActivo({ id }: { id: number }) {
       conflictoRef.current = false
       setEjercicio(actual)
       setDibujo(normalizado)
+      actualizarPasoIndice(0)
+      salirDeAnimacion()
       setSeleccionadoId(null)
       setEstadoGuardado('guardado')
       setErrorGuardado(null)
@@ -379,8 +657,18 @@ function EditorActivo({ id }: { id: number }) {
     )
   }
 
+  const indiceSeguro = Math.min(pasoIndice, Math.max(0, dibujo.pasos.length - 1))
+  const modoReproduccion = reproduciendo || tiempoAnimacionMs !== null
+  const estadosCancha = modoReproduccion
+    ? calcularFotograma(dibujo, tiempoAnimacionMs ?? tiempoDePaso(dibujo, indiceSeguro)).estados
+    : resolverPaso(dibujo, indiceSeguro)
   const elementoSeleccionado =
-    seleccionadoId === null ? null : (dibujo.elementos.find((e) => e.id === seleccionadoId) ?? null)
+    modoReproduccion || seleccionadoId === null
+      ? null
+      : (dibujo.elementos.find((e) => e.id === seleccionadoId) ?? null)
+  const estadoSeleccionado =
+    elementoSeleccionado !== null ? (estadosCancha[elementoSeleccionado.id] ?? null) : null
+  const duracionPasoMs = duracionDePaso(dibujo.pasos[indiceSeguro])
   const arosBasquetLlenos =
     dibujo.elementos.filter((e) => e.tipo === 'aroBasquet').length >= 2
   const hayVarillas = dibujo.elementos.some((e) => e.tipo === 'varilla')
@@ -456,25 +744,54 @@ function EditorActivo({ id }: { id: number }) {
           <Paleta
             alAgregar={agregarEnCentro}
             elementoSeleccionado={elementoSeleccionado}
+            estadoSeleccionado={estadoSeleccionado}
             alBorrarSeleccionado={borrarSeleccionado}
             alCambiarColor={cambiarColorSeleccionado}
             alCambiarTrazo={cambiarTrazoSeleccionado}
             alCambiarTamano={cambiarTamanoSeleccionado}
             alCambiarTexto={cambiarTextoSeleccionado}
             alCambiarTamanoTexto={cambiarTamanoTextoSeleccionado}
+            alAlternarVisibilidad={alternarVisibilidadSeleccionado}
+            alCambiarRecorrido={cambiarRecorridoSeleccionado}
+            alQuitarCurva={quitarCurvaSeleccionado}
             arosBasquetLlenos={arosBasquetLlenos}
             hayVarillas={hayVarillas}
             alRepartirVarillas={distribuirVarillas}
+            deshabilitado={reproduciendo}
           />
-          <Cancha
-            dibujo={dibujo}
-            seleccionadoId={seleccionadoId}
-            alSeleccionar={setSeleccionadoId}
-            alMover={mover}
-            alMoverExtremo={moverExtremo}
-            alRedimensionarEsquina={redimensionarEsquina}
-            alSoltarNuevo={agregarEnPosicion}
-          />
+          <Stack gap="sm" style={{ flex: 1, minWidth: 0 }}>
+            <Cancha
+              dibujo={dibujo}
+              pasoIndice={indiceSeguro}
+              estados={estadosCancha}
+              modoReproduccion={modoReproduccion}
+              seleccionadoId={seleccionadoId}
+              alSeleccionar={setSeleccionadoId}
+              alMover={mover}
+              alMoverExtremo={moverExtremo}
+              alRedimensionarEsquina={redimensionarEsquina}
+              alCambiarCurva={cambiarCurva}
+              alSoltarNuevo={agregarEnPosicion}
+            />
+            <BarraPasos
+              cantidadPasos={dibujo.pasos.length}
+              pasoIndice={indiceSeguro}
+              duracionPasoMs={duracionPasoMs}
+              reproduciendo={reproduciendo}
+              repetir={repetir}
+              velocidad={velocidad}
+              alSeleccionarPaso={seleccionarPaso}
+              alAgregarPaso={manejarAgregarPaso}
+              alMoverPaso={manejarMoverPaso}
+              alBorrarPaso={manejarBorrarPaso}
+              alCambiarDuracionMs={manejarCambiarDuracionMs}
+              alAlternarReproduccion={alternarReproduccion}
+              alPasoAnterior={pasoAnterior}
+              alPasoSiguiente={pasoSiguiente}
+              alAlternarRepetir={alternarRepetir}
+              alCambiarVelocidad={cambiarVelocidad}
+            />
+          </Stack>
         </Group>
       </Stack>
     </Stack>
