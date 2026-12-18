@@ -57,3 +57,14 @@ Documentos relacionados: `diseno.md` (cómo es la app), `PROJECT_MAP.md` (dónde
 34. **Guardado automático.** El editor guarda unos 2 segundos después del último cambio y muestra "Guardando…", "Guardado" o "No se pudo guardar". Cada ejercicio tiene un número de versión: si otro dispositivo guardó antes, el backend responde 409 y la web avisa en lugar de pisar los cambios. Aprobada el 2026-12-17.
 35. **Borrar ejercicios.** El borrado es definitivo y pide confirmación. Los entrenamientos guardan su propia copia, así que no pierden nada. Aprobada el 2026-12-17.
 36. **Editor en tablet.** El editor está pensado para PC con mouse y teclado. En la tablet se puede abrir un ejercicio y reproducirlo; la edición táctil no se garantiza. Aprobada el 2026-12-17.
+
+## Equipos, entrenamientos y calendario
+
+37. **Archivar equipos y dar de baja jugadoras.** Un equipo se archiva y una jugadora se da de baja; las dos cosas se pueden revertir. El borrado definitivo pide confirmación y solo se permite si nunca se usaron en un entrenamiento, para no perder historial. Aprobada el 2026-12-18.
+38. **Datos de la jugadora.** Solo el nombre (o apodo) es obligatorio. El número y el puesto son opcionales, con un solo puesto por jugadora, y el número se puede repetir en el equipo. Aprobada el 2026-12-18.
+39. **Bloques sin ejercicio.** Un bloque sale de un ejercicio de la biblioteca o es libre, con título, duración y notas (entrada en calor, charla, pausa, elongación). Aprobada el 2026-12-18.
+40. **Dibujo del bloque.** No se edita dentro del entrenamiento: en el bloque se cambian la duración y las notas. Para cambiar el dibujo se edita el ejercicio en la biblioteca y se toca "Actualizar desde la biblioteca" en el bloque. Aprobada el 2026-12-18.
+41. **Nombres reales.** Completa la 9: se asignan a mano en cada bloque. La lista muestra las jugadoras activas del equipo, primero las del mismo puesto, y nadie se repite en un bloque. El nombre se ve debajo del círculo. Aprobada el 2026-12-18.
+42. **Datos del entrenamiento.** Equipo, fecha, hora opcional y objetivo en texto libre; puede haber varios el mismo día. El equipo no se cambia después de crearlo. Al duplicar se eligen fecha y equipo; si el equipo es otro, se quitan los nombres asignados. Aprobada el 2026-12-18.
+43. **Guardado del armado y materiales.** El armado se guarda solo y con número de versión, como el editor (decisión 34). Cada material muestra la cantidad máxima que pide un solo bloque, porque se reutilizan entre ejercicios. Aprobada el 2026-12-18.
+44. **Calendario y orden sin librerías nuevas.** El calendario es una grilla propia y los bloques se ordenan con botones de subir y bajar, que también sirven en la tablet. Aprobada el 2026-12-18.

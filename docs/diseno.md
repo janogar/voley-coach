@@ -24,14 +24,14 @@ Al principio hay un solo usuario. El diseño permite sumar otros coaches más ad
 
 ## 3. Pantallas
 
-1. **Inicio:** próximo entrenamiento, últimos realizados y accesos rápidos.
-2. **Calendario:** entrenamientos por semana o mes, con filtro por equipo.
+1. **Inicio:** próximo entrenamiento y accesos rápidos. Los últimos realizados se suman en el paso 5, con el registro.
+2. **Calendario:** entrenamientos por semana o mes, con filtro por equipo. Desde acá se crean, duplican, cancelan y borran.
 3. **Biblioteca:** ejercicios con búsqueda y filtros por objetivo, nivel, cantidad de jugadoras y material.
 4. **Editor de ejercicio:** cancha, paleta de elementos, pasos y vista previa.
-5. **Armado de entrenamiento:** bloques ordenados con duración, tiempo total y lista automática de materiales.
+5. **Armado de entrenamiento:** bloques ordenados con botones de subir y bajar, con un ejercicio de la biblioteca o libres; duración, tiempo total y lista automática de materiales, con la cantidad máxima que pide un solo bloque. Se guarda solo.
 6. **Modo cancha:** pantalla completa, ejercicio animado, cronómetro, anterior/siguiente y dibujo a mano alzada.
 7. **Cierre del entrenamiento:** qué se hizo, tiempo real, asistencia y notas.
-8. **Equipos:** plantel con nombre, número y puesto.
+8. **Equipos:** plantel con nombre, número y puesto. Los equipos se archivan y las jugadoras se dan de baja.
 
 ## 4. Editor de ejercicios
 
@@ -85,20 +85,22 @@ Servidor Linux
 | Entidad | Datos principales |
 |---|---|
 | Usuario | email, contraseña cifrada |
-| Equipo | nombre, categoría, temporada |
-| Jugadora | equipo, nombre, número, puesto, activa |
+| Equipo | nombre, categoría, temporada, archivado |
+| Jugadora | equipo, nombre, número (opcional), puesto (opcional), activa |
 | Ejercicio | nombre, objetivo, descripción, nivel, duración, etiquetas, dibujo (JSON) |
-| Entrenamiento | equipo, fecha, objetivo, estado (planificado, realizado, cancelado) |
-| Bloque | entrenamiento, orden, tipo, duración prevista y real, realizado, **copia del ejercicio** |
+| Entrenamiento | equipo, fecha, hora (opcional), objetivo (texto libre), estado (planificado, realizado, cancelado), versión |
+| Bloque | entrenamiento, orden, tipo (con ejercicio o libre), título, notas, duración prevista y real, realizado, **copia del ejercicio**, jugadoras asignadas |
 | Asistencia | entrenamiento, jugadora, estado (presente, ausente, tarde) |
 | Nota | entrenamiento, jugadora (opcional), texto |
 
 **Reglas importantes**
 
 - Cada dato pertenece a un usuario, y el backend lo controla en cada consulta.
-- El bloque guarda una copia del ejercicio. Si después cambia la biblioteca, el historial queda igual.
-- Los nombres reales se asignan en el bloque, nunca en el ejercicio de la biblioteca.
-- Duplicar un entrenamiento copia el plan, pero no la asistencia, las notas ni los tiempos reales.
+- El bloque guarda una copia del ejercicio. Si después cambia la biblioteca, el historial queda igual. El dibujo no se edita en el bloque; "Actualizar desde la biblioteca" reemplaza la copia.
+- Los nombres reales se asignan en el bloque, nunca en el ejercicio de la biblioteca, y no se repiten dentro del bloque.
+- Duplicar un entrenamiento copia el plan, pero no la asistencia, las notas del registro ni los tiempos reales. Si se duplica a otro equipo, se quitan los nombres asignados.
+- El equipo de un entrenamiento no se cambia después de crearlo.
+- Un equipo o una jugadora solo se borran si nunca se usaron en un entrenamiento; si no, se archivan o se dan de baja.
 - El ejercicio tiene un solo objetivo, de una lista fija (saque, recepción, armado, ataque, bloqueo, defensa, transición, juego y físico), y el nivel es inicial, intermedio o avanzado. La cantidad de jugadoras y los materiales se calculan del dibujo al guardar.
 - Borrar un ejercicio es definitivo; los bloques que lo usaron conservan su copia.
 

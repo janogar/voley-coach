@@ -2,12 +2,12 @@
 
 En qué punto está el proyecto. Se actualiza al cerrar cada tarea, en el mismo commit.
 
-**Última actualización:** 2026-12-18, se cerró T14 y el paso 2 (editor de ejercicios animado y biblioteca). Siguiente: T15.
+**Última actualización:** 2026-12-18, se cerró T15 (tareas del paso 3). Siguiente: T16.
 
 ## Resumen
 
 - **Paso actual:** 3 (equipos, jugadoras, entrenamientos y calendario).
-- **Tarea actual:** T15, definir las tareas del paso 3 (ver `NEXT_ACTION.md`).
+- **Tarea actual:** T16, equipos y jugadoras en la API (ver `NEXT_ACTION.md`).
 - **Rama de trabajo:** `desarrollo`. Repositorio privado `janogar/voley-coach` conectado como `origin`; todavía no se subió nada.
 - **Tests:** 99 del backend y 105 de Vitest en verde con `./mvnw clean verify` y `npm run lint` sin errores (2026-12-18, T14).
 
@@ -21,6 +21,22 @@ En qué punto está el proyecto. Se actualiza al cerrar cada tarea, en el mismo 
 | 4 | Modo cancha y uso sin conexión | Pendiente |
 | 5 | Registro: qué se hizo, asistencia y notas | Pendiente |
 | 6 | Publicación en el servidor y copias de seguridad | Pendiente |
+
+## Paso 3: tareas
+
+Aprobadas por el usuario el 2026-12-18, con las decisiones 37 a 44. Las de los pasos 4 a 6 se definen al empezar cada paso. Las de los pasos 1 y 2 están en `HISTORIAL.md`.
+
+- [x] **T15.** Definir las tareas del paso 3. Hecho: 2026-12-18.
+- [ ] **T16.** Equipos y jugadoras en la API: tablas, endpoints para crear, listar, ver, modificar, archivar o dar de baja y borrar, y cada equipo solo para su dueño.
+- [ ] **T17.** Equipos en la web: ítem en el menú, lista de equipos y plantel.
+- [ ] **T18.** Entrenamientos en la API: datos, bloques ordenados con copia del ejercicio, control de versión, duplicar, cancelar y borrar. Desde acá, un equipo con entrenamientos no se puede borrar (decisión 37).
+- [ ] **T19.** Calendario en la web: semana y mes, filtro por equipo; crear, duplicar, cancelar y borrar entrenamientos.
+- [ ] **T20.** Armado del entrenamiento: agregar bloques desde la biblioteca o libres, ordenarlos, duración, tiempo total, materiales y guardado automático.
+- [ ] **T21.** Nombres reales en los bloques (API y web) y ver la animación del bloque con esos nombres. Desde acá, una jugadora asignada en un bloque no se puede borrar (decisión 37).
+- [ ] **T22.** Inicio: próximo entrenamiento y accesos rápidos.
+- [ ] **T23.** Cierre del paso 3: revisión y prueba a mano.
+
+**Queda para después:** modo cancha (paso 4); estado "realizado", tiempos reales, asistencia, notas y "últimos realizados" en el inicio (paso 5); entrenamientos que se repiten solos y plantillas (sin paso asignado).
 
 ## Problemas conocidos
 
