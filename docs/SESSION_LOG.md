@@ -2,6 +2,13 @@
 
 Una entrada breve por sesión de trabajo, escrita con `/cierre`. La más nueva va primero.
 
+## 2026-12-18 — T14. Cierre del paso 2: revisión y prueba a mano
+
+- **Objetivo:** levantar la aplicación completa con PostgreSQL, revisar y probar a mano todo el flujo de biblioteca y editor del paso 2, corregir ajustes chicos si aparecían y cerrar el paso 2.
+- **Resultado:** paso 2 terminado. Se probó a mano el flujo completo en `http://localhost:8082` con PostgreSQL usando un usuario `COACH` temporal (eliminado junto con su ejercicio al terminar): biblioteca (alta, edición, conflicto `409`, búsqueda, filtros por objetivo/nivel/jugadoras/material, duplicado y borrado con confirmación) y editor completo (jugadoras, coach, materiales, aros de básquet en fondos libres, varillas enganchadas y reparto equitativo, tapes, flechas, zonas con medidas, texto, pasos, visibilidad por paso, recorridos rectos y curvos, reproducción, deshacer/rehacer, duplicar con pasos, rotar, grilla `0,5 m`, atajos, guardado automático y persistencia tras recarga). No aparecieron bugs funcionales que requirieran cambios de código.
+- **Verificaciones:** `./mvnw clean verify` en verde: 99 tests del backend y 105 de Vitest (12 archivos); `npm run lint` sin errores; recorrido manual completo en el navegador con 0 errores de consola y sin errores HTTP inesperados (salvo el `409` provocado en la prueba de conflicto).
+- **Pendientes:** tres observaciones menores anotadas en "Problemas conocidos" > "Sin paso asignado".
+
 ## 2026-12-18 — T13. Herramientas de edición
 
 - **Objetivo:** agregar al editor deshacer y rehacer, duplicar, rotar, alinear a la grilla y atajos de teclado.

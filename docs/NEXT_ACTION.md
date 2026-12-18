@@ -2,31 +2,30 @@
 
 La próxima sesión empieza acá.
 
-## T14. Cierre del paso 2: revisión y prueba a mano
+## T15. Definir las tareas del paso 3
 
-Novena y última tarea del paso 2. La lista de tareas del paso está en `CURRENT_STATE.md` ("Paso 2: tareas"). Consiste en levantar la aplicación completa con PostgreSQL, revisar y probar a mano todo el flujo de biblioteca y editor implementado en el paso 2, y corregir detalles chicos si aparecen.
+Primera tarea del paso 3 (equipos, jugadoras, entrenamientos y calendario). El paso 2 está terminado. Esta tarea no escribe código: divide el paso 3 en tareas y deja lista la primera.
 
 ### Qué hacer
 
-- Leer en `docs/PROJECT_MAP.md` "Cómo correr la app" y en `docs/diseno.md` las secciones 3 y 4.
-- Levantar PostgreSQL (`docker compose up -d`) y la aplicación (`./mvnw spring-boot:run` o desde jar / Vite dev), y probar a mano el flujo completo:
-  - Biblioteca: listar, buscar, filtrar por objetivo/nivel/jugadoras/material, crear, editar datos (y probar conflicto 409), duplicar y borrar con confirmación.
-  - Editor base y materiales: jugadoras, coach, pelotas, carritos, conos, aros en el piso, aros de básquet en los fondos libres, varillas en la red y reparto equitativo.
-  - Marcas: tapes de línea y zona, flechas (continua/punteada, extremos), zonas de color (redimensionado por esquinas y medidas) y texto (contenido, tamaño y color).
-  - Pasos y animación: agregar, reordenar y borrar pasos, duración, visibilidad por paso, recorridos rectos y curvos con manejador y botón `Recto`, reproducir/pausar, paso a paso, repetir y velocidades.
-  - Herramientas de edición: deshacer/rehacer, duplicar con pasos, rotar (`−15°` / `+15°`), `Alinear a la grilla` (`0,5 m`), atajos de teclado y guardado automático.
-- Corregir bugs o ajustes chicos que aparezcan en la prueba a mano y agregar tests si hace falta.
-- Correr `./mvnw clean verify` y `npm run lint` al terminar.
+- Leer en `docs/diseno.md` las secciones 3 (pantallas: inicio, calendario, armado de entrenamiento y equipos), 5 (arquitectura), 6 (modelo de datos) y 8 (datos de las jugadoras), y las decisiones 2, 4, 9, 10, 11 y 35 en `docs/DECISIONS.md`.
+- **Proponer al usuario y acordar:**
+  - la lista de tareas del paso 3, en orden, cada una de un commit que compila y pasa los tests (decisión 2);
+  - qué entra en el paso 3 y qué se deja para después;
+  - las dudas que aparezcan en el diseño de equipos, jugadoras, entrenamientos y calendario, con opciones y una recomendada.
+- Escribir la lista acordada en `docs/CURRENT_STATE.md` ("Paso 3: tareas") y la primera tarea en este archivo, con el mismo formato.
 
 ### Archivos
 
-- Los que requieran ajustes chicos durante la revisión y prueba a mano (sin ampliar alcance).
+- Solo documentos: `CURRENT_STATE.md`, `NEXT_ACTION.md` y, si el usuario aprueba una decisión nueva, `DECISIONS.md`. Si cambia el diseño, también `diseno.md`.
 
 ### Terminado cuando
 
-- El flujo completo de biblioteca y editor del paso 2 está probado a mano funcionando con PostgreSQL y sin errores en consola o red.
-- `./mvnw clean verify` pasa en verde y `npm run lint` no da errores.
+- El usuario aprobó la lista de tareas del paso 3 y está en `CURRENT_STATE.md`.
+- Este archivo describe la primera de esas tareas, con su criterio de terminado.
 
 ### Fuera de alcance
 
-- Funcionalidades nuevas del paso 3 (equipos, jugadoras, entrenamientos, calendario) o mejoras de producto fuera de bugs y ajustes chicos.
+- Escribir código o agregar dependencias.
+- Modo cancha y uso sin conexión (paso 4), cierre y registro del entrenamiento (paso 5) y publicación en el servidor (paso 6).
+- Pantallas de usuarios y de auditoría.
