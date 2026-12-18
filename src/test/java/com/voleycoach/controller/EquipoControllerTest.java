@@ -217,6 +217,43 @@ class EquipoControllerTest extends ApiTest {
     }
 
     @Test
+    void unEquipoConEntrenamientosNoSePuedeBorrarYSigueIgual() throws Exception {
+        Usuario coach = usuario("coach-borrar-con-ent@test", Rol.COACH);
+        int planificado = equipoCreado(coach, datos("Con planificado"));
+        int cancelado = equipoCreado(coach, datos("Con cancelado"));
+        int ana = jugadoraCreada(coach, planificado, datos("Ana"));
+        pedir(coach, conCuerpo(post("/api/entrenamientos"), Map.of("equipoId", planificado, "fecha", "2026-03-10")))
+                .andExpect(status().isCreated());
+        int entrenamiento = leer(pedir(coach, conCuerpo(post("/api/entrenamientos"),
+                Map.of("equipoId", cancelado, "fecha", "2026-03-10"))).andExpect(status().isCreated()), "$.id");
+        pedir(coach, post("/api/entrenamientos/" + entrenamiento + "/cancelar")).andExpect(status().isOk());
+
+        for (int id : List.of(planificado, cancelado)) {
+            pedir(coach, delete(ruta(id)))
+                    .andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.detail").value(
+                            "Este equipo tiene entrenamientos y no se puede borrar. Podés archivarlo."));
+            pedir(coach, get(ruta(id))).andExpect(status().isOk());
+        }
+
+        assertThat(jugadoras.existsById(ana)).isTrue();
+        pedir(coach, post(ruta(planificado) + "/archivar"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.archivado").value(true));
+    }
+
+    @Test
+    void borrarUnEquipoAjenoConEntrenamientosSigueDando404() throws Exception {
+        Usuario duena = usuario("duena-borrar-ent@test", Rol.COACH);
+        Usuario otro = usuario("otro-borrar-ent@test", Rol.COACH);
+        int id = equipoCreado(duena, datos("Ajeno"));
+        pedir(duena, conCuerpo(post("/api/entrenamientos"), Map.of("equipoId", id, "fecha", "2026-03-10")))
+                .andExpect(status().isCreated());
+
+        pedir(otro, delete(ruta(id))).andExpect(status().isNotFound());
+    }
+
+    @Test
     void crearJugadorasSoloConNombreOConTodoYConElNumeroRepetido() throws Exception {
         Usuario coach = usuario("coach-jugadoras@test", Rol.COACH);
         int id = equipoCreado(coach, datos("Sub 16"));

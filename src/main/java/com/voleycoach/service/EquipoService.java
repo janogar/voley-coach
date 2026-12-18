@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -14,9 +15,11 @@ import com.voleycoach.dto.JugadoraRequest;
 import com.voleycoach.dto.JugadoraResponse;
 import com.voleycoach.model.Equipo;
 import com.voleycoach.model.Jugadora;
+import com.voleycoach.repository.EntrenamientoRepository;
 import com.voleycoach.repository.EquipoRepository;
 import com.voleycoach.repository.JugadoraRepository;
 import com.voleycoach.repository.UsuarioRepository;
+import com.voleycoach.service.excepcion.ConflictoException;
 import com.voleycoach.service.excepcion.RecursoNoEncontradoException;
 
 // Equipos y su plantel. Cada usuario ve y cambia solo los suyos: un equipo de
@@ -26,14 +29,23 @@ import com.voleycoach.service.excepcion.RecursoNoEncontradoException;
 @Transactional
 public class EquipoService {
 
+    private static final String CON_ENTRENAMIENTOS =
+            "Este equipo tiene entrenamientos y no se puede borrar. Podés archivarlo.";
+
     private final EquipoRepository equipos;
     private final JugadoraRepository jugadoras;
     private final UsuarioRepository usuarios;
+    private final EntrenamientoRepository entrenamientos;
 
-    public EquipoService(EquipoRepository equipos, JugadoraRepository jugadoras, UsuarioRepository usuarios) {
+    public EquipoService(
+            EquipoRepository equipos,
+            JugadoraRepository jugadoras,
+            UsuarioRepository usuarios,
+            EntrenamientoRepository entrenamientos) {
         this.equipos = equipos;
         this.jugadoras = jugadoras;
         this.usuarios = usuarios;
+        this.entrenamientos = entrenamientos;
     }
 
     @Transactional(readOnly = true)
@@ -65,9 +77,20 @@ public class EquipoService {
         return conPlantel(usuarioId, equipo);
     }
 
-    // Definitivo, con sus jugadoras.
+    // Definitivo, con sus jugadoras, y solo si nunca tuvo entrenamientos
+    // (decisión 37). Uno ajeno sigue dando 404.
     public void borrar(int usuarioId, int id) {
-        if (equipos.borrar(id, usuarioId) == 0) {
+        if (entrenamientos.existsByEquipoIdAndEquipoUsuarioId(id, usuarioId)) {
+            throw new ConflictoException(CON_ENTRENAMIENTOS);
+        }
+        int borrados;
+        try {
+            borrados = equipos.borrar(id, usuarioId);
+        } catch (DataIntegrityViolationException e) {
+            // Un entrenamiento creado justo en el medio: la base lo impide.
+            throw new ConflictoException(CON_ENTRENAMIENTOS);
+        }
+        if (borrados == 0) {
             throw equipoNoEncontrado();
         }
     }

@@ -2,6 +2,13 @@
 
 Una entrada breve por sesión de trabajo, escrita con `/cierre`. La más nueva va primero.
 
+## 2026-12-18 — T18. Entrenamientos en la API
+
+- **Objetivo:** hacer la parte del backend de los entrenamientos y sus bloques, que usan el calendario (T19) y el armado (T20).
+- **Resultado:** migración `V5__entrenamientos.sql` (tablas `entrenamiento` y `bloque`) y los 9 endpoints de `/api/entrenamientos` en `EntrenamientoController` y `EntrenamientoService`. El bloque guarda su copia del ejercicio, y los cambios llevan número de versión. Un equipo con entrenamientos ya no se puede borrar (409). `PROJECT_MAP.md` actualizado y T19 preparada en `NEXT_ACTION.md`.
+- **Verificaciones:** `./mvnw clean test` en verde: 137 tests del backend, 21 nuevos. No se probó a mano, y los 409 por dos guardados en el mismo instante no tienen un test propio.
+- **Pendientes:** la API permite crear entrenamientos para un equipo archivado; no está decidido si debe impedirlo.
+
 ## 2026-12-18 — T17. Equipos en la web
 
 - **Objetivo:** hacer las pantallas de equipos y plantel sobre la API de T16.
