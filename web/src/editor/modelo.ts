@@ -1,5 +1,13 @@
 import type { EjercicioResumen } from '../ejercicios/tipos'
 import {
+  DURACION_PASO_DEFECTO_MS,
+  type EstadoElementoEnPaso,
+  limitarDuracionMs,
+  resolverEstadosDePasos,
+  resolverPaso,
+  type TipoRecorrido,
+} from './animacion'
+import {
   AREA_ANCHO,
   AREA_LARGO,
   CANCHA_ANCHO,
@@ -176,6 +184,9 @@ export interface PosicionElemento {
   y?: number
   x2?: number
   y2?: number
+  visible?: boolean
+  recorrido?: TipoRecorrido
+  curva?: Punto
   [clave: string]: unknown
 }
 
@@ -427,15 +438,135 @@ function fondoDe(posicion: Punto): 0 | 1 {
   return posicion.y <= RED_Y ? 0 : 1
 }
 
+function normalizarIndicePaso(dibujo: Dibujo, pasoIndice: number): number {
+  if (dibujo.pasos.length === 0) return 0
+  return Math.min(dibujo.pasos.length - 1, Math.max(0, Math.trunc(pasoIndice)))
+}
+
+function limpiarCamposVacios(pos: PosicionElemento): PosicionElemento | null {
+  const limpio: PosicionElemento = {}
+  for (const [clave, valor] of Object.entries(pos)) {
+    if (valor !== undefined) {
+      limpio[clave] = valor
+    }
+  }
+  return Object.keys(limpio).length > 0 ? limpio : null
+}
+
+function actualizarPosicionEnPaso(
+  dibujo: Dibujo,
+  pasoIndice: number,
+  id: string,
+  nuevaPos: PosicionElemento | null,
+): Dibujo {
+  const indice = normalizarIndicePaso(dibujo, pasoIndice)
+  const paso = dibujo.pasos[indice]
+  if (!paso) return dibujo
+
+  const limpio = nuevaPos ? limpiarCamposVacios(nuevaPos) : null
+  const posiciones = { ...paso.posiciones }
+  if (limpio === null) {
+    delete posiciones[id]
+  } else {
+    posiciones[id] = limpio
+  }
+
+  const pasos = [...dibujo.pasos]
+  pasos[indice] = { ...paso, posiciones }
+  return { ...dibujo, pasos }
+}
+
+function sinMovimiento(pos: PosicionElemento): PosicionElemento {
+  const { x: _x, y: _y, x2: _x2, y2: _y2, recorrido: _r, curva: _c, ...resto } = pos
+  void _x
+  void _y
+  void _x2
+  void _y2
+  void _r
+  void _c
+  return resto
+}
+
+interface PasoResueltoParaCompactar {
+  pasoOriginal?: PasoDibujo
+  duracionMs?: number
+  estados: Record<string, EstadoElementoEnPaso>
+}
+
+function compactarPasos(dibujo: Dibujo, pasosResueltos: PasoResueltoParaCompactar[]): PasoDibujo[] {
+  return pasosResueltos.map((item, i) => {
+    const prevEstados = i > 0 ? pasosResueltos[i - 1].estados : undefined
+    const posiciones: Record<string, PosicionElemento> = {}
+
+    for (const el of dibujo.elementos) {
+      const curr = item.estados[el.id]
+      if (!curr) continue
+      const prev = prevEstados?.[el.id]
+      const esSeg = esSegmento(el)
+
+      if (i === 0 || !prev) {
+        const pos: PosicionElemento = { x: curr.x, y: curr.y }
+        if (esSeg && curr.x2 !== undefined && curr.y2 !== undefined) {
+          pos.x2 = curr.x2
+          pos.y2 = curr.y2
+        }
+        if (!curr.visible) {
+          pos.visible = false
+        }
+        posiciones[el.id] = pos
+        continue
+      }
+
+      const cambioPos =
+        curr.x !== prev.x ||
+        curr.y !== prev.y ||
+        (esSeg && (curr.x2 !== prev.x2 || curr.y2 !== prev.y2))
+      const cambioVis = curr.visible !== prev.visible
+
+      const pos: PosicionElemento = {}
+      if (cambioPos) {
+        pos.x = curr.x
+        pos.y = curr.y
+        if (esSeg && curr.x2 !== undefined && curr.y2 !== undefined) {
+          pos.x2 = curr.x2
+          pos.y2 = curr.y2
+        }
+        if (curr.recorridoExplicito) {
+          pos.recorrido = curr.recorridoExplicito
+        }
+        if (curr.curva) {
+          pos.curva = { x: curr.curva.x, y: curr.curva.y }
+        }
+      }
+      if (cambioVis) {
+        pos.visible = curr.visible
+      }
+      if (Object.keys(pos).length > 0) {
+        posiciones[el.id] = pos
+      }
+    }
+
+    const base: Partial<PasoDibujo> = item.pasoOriginal ? { ...item.pasoOriginal } : {}
+    if (item.duracionMs !== undefined) {
+      base.duracionMs = item.duracionMs
+    }
+    return {
+      ...base,
+      posiciones,
+    }
+  })
+}
+
 export function resolverPosicionAroBasquet(
   dibujo: Dibujo,
   posicion: Punto,
   ignorarId?: string,
+  pasoIndice = 0,
 ): Punto | null {
   const ocupados = new Set<0 | 1>()
   for (const el of dibujo.elementos) {
     if (el.tipo === 'aroBasquet' && el.id !== ignorarId) {
-      const pos = posicionEnPasoInicial(dibujo, el.id)
+      const pos = posicionEnPaso(dibujo, el.id, pasoIndice)
       if (pos) {
         ocupados.add(fondoDe(pos))
       }
@@ -459,18 +590,19 @@ export function limitarCentroRectangulo(centro: Punto, ancho: number, alto: numb
 export function extremosDeSegmento(
   dibujo: Dibujo,
   id: string,
+  pasoIndice = 0,
 ): { inicio: Punto; fin: Punto } | null {
-  const pos = dibujo.pasos[0]?.posiciones[id]
-  if (!pos || typeof pos.x !== 'number' || typeof pos.y !== 'number') {
+  const estado = resolverPaso(dibujo, pasoIndice)[id]
+  if (!estado) {
     return null
   }
-  const inicio: Punto = { x: pos.x, y: pos.y }
-  if (typeof pos.x2 === 'number' && typeof pos.y2 === 'number') {
-    return { inicio, fin: { x: pos.x2, y: pos.y2 } }
+  const inicio: Punto = { x: estado.x, y: estado.y }
+  if (typeof estado.x2 === 'number' && typeof estado.y2 === 'number') {
+    return { inicio, fin: { x: estado.x2, y: estado.y2 } }
   }
   return {
     inicio,
-    fin: limitarAlArea({ x: pos.x, y: pos.y + LARGO_POR_DEFECTO_SEGMENTO }),
+    fin: limitarAlArea({ x: estado.x, y: estado.y + LARGO_POR_DEFECTO_SEGMENTO }),
   }
 }
 
@@ -529,6 +661,7 @@ export function agregarElemento(
   dibujo: Dibujo,
   item: ItemPaleta,
   posicion: Punto = CENTRO_CANCHA,
+  pasoIndice = 0,
 ): { dibujo: Dibujo; id: string | null } {
   let posicionElemento: PosicionElemento
   if (item.tipo === 'aroBasquet') {
@@ -536,7 +669,7 @@ export function agregarElemento(
     if (cantidad >= 2) {
       return { dibujo, id: null }
     }
-    const resuelta = resolverPosicionAroBasquet(dibujo, posicion)
+    const resuelta = resolverPosicionAroBasquet(dibujo, posicion, undefined, pasoIndice)
     if (resuelta === null) {
       return { dibujo, id: null }
     }
@@ -639,44 +772,61 @@ export function agregarElemento(
   }
 }
 
-export function moverElemento(dibujo: Dibujo, id: string, posicion: Punto): Dibujo {
+export function moverElemento(
+  dibujo: Dibujo,
+  id: string,
+  posicion: Punto,
+  pasoIndice = 0,
+): Dibujo {
   const elemento = dibujo.elementos.find((e) => e.id === id)
   if (!elemento) {
     return dibujo
   }
 
+  const indice = normalizarIndicePaso(dibujo, pasoIndice)
+  const estados = resolverEstadosDePasos(dibujo)
+  const actual = estados[indice]?.[id]
+  if (!actual) {
+    return dibujo
+  }
+  const previo = indice > 0 ? estados[indice - 1]?.[id] : undefined
+
   if (esSegmento(elemento)) {
-    const actuales = extremosDeSegmento(dibujo, id)
+    const actuales = extremosDeSegmento(dibujo, id, indice)
     if (!actuales) return dibujo
     const { inicio, fin } = limitarDesplazamientoSegmento(actuales.inicio, actuales.fin, posicion)
-    const [primerPaso, ...restoPasos] = dibujo.pasos
-    const posicionAnterior = primerPaso?.posiciones[id] ?? {}
     if (
-      posicionAnterior.x === inicio.x &&
-      posicionAnterior.y === inicio.y &&
-      posicionAnterior.x2 === fin.x &&
-      posicionAnterior.y2 === fin.y
+      actual.x === inicio.x &&
+      actual.y === inicio.y &&
+      actual.x2 === fin.x &&
+      actual.y2 === fin.y
     ) {
       return dibujo
     }
-    const pasoInicial: PasoDibujo = {
-      ...(primerPaso ?? {}),
-      posiciones: {
-        ...(primerPaso?.posiciones ?? {}),
-        [id]: { ...posicionAnterior, x: inicio.x, y: inicio.y, x2: fin.x, y2: fin.y },
-      },
+    const posicionAnterior = dibujo.pasos[indice]?.posiciones[id] ?? {}
+    if (
+      previo &&
+      previo.x === inicio.x &&
+      previo.y === inicio.y &&
+      previo.x2 === fin.x &&
+      previo.y2 === fin.y
+    ) {
+      return actualizarPosicionEnPaso(dibujo, indice, id, sinMovimiento(posicionAnterior))
     }
-    return {
-      ...dibujo,
-      pasos: [pasoInicial, ...restoPasos],
-    }
+    return actualizarPosicionEnPaso(dibujo, indice, id, {
+      ...posicionAnterior,
+      x: inicio.x,
+      y: inicio.y,
+      x2: fin.x,
+      y2: fin.y,
+    })
   }
 
   let destino: Punto | null
   if (elemento.tipo === 'varilla') {
     destino = limitarALaRed(posicion)
   } else if (elemento.tipo === 'aroBasquet') {
-    destino = resolverPosicionAroBasquet(dibujo, posicion, id)
+    destino = resolverPosicionAroBasquet(dibujo, posicion, id, indice)
     if (destino === null) {
       return dibujo
     }
@@ -687,24 +837,19 @@ export function moverElemento(dibujo: Dibujo, id: string, posicion: Punto): Dibu
     destino = limitarAlArea(posicion)
   }
 
-  const [primerPaso, ...restoPasos] = dibujo.pasos
-  const posicionAnterior = primerPaso?.posiciones[id] ?? {}
-  if (posicionAnterior.x === destino.x && posicionAnterior.y === destino.y) {
+  if (actual.x === destino.x && actual.y === destino.y) {
     return dibujo
   }
 
-  const pasoInicial: PasoDibujo = {
-    ...(primerPaso ?? {}),
-    posiciones: {
-      ...(primerPaso?.posiciones ?? {}),
-      [id]: { ...posicionAnterior, x: destino.x, y: destino.y },
-    },
+  const posicionAnterior = dibujo.pasos[indice]?.posiciones[id] ?? {}
+  if (previo && previo.x === destino.x && previo.y === destino.y) {
+    return actualizarPosicionEnPaso(dibujo, indice, id, sinMovimiento(posicionAnterior))
   }
-
-  return {
-    ...dibujo,
-    pasos: [pasoInicial, ...restoPasos],
-  }
+  return actualizarPosicionEnPaso(dibujo, indice, id, {
+    ...posicionAnterior,
+    x: destino.x,
+    y: destino.y,
+  })
 }
 
 export function moverExtremoSegmento(
@@ -712,56 +857,61 @@ export function moverExtremoSegmento(
   id: string,
   extremo: ExtremoSegmento,
   posicion: Punto,
+  pasoIndice = 0,
 ): Dibujo {
   const elemento = dibujo.elementos.find((e) => e.id === id)
   if (!elemento || !esSegmento(elemento)) {
     return dibujo
   }
-  const actuales = extremosDeSegmento(dibujo, id)
-  if (!actuales) {
+  const indice = normalizarIndicePaso(dibujo, pasoIndice)
+  const estados = resolverEstadosDePasos(dibujo)
+  const actual = estados[indice]?.[id]
+  const actuales = extremosDeSegmento(dibujo, id, indice)
+  if (!actual || !actuales) {
     return dibujo
   }
   const destino = limitarAlArea(posicion)
   const nuevoInicio = extremo === 'inicio' ? destino : actuales.inicio
   const nuevoFin = extremo === 'fin' ? destino : actuales.fin
-  const [primerPaso, ...restoPasos] = dibujo.pasos
-  const posicionAnterior = primerPaso?.posiciones[id] ?? {}
   if (
-    posicionAnterior.x === nuevoInicio.x &&
-    posicionAnterior.y === nuevoInicio.y &&
-    posicionAnterior.x2 === nuevoFin.x &&
-    posicionAnterior.y2 === nuevoFin.y
+    actual.x === nuevoInicio.x &&
+    actual.y === nuevoInicio.y &&
+    actual.x2 === nuevoFin.x &&
+    actual.y2 === nuevoFin.y
   ) {
     return dibujo
   }
 
-  const pasoInicial: PasoDibujo = {
-    ...(primerPaso ?? {}),
-    posiciones: {
-      ...(primerPaso?.posiciones ?? {}),
-      [id]: {
-        ...posicionAnterior,
-        x: nuevoInicio.x,
-        y: nuevoInicio.y,
-        x2: nuevoFin.x,
-        y2: nuevoFin.y,
-      },
-    },
+  const previo = indice > 0 ? estados[indice - 1]?.[id] : undefined
+  const posicionAnterior = dibujo.pasos[indice]?.posiciones[id] ?? {}
+  if (
+    previo &&
+    previo.x === nuevoInicio.x &&
+    previo.y === nuevoInicio.y &&
+    previo.x2 === nuevoFin.x &&
+    previo.y2 === nuevoFin.y
+  ) {
+    return actualizarPosicionEnPaso(dibujo, indice, id, sinMovimiento(posicionAnterior))
   }
-  return {
-    ...dibujo,
-    pasos: [pasoInicial, ...restoPasos],
-  }
+
+  return actualizarPosicionEnPaso(dibujo, indice, id, {
+    ...posicionAnterior,
+    x: nuevoInicio.x,
+    y: nuevoInicio.y,
+    x2: nuevoFin.x,
+    y2: nuevoFin.y,
+  })
 }
 
 export function cambiarTamanoRectangulo(
   dibujo: Dibujo,
   id: string,
   cambio: { ancho?: number; alto?: number },
+  pasoIndice = 0,
 ): Dibujo {
-  const indice = dibujo.elementos.findIndex((e) => e.id === id)
-  if (indice === -1) return dibujo
-  const elemento = dibujo.elementos[indice]
+  const elementoIndice = dibujo.elementos.findIndex((e) => e.id === id)
+  if (elementoIndice === -1) return dibujo
+  const elemento = dibujo.elementos[elementoIndice]
   if (!esRectanguloRedimensionable(elemento)) {
     return dibujo
   }
@@ -775,7 +925,8 @@ export function cambiarTamanoRectangulo(
       ? limitarNumero(cambio.alto, TAMANO_MIN_ZONA, AREA_ANCHO)
       : actual.alto
 
-  const centroActual = posicionEnPasoInicial(dibujo, id)
+  const indice = normalizarIndicePaso(dibujo, pasoIndice)
+  const centroActual = posicionEnPaso(dibujo, id, indice)
   const nuevoCentro = centroActual ? limitarCentroRectangulo(centroActual, nuevoAncho, nuevoAlto) : null
 
   const cambioTamano = elemento.ancho !== nuevoAncho || elemento.alto !== nuevoAlto
@@ -791,30 +942,20 @@ export function cambiarTamanoRectangulo(
   let elementos = dibujo.elementos
   if (cambioTamano) {
     elementos = [...dibujo.elementos]
-    elementos[indice] = { ...elemento, ancho: nuevoAncho, alto: nuevoAlto }
+    elementos[elementoIndice] = { ...elemento, ancho: nuevoAncho, alto: nuevoAlto }
   }
 
-  let pasos = dibujo.pasos
+  let resultado: Dibujo = { ...dibujo, elementos }
   if (cambioCentro && nuevoCentro) {
-    const [primerPaso, ...restoPasos] = dibujo.pasos
-    const posicionAnterior = primerPaso?.posiciones[id] ?? {}
-    pasos = [
-      {
-        ...(primerPaso ?? {}),
-        posiciones: {
-          ...(primerPaso?.posiciones ?? {}),
-          [id]: { ...posicionAnterior, x: nuevoCentro.x, y: nuevoCentro.y },
-        },
-      },
-      ...restoPasos,
-    ]
+    const posicionAnterior = resultado.pasos[indice]?.posiciones[id] ?? {}
+    resultado = actualizarPosicionEnPaso(resultado, indice, id, {
+      ...posicionAnterior,
+      x: nuevoCentro.x,
+      y: nuevoCentro.y,
+    })
   }
 
-  return {
-    ...dibujo,
-    elementos,
-    pasos,
-  }
+  return resultado
 }
 
 export function redimensionarRectanguloDesdeEsquina(
@@ -822,14 +963,16 @@ export function redimensionarRectanguloDesdeEsquina(
   id: string,
   esquina: EsquinaRectangulo,
   posicion: Punto,
+  pasoIndice = 0,
 ): Dibujo {
-  const indice = dibujo.elementos.findIndex((e) => e.id === id)
-  if (indice === -1) return dibujo
-  const elemento = dibujo.elementos[indice]
+  const elementoIndice = dibujo.elementos.findIndex((e) => e.id === id)
+  if (elementoIndice === -1) return dibujo
+  const elemento = dibujo.elementos[elementoIndice]
   if (!esRectanguloRedimensionable(elemento)) {
     return dibujo
   }
-  const centroActual = posicionEnPasoInicial(dibujo, id)
+  const indice = normalizarIndicePaso(dibujo, pasoIndice)
+  const centroActual = posicionEnPaso(dibujo, id, indice)
   if (!centroActual) return dibujo
 
   const { ancho, alto } = tamanoDeRectangulo(elemento)
@@ -842,25 +985,14 @@ export function redimensionarRectanguloDesdeEsquina(
   }
 
   const elementos = [...dibujo.elementos]
-  elementos[indice] = { ...elemento, ancho: resultado.ancho, alto: resultado.alto }
-  const [primerPaso, ...restoPasos] = dibujo.pasos
-  const posicionAnterior = primerPaso?.posiciones[id] ?? {}
-  const pasos: PasoDibujo[] = [
-    {
-      ...(primerPaso ?? {}),
-      posiciones: {
-        ...(primerPaso?.posiciones ?? {}),
-        [id]: { ...posicionAnterior, x: resultado.centro.x, y: resultado.centro.y },
-      },
-    },
-    ...restoPasos,
-  ]
-
-  return {
-    ...dibujo,
-    elementos,
-    pasos,
-  }
+  elementos[elementoIndice] = { ...elemento, ancho: resultado.ancho, alto: resultado.alto }
+  const posicionAnterior = dibujo.pasos[indice]?.posiciones[id] ?? {}
+  return actualizarPosicionEnPaso(
+    { ...dibujo, elementos },
+    indice,
+    id,
+    { ...posicionAnterior, x: resultado.centro.x, y: resultado.centro.y },
+  )
 }
 
 export function cambiarColorElemento(dibujo: Dibujo, id: string, color: ColorMarca): Dibujo {
@@ -924,7 +1056,7 @@ export function cambiarTamanoTexto(dibujo: Dibujo, id: string, tamano: TamanoTex
   }
 }
 
-export function repartirVarillas(dibujo: Dibujo): Dibujo {
+export function repartirVarillas(dibujo: Dibujo, pasoIndice = 0): Dibujo {
   const varillas = dibujo.elementos
     .map((el, indice) => ({ el, indice }))
     .filter((item) => item.el.tipo === 'varilla')
@@ -933,25 +1065,39 @@ export function repartirVarillas(dibujo: Dibujo): Dibujo {
     return dibujo
   }
 
-  const [primerPaso, ...restoPasos] = dibujo.pasos
-  const posicionesActuales = primerPaso?.posiciones ?? {}
+  const indice = normalizarIndicePaso(dibujo, pasoIndice)
+  const estados = resolverEstadosDePasos(dibujo)
+  const estadosActuales = estados[indice] ?? {}
+  const estadosPrevios = indice > 0 ? estados[indice - 1] : undefined
   const ordenadas = [...varillas].sort((a, b) => {
-    const posA = posicionesActuales[a.el.id]?.x
-    const posB = posicionesActuales[b.el.id]?.x
+    const posA = estadosActuales[a.el.id]?.x
+    const posB = estadosActuales[b.el.id]?.x
     const xA = typeof posA === 'number' ? posA : CENTRO_CANCHA.x
     const xB = typeof posB === 'number' ? posB : CENTRO_CANCHA.x
     if (xA !== xB) return xA - xB
     return a.indice - b.indice
   })
 
-  const nuevasPosiciones: Record<string, PosicionElemento> = { ...posicionesActuales }
+  const pasoActual = dibujo.pasos[indice] ?? { posiciones: {} }
+  const nuevasPosiciones: Record<string, PosicionElemento> = { ...pasoActual.posiciones }
   let huboCambio = false
   ordenadas.forEach(({ el }, idx) => {
     const x = redondearMetros((CANCHA_ANCHO * (idx + 1)) / (total + 1))
-    const anterior = posicionesActuales[el.id] ?? {}
-    if (anterior.x !== x || anterior.y !== RED_Y) {
+    const actual = estadosActuales[el.id]
+    if (!actual || actual.x !== x || actual.y !== RED_Y) {
       huboCambio = true
-      nuevasPosiciones[el.id] = { ...anterior, x, y: RED_Y }
+      const previo = estadosPrevios?.[el.id]
+      const anterior = pasoActual.posiciones[el.id] ?? {}
+      if (previo && previo.x === x && previo.y === RED_Y) {
+        const limpio = limpiarCamposVacios(sinMovimiento(anterior))
+        if (limpio === null) {
+          delete nuevasPosiciones[el.id]
+        } else {
+          nuevasPosiciones[el.id] = limpio
+        }
+      } else {
+        nuevasPosiciones[el.id] = { ...anterior, x, y: RED_Y }
+      }
     }
   })
 
@@ -959,14 +1105,179 @@ export function repartirVarillas(dibujo: Dibujo): Dibujo {
     return dibujo
   }
 
-  const pasoInicial: PasoDibujo = {
-    ...(primerPaso ?? {}),
+  const pasos = [...dibujo.pasos]
+  pasos[indice] = {
+    ...pasoActual,
     posiciones: nuevasPosiciones,
   }
   return {
     ...dibujo,
-    pasos: [pasoInicial, ...restoPasos],
+    pasos,
   }
+}
+
+export function agregarPaso(
+  dibujo: Dibujo,
+  despuesDeIndice = dibujo.pasos.length - 1,
+): { dibujo: Dibujo; indice: number } {
+  const indiceBase = normalizarIndicePaso(dibujo, despuesDeIndice)
+  const nuevoIndice = indiceBase + 1
+  const estadosPorPaso = resolverEstadosDePasos(dibujo)
+
+  const resueltos: PasoResueltoParaCompactar[] = dibujo.pasos.map((paso, i) => ({
+    pasoOriginal: paso,
+    duracionMs: paso.duracionMs,
+    estados: estadosPorPaso[i] ?? {},
+  }))
+
+  const baseEstados = estadosPorPaso[indiceBase] ?? {}
+  const clonados: Record<string, EstadoElementoEnPaso> = {}
+  for (const [id, estado] of Object.entries(baseEstados)) {
+    clonados[id] = {
+      ...estado,
+      recorridoExplicito: undefined,
+      curva: undefined,
+      seMovio: false,
+    }
+  }
+
+  resueltos.splice(nuevoIndice, 0, {
+    duracionMs: DURACION_PASO_DEFECTO_MS,
+    estados: clonados,
+  })
+
+  return {
+    indice: nuevoIndice,
+    dibujo: {
+      ...dibujo,
+      pasos: compactarPasos(dibujo, resueltos),
+    },
+  }
+}
+
+export function moverPaso(dibujo: Dibujo, desde: number, hacia: number): Dibujo {
+  if (
+    desde < 0 ||
+    desde >= dibujo.pasos.length ||
+    hacia < 0 ||
+    hacia >= dibujo.pasos.length ||
+    desde === hacia
+  ) {
+    return dibujo
+  }
+  const estadosPorPaso = resolverEstadosDePasos(dibujo)
+  const resueltos: PasoResueltoParaCompactar[] = dibujo.pasos.map((paso, i) => ({
+    pasoOriginal: paso,
+    duracionMs: paso.duracionMs,
+    estados: estadosPorPaso[i] ?? {},
+  }))
+  const [movido] = resueltos.splice(desde, 1)
+  resueltos.splice(hacia, 0, movido)
+  return {
+    ...dibujo,
+    pasos: compactarPasos(dibujo, resueltos),
+  }
+}
+
+export function borrarPaso(dibujo: Dibujo, indice: number): Dibujo {
+  if (dibujo.pasos.length <= 1 || indice < 0 || indice >= dibujo.pasos.length) {
+    return dibujo
+  }
+  const estadosPorPaso = resolverEstadosDePasos(dibujo)
+  const resueltos: PasoResueltoParaCompactar[] = dibujo.pasos.map((paso, i) => ({
+    pasoOriginal: paso,
+    duracionMs: paso.duracionMs,
+    estados: estadosPorPaso[i] ?? {},
+  }))
+  resueltos.splice(indice, 1)
+  return {
+    ...dibujo,
+    pasos: compactarPasos(dibujo, resueltos),
+  }
+}
+
+export function cambiarDuracionPaso(dibujo: Dibujo, pasoIndice: number, duracionMs: number): Dibujo {
+  if (pasoIndice < 0 || pasoIndice >= dibujo.pasos.length || !Number.isFinite(duracionMs)) {
+    return dibujo
+  }
+  const limitada = limitarDuracionMs(duracionMs)
+  const paso = dibujo.pasos[pasoIndice]
+  if (paso.duracionMs === limitada) {
+    return dibujo
+  }
+  const pasos = [...dibujo.pasos]
+  pasos[pasoIndice] = { ...paso, duracionMs: limitada }
+  return { ...dibujo, pasos }
+}
+
+export function alternarVisibilidadElemento(dibujo: Dibujo, id: string, pasoIndice: number): Dibujo {
+  const indice = normalizarIndicePaso(dibujo, pasoIndice)
+  const estados = resolverEstadosDePasos(dibujo)
+  const actual = estados[indice]?.[id]
+  if (!actual) return dibujo
+
+  const nuevoVisible = !actual.visible
+  const heredado = indice > 0 ? (estados[indice - 1]?.[id]?.visible ?? true) : true
+  const posicionAnterior = dibujo.pasos[indice]?.posiciones[id] ?? {}
+
+  if (nuevoVisible === heredado) {
+    const { visible: _v, ...resto } = posicionAnterior
+    void _v
+    return actualizarPosicionEnPaso(dibujo, indice, id, resto)
+  }
+  return actualizarPosicionEnPaso(dibujo, indice, id, {
+    ...posicionAnterior,
+    visible: nuevoVisible,
+  })
+}
+
+export function cambiarRecorridoElemento(
+  dibujo: Dibujo,
+  id: string,
+  pasoIndice: number,
+  recorrido: TipoRecorrido,
+): Dibujo {
+  const indice = normalizarIndicePaso(dibujo, pasoIndice)
+  if (indice === 0) return dibujo
+  const actual = resolverPaso(dibujo, indice)[id]
+  if (!actual || !actual.seMovio) return dibujo
+
+  const posicionAnterior = dibujo.pasos[indice]?.posiciones[id] ?? {}
+  if (posicionAnterior.recorrido === recorrido) {
+    return dibujo
+  }
+  return actualizarPosicionEnPaso(dibujo, indice, id, {
+    ...posicionAnterior,
+    recorrido,
+  })
+}
+
+export function cambiarCurvaElemento(
+  dibujo: Dibujo,
+  id: string,
+  pasoIndice: number,
+  curva: Punto | null,
+): Dibujo {
+  const indice = normalizarIndicePaso(dibujo, pasoIndice)
+  if (indice === 0) return dibujo
+  const actual = resolverPaso(dibujo, indice)[id]
+  if (!actual || !actual.seMovio) return dibujo
+
+  const posicionAnterior = dibujo.pasos[indice]?.posiciones[id] ?? {}
+  if (curva === null) {
+    if (!posicionAnterior.curva) return dibujo
+    const { curva: _c, ...resto } = posicionAnterior
+    void _c
+    return actualizarPosicionEnPaso(dibujo, indice, id, resto)
+  }
+  const limitada = limitarAlArea(curva)
+  if (posicionAnterior.curva?.x === limitada.x && posicionAnterior.curva?.y === limitada.y) {
+    return dibujo
+  }
+  return actualizarPosicionEnPaso(dibujo, indice, id, {
+    ...posicionAnterior,
+    curva: limitada,
+  })
 }
 
 export function borrarElemento(dibujo: Dibujo, id: string): Dibujo {
@@ -993,12 +1304,16 @@ export function borrarElemento(dibujo: Dibujo, id: string): Dibujo {
   }
 }
 
-export function posicionEnPasoInicial(dibujo: Dibujo, id: string): Punto | null {
-  const pos = dibujo.pasos[0]?.posiciones[id]
-  if (!pos || typeof pos.x !== 'number' || typeof pos.y !== 'number') {
+export function posicionEnPaso(dibujo: Dibujo, id: string, pasoIndice: number): Punto | null {
+  const estado = resolverPaso(dibujo, pasoIndice)[id]
+  if (!estado) {
     return null
   }
-  return { x: pos.x, y: pos.y }
+  return { x: estado.x, y: estado.y }
+}
+
+export function posicionEnPasoInicial(dibujo: Dibujo, id: string): Punto | null {
+  return posicionEnPaso(dibujo, id, 0)
 }
 
 export function cuerpoParaGuardar(ejercicio: EjercicioResumen, dibujo: Dibujo, version: number) {

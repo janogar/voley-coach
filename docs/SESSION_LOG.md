@@ -2,6 +2,13 @@
 
 Una entrada breve por sesión de trabajo, escrita con `/cierre`. La más nueva va primero.
 
+## 2026-12-18 — T12. Pasos y animación
+
+- **Objetivo:** agregar al editor múltiples pasos con herencia de posiciones y visibilidad, recorridos rectos o curvos diferenciados por tipo y controles de reproducción animada.
+- **Resultado:** creados `web/src/editor/animacion.ts` y `web/src/editor/BarraPasos.tsx`, y extendidos `modelo.ts`, `Cancha.tsx`, `Paleta.tsx` y `Editor.tsx` con alta, orden y borrado de pasos preservando el estado efectivo, duración editable (`0,3` a `10 s`), ocultar/mostrar elementos por paso (atenuados en edición, ocultos al reproducir), 5 tipos de recorrido con manejador de curva Bézier y botón `Recto`, reproducción con `requestAnimationFrame` (reproducir/pausar, paso a paso, repetir y velocidades `0,5×` a `2×`), autoguardado, tests de Vitest y actualización de `PROJECT_MAP.md`. Se adelantó el acuerdo de diseño para T13 en `NEXT_ACTION.md`.
+- **Verificaciones:** `./mvnw clean verify` en verde: 99 tests del backend y 94 de Vitest (11 archivos; 9 nuevos); `npm run lint` sin errores. No se probó a mano en el navegador.
+- **Pendientes:** ninguno.
+
 ## 2026-12-18 — T11. Marcas
 
 - **Objetivo:** agregar al editor las marcas sobre la cancha (tapes de línea y zona, flechas, zonas de color y texto) con controles de tamaño, color, trazo y orden de capas.

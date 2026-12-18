@@ -48,6 +48,7 @@ vi.mock('react-konva', () => {
       name,
       x,
       y,
+      opacity,
       onClick,
       onDragStart,
       onDragEnd,
@@ -56,6 +57,7 @@ vi.mock('react-konva', () => {
       name?: string
       x?: number
       y?: number
+      opacity?: number
       onClick?: (e: { cancelBubble: boolean }) => void
       onDragStart?: () => void
       onDragEnd?: (e: { target: { x: () => number; y: () => number } }) => void
@@ -65,6 +67,7 @@ vi.mock('react-konva', () => {
         data-testid={name ? `grupo-${name}` : undefined}
         data-x={x}
         data-y={y}
+        data-opacity={opacity}
         onClick={(e) => {
           e.stopPropagation()
           onClick?.({ cancelBubble: false })
@@ -119,8 +122,26 @@ vi.mock('react-konva', () => {
         }}
       />
     ),
-    Arrow: ({ stroke, dash }: { stroke?: string; dash?: number[] }) => (
-      <div data-testid="konva-arrow" data-stroke={stroke} data-dash={dash ? dash.join(',') : ''} />
+    Arrow: ({
+      name,
+      points,
+      stroke,
+      dash,
+      opacity,
+    }: {
+      name?: string
+      points?: number[]
+      stroke?: string
+      dash?: number[]
+      opacity?: number
+    }) => (
+      <div
+        data-testid={name || 'konva-arrow'}
+        data-points={points ? points.join(',') : ''}
+        data-stroke={stroke}
+        data-dash={dash ? dash.join(',') : ''}
+        data-opacity={opacity}
+      />
     ),
     Line: ({ fill }: { fill?: string }) => <div data-fill={fill} />,
     Text: ({ text }: { text?: string }) => <span>{text}</span>,
@@ -661,5 +682,179 @@ describe('Editor', () => {
         ],
       },
     })
+  })
+
+  it('agrega, ordena y borra pasos, edita recorridos curvos y visibilidad y los envía en el PUT', async () => {
+    const pedidos = apiFalsa({
+      'GET /api/ejercicios/1': json(ejercicio()),
+      'PUT /api/ejercicios/1': json(ejercicio({ version: 4 })),
+    })
+
+    montar()
+    await screen.findByRole('heading', { name: 'Recepción en W' })
+    vi.useFakeTimers()
+
+    // Al haber un solo paso, borrar y mover están deshabilitados.
+    expect(screen.getByRole('button', { name: 'Borrar paso' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Reproducir' })).toBeDisabled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Pelota' }))
+
+    // Agregar Paso 2 y editar duración a 2.5 s.
+    fireEvent.click(screen.getByRole('button', { name: 'Agregar paso' }))
+    expect(screen.getByRole('button', { name: 'Paso 2' })).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.change(screen.getByLabelText('Duración (s)'), { target: { value: '2.5' } })
+
+    // Mover j1 en Paso 2 a (x=2, y=10 -> px=450, py=150).
+    const j1 = screen.getByTestId('grupo-j1')
+    j1.dataset.dragX = '450'
+    j1.dataset.dragY = '150'
+    fireEvent.dragEnd(j1)
+
+    const trayectoria = screen.getByTestId('trayectoria-j1')
+    expect(trayectoria).toHaveAttribute('data-stroke', '#334155')
+    expect(trayectoria).toHaveAttribute('data-dash', '')
+
+    // Seleccionar j1, cambiar tipo de recorrido a Saque y curvar con el manejador + botón Recto.
+    fireEvent.click(screen.getByTestId('grupo-j1'))
+    const botonRecto = screen.getByRole('button', { name: 'Recto' })
+    expect(botonRecto).toBeDisabled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ataque' }))
+    expect(screen.getByTestId('trayectoria-j1')).toHaveAttribute('data-stroke', '#dc2626')
+    fireEvent.click(screen.getByRole('button', { name: 'Saque' }))
+    expect(screen.getByTestId('trayectoria-j1')).toHaveAttribute('data-stroke', '#ea580c')
+    expect(screen.getByTestId('trayectoria-j1').getAttribute('data-dash')).not.toBe('')
+
+    const manejadorCurva = screen.getByTestId('manejador-curva-j1')
+    manejadorCurva.dataset.dragX = '510'
+    manejadorCurva.dataset.dragY = '210'
+    fireEvent.dragEnd(manejadorCurva)
+    expect(botonRecto).toBeEnabled()
+    expect(screen.getByTestId('trayectoria-j1').getAttribute('data-points')?.split(',').length).toBeGreaterThan(4)
+
+    fireEvent.click(botonRecto)
+    expect(botonRecto).toBeDisabled()
+    expect(screen.getByTestId('trayectoria-j1').getAttribute('data-points')?.split(',')).toHaveLength(4)
+
+    manejadorCurva.dataset.dragX = '480'
+    manejadorCurva.dataset.dragY = '180'
+    fireEvent.dragEnd(manejadorCurva)
+
+    // Ocultar p1 en Paso 2 -> atenuado en edición.
+    fireEvent.click(screen.getByTestId('grupo-p1'))
+    fireEvent.click(screen.getByRole('button', { name: 'Ocultar en este paso' }))
+    expect(screen.getByTestId('grupo-p1')).toHaveAttribute('data-opacity', '0.3')
+    expect(screen.getByRole('button', { name: 'Mostrar en este paso' })).toBeInTheDocument()
+
+    // Agregar Paso 3, mover j1 a (x=4, y=12 -> px=510, py=210), mover Paso 3 a la izquierda (índice 1) y borrarlo -> quedan Paso 1 y Paso 2.
+    fireEvent.click(screen.getByRole('button', { name: 'Agregar paso' }))
+    expect(screen.getByRole('button', { name: 'Paso 3' })).toHaveAttribute('aria-pressed', 'true')
+    const j1Paso3 = screen.getByTestId('grupo-j1')
+    j1Paso3.dataset.dragX = '510'
+    j1Paso3.dataset.dragY = '210'
+    fireEvent.dragEnd(j1Paso3)
+    fireEvent.click(screen.getByRole('button', { name: 'Mover paso a la izquierda' }))
+    expect(screen.getByRole('button', { name: 'Paso 2' })).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(screen.getByRole('button', { name: 'Borrar paso' }))
+    expect(screen.queryByRole('button', { name: 'Paso 3' })).not.toBeInTheDocument()
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2000)
+    })
+
+    const puts = pedidos.filter((p) => p.metodo === 'PUT')
+    expect(puts).toHaveLength(1)
+    expect(puts[0].cuerpo).toMatchObject({
+      version: 3,
+      dibujo: {
+        version: 1,
+        pasos: [
+          {
+            posiciones: {
+              j1: { x: 4.5, y: 9 },
+              p1: { x: 4.5, y: 9 },
+            },
+          },
+          {
+            duracionMs: 2500,
+            posiciones: {
+              j1: { x: 2, y: 10, recorrido: 'saque', curva: { x: 3, y: 11 } },
+              p1: { visible: false },
+            },
+          },
+        ],
+      },
+    })
+  })
+
+  it('reproduce, pausa, navega paso a paso, repite y cambia velocidad ocultando elementos en reproducción', async () => {
+    apiFalsa({
+      'GET /api/ejercicios/1': json(
+        ejercicio({
+          dibujo: {
+            version: 1,
+            elementos: [
+              { id: 'j1', tipo: 'jugadora', puesto: 'armadora' },
+              { id: 'p1', tipo: 'pelota' },
+            ],
+            pasos: [
+              { posiciones: { j1: { x: 0, y: 0 }, p1: { x: 4, y: 4 } } },
+              { duracionMs: 1000, posiciones: { j1: { x: 6, y: 0 }, p1: { visible: false } } },
+            ],
+          },
+        }),
+      ),
+    })
+
+    montar()
+    await screen.findByRole('heading', { name: 'Recepción en W' })
+    vi.useFakeTimers()
+
+    // Navegación paso a paso.
+    fireEvent.click(screen.getByRole('button', { name: 'Paso siguiente' }))
+    expect(screen.getByRole('button', { name: 'Paso 2' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByTestId('grupo-p1')).toHaveAttribute('data-opacity', '0.3')
+    fireEvent.click(screen.getByRole('button', { name: 'Paso anterior' }))
+    expect(screen.getByRole('button', { name: 'Paso 1' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByTestId('grupo-p1')).toHaveAttribute('data-opacity', '1')
+
+    // Cambiar velocidad a 2x y reproducir.
+    fireEvent.click(screen.getByRole('button', { name: '2×' }))
+    expect(screen.getByRole('button', { name: '2×' })).toHaveAttribute('aria-pressed', 'true')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reproducir' }))
+    expect(screen.getByRole('button', { name: 'Pausar' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Armadora' })).toBeDisabled()
+
+    // Avanzar ~250 ms reales a 2x (= 500 ms -> mitad del recorrido de x=0 a x=6 -> x=3, py=(3+3)*30=180).
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(256)
+    })
+    expect(screen.queryByTestId('grupo-p1')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('manejador-curva-j1')).not.toBeInTheDocument()
+    const yMitad = Number(screen.getByTestId('grupo-j1').getAttribute('data-y'))
+    expect(yMitad).toBeGreaterThan(150)
+    expect(yMitad).toBeLessThan(210)
+
+    // Pausar y activar Repetir; al reanudar y superar la duración total sigue reproduciendo en bucle.
+    fireEvent.click(screen.getByRole('button', { name: 'Pausar' }))
+    expect(screen.getByRole('button', { name: 'Reproducir' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Armadora' })).toBeEnabled()
+
+    const botonRepetir = screen.getByRole('button', { name: 'Repetir' })
+    fireEvent.click(botonRepetir)
+    expect(botonRepetir).toHaveAttribute('aria-pressed', 'true')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reproducir' }))
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(600)
+    })
+    expect(screen.getByRole('button', { name: 'Pausar' })).toBeInTheDocument()
+
+    // Volver al Paso 1 sale de reproducción y muestra p1 otra vez.
+    fireEvent.click(screen.getByRole('button', { name: 'Paso anterior' }))
+    expect(screen.getByRole('button', { name: 'Reproducir' })).toBeInTheDocument()
+    expect(screen.getByTestId('grupo-p1')).toBeInTheDocument()
   })
 })
