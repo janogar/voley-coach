@@ -2,6 +2,13 @@
 
 Una entrada breve por sesión de trabajo, escrita con `/cierre`. La más nueva va primero.
 
+## 2026-12-19 — T25. Modo cancha
+
+- **Objetivo:** implementar la pantalla de modo cancha para explicar el entrenamiento bloque a bloque, extraer el hook de reproducción compartido, agregar los accesos desde el inicio y el armado, y documentar la prueba en tablet.
+- **Resultado:** creada la ruta `/entrenamientos/:id/cancha` fuera de `Marco` (`ModoCancha.tsx`) con navegación manual, cancha ajustada a ancho y alto (`28 × 15`) con nombres y puestos numerados, controles táctiles de reproducción, notas bajo botón en bloques con ejercicio, vista grande en bloques libres, estados (cargando, vacío, no encontrado, error y cancelado) y espera de guardados pendientes; extraído `useReproduccion.ts` y reutilizado en `AnimacionBloque.tsx`; agregados los accesos "Abrir en la cancha" en `Entrenamiento.tsx` y `ProximoEntrenamiento.tsx`; actualizada la estructura y agregada la guía "Probar en la tablet" en `PROJECT_MAP.md`; T26 preparada en `NEXT_ACTION.md`.
+- **Verificaciones:** `./mvnw clean verify` en verde (148 tests del backend y 332 de Vitest, 20 nuevos); `npm run lint` sin errores. Ajuste visual en tablet y `tailscale serve` sin probar a mano.
+- **Pendientes:** ninguno.
+
 ## 2026-12-19 — T23. Cierre del paso 3: revisión y prueba a mano
 
 - **Objetivo:** probar a mano en el navegador todo lo hecho en el paso 3 y corregir los detalles que aparecieran.

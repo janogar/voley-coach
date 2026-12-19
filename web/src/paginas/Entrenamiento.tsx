@@ -509,6 +509,11 @@ function EntrenamientoActivo({ id }: { id: number }) {
                 Reintentar
               </Button>
             )}
+            {cabecera.estado !== 'CANCELADO' && (
+              <Button component={Link} to={`/entrenamientos/${id}/cancha`} size="sm">
+                Abrir en la cancha
+              </Button>
+            )}
           </Group>
         </Group>
 

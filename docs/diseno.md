@@ -29,7 +29,7 @@ Al principio hay un solo usuario. El diseño permite sumar otros coaches más ad
 3. **Biblioteca:** ejercicios con búsqueda y filtros por objetivo, nivel, cantidad de jugadoras y material.
 4. **Editor de ejercicio:** cancha, paleta de elementos, pasos y vista previa.
 5. **Armado de entrenamiento:** bloques ordenados con botones de subir y bajar, con un ejercicio de la biblioteca o libres; duración, tiempo total y lista automática de materiales, con la cantidad máxima que pide un solo bloque. Se guarda solo.
-6. **Modo cancha:** pantalla completa, ejercicio animado, cronómetro, anterior/siguiente y dibujo a mano alzada.
+6. **Modo cancha:** pantalla completa que no se apaga, ejercicio animado con los nombres, anterior/siguiente, cronómetro por bloque y dibujo a mano alzada temporal. Se abre desde el inicio y desde el armado. Las notas de un bloque con ejercicio se ven con un botón; las de uno libre, siempre.
 7. **Cierre del entrenamiento:** qué se hizo, tiempo real, asistencia y notas.
 8. **Equipos:** plantel con nombre, número y puesto. Los equipos se archivan y las jugadoras se dan de baja.
 
@@ -78,7 +78,7 @@ Servidor Linux
 
 **Acceso (propuesta):** se adapta la seguridad de la app Entrenamiento, con roles de administrador y coach y sin registro público. El detalle está en `REUTILIZAR_SEGURIDAD.md`.
 
-**Despliegue:** Docker Compose, para que la app quede aislada de la que ya corre en el servidor. Las apps instalables y el modo sin conexión **requieren HTTPS**, que el servidor ya tiene con Tailscale Funnel para la app Entrenamiento. La propuesta es usar el mismo, en otro puerto.
+**Despliegue:** Docker Compose, para que la app quede aislada de la que ya corre en el servidor. Las apps instalables y el modo sin conexión **requieren HTTPS**, que el servidor ya tiene con Tailscale Funnel para la app Entrenamiento. La propuesta es usar el mismo, en otro puerto. Hasta publicar, la tablet entra con `tailscale serve` desde la Mac, sin acceso desde internet.
 
 ## 6. Modelo de datos
 
@@ -149,9 +149,11 @@ El backend solo controla lo básico: versión 1, elementos con id único y tipo 
 | Cargar asistencia, notas y tiempos | Sí, se envían al volver la conexión |
 | Crear o editar ejercicios y planes | No en la primera versión |
 
-- La app descarga los próximos entrenamientos cuando tiene conexión y muestra **"Listo para usar sin internet"**.
-- También muestra si quedan cambios sin enviar.
-- Si el mismo registro se cambió en dos dispositivos, la app avisa en lugar de pisarlo en silencio.
+- La app descarga los entrenamientos planificados desde hoy hasta 14 días adelante, de todos los equipos, y muestra **"Listo para usar sin internet"**. Los actualiza al abrirla, al volver a ella y al recuperar la red.
+- Sin red se entra sin contraseña si ya se entró antes en ese dispositivo, y solo se ven los entrenamientos descargados y el modo cancha.
+- Cerrar sesión borra la copia local, también sin red. Si la sesión vence sola, la copia queda oculta hasta volver a entrar, y se borra si entra otra persona.
+- Desde el paso 5, con el registro, también muestra si quedan cambios sin enviar.
+- Si el mismo registro se cambió en dos dispositivos, la app avisa (paso 5) en lugar de pisarlo en silencio.
 
 ## 8. Datos de las jugadoras
 

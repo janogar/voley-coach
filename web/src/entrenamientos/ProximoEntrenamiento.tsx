@@ -66,28 +66,38 @@ export function ProximoEntrenamiento() {
         </>
       ) : (
         proximos.map((e) => (
-          <UnstyledButton
+          <Stack
             key={e.id}
-            component={Link}
-            to={`/entrenamientos/${e.id}`}
+            gap="xs"
             w="100%"
             p="xs"
             bd="1px solid var(--mantine-color-default-border)"
             style={{ borderRadius: 'var(--mantine-radius-sm)', minWidth: 0 }}
           >
-            <Stack gap={2}>
-              <Text fw={600} style={{ overflowWrap: 'anywhere' }}>
-                {e.equipoNombre}
-              </Text>
-              <Text size="sm">{fechaLarga(e.fecha)}</Text>
-              {e.hora !== null && <Text size="sm">{e.hora}</Text>}
-              {e.objetivo !== null && (
-                <Text size="sm" c="dimmed" style={{ overflowWrap: 'anywhere' }}>
-                  {e.objetivo}
+            <UnstyledButton component={Link} to={`/entrenamientos/${e.id}`} w="100%">
+              <Stack gap={2}>
+                <Text fw={600} style={{ overflowWrap: 'anywhere' }}>
+                  {e.equipoNombre}
                 </Text>
-              )}
-            </Stack>
-          </UnstyledButton>
+                <Text size="sm">{fechaLarga(e.fecha)}</Text>
+                {e.hora !== null && <Text size="sm">{e.hora}</Text>}
+                {e.objetivo !== null && (
+                  <Text size="sm" c="dimmed" style={{ overflowWrap: 'anywhere' }}>
+                    {e.objetivo}
+                  </Text>
+                )}
+              </Stack>
+            </UnstyledButton>
+            <Button
+              component={Link}
+              to={`/entrenamientos/${e.id}/cancha`}
+              variant="light"
+              size="sm"
+              style={{ alignSelf: 'flex-start' }}
+            >
+              Abrir en la cancha
+            </Button>
+          </Stack>
         ))
       )}
     </Stack>
