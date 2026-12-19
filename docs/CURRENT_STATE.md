@@ -2,14 +2,14 @@
 
 En qué punto está el proyecto. Se actualiza al cerrar cada tarea, en el mismo commit.
 
-**Última actualización:** 2026-12-19, se cerró T43 (borrado diario de los refresh tokens vencidos o revocados). Siguiente: T44.
+**Última actualización:** 2026-12-20, se cerró T44 (imagen y compose del servidor). Siguiente: T45.
 
 ## Resumen
 
 - **Paso actual:** 6 (publicación en el servidor).
-- **Tarea actual:** T44, imagen y compose del servidor (ver `NEXT_ACTION.md`).
+- **Tarea actual:** T45, script de actualización y guía de despliegue (ver `NEXT_ACTION.md`).
 - **Rama de trabajo:** `desarrollo`. Repositorio privado `janogar/voley-coach` conectado como `origin`; todavía no se subió nada.
-- **Tests:** 172 del backend en verde en `./mvnw clean test` (2026-12-19, T43); 463 de Vitest en verde (en `./mvnw clean verify`) y `npm run lint` sin errores (2026-12-19, T40; sin cambios en `web/` desde entonces).
+- **Tests:** 172 del backend en verde en `./mvnw clean test` (2026-12-20, T44); 463 de Vitest en verde (en `./mvnw clean verify`) y `npm run lint` sin errores (2026-12-19, T40; sin cambios en `web/` desde entonces).
 
 ## Hoja de ruta
 
@@ -29,7 +29,7 @@ Aprobadas el 2026-12-19, con las decisiones 61 a 66.
 - [x] **T41.** Definir las tareas del paso 6. Hecho: decisiones 61 a 66 y lista de tareas del paso 6 (T41 a T48) aprobadas el 2026-12-19.
 - [x] **T42.** Límite de intentos en el cambio de contraseña (decisión 61). Hecho: `PasswordService.cambiar` suma al mismo contador que el login vía `BloqueoService` con `noRollbackFor = DatosInvalidosException.class`, bloquea por 15 minutos con 403 al llegar a 5 errores seguidos sin cerrar sesiones abiertas y reinicia el contador al cambiar bien; 6 tests nuevos de integración, commit real y concurrencia.
 - [x] **T43.** Borrado diario de los refresh tokens vencidos o revocados (decisión 62). Hecho: `@EnableScheduling` en `VoleyCoachApplication`, consulta única `borrarVencidosORevocados` en `RefreshTokenRepository` y método `limpiarVencidosORevocados()` programado a las 04:00 `America/Argentina/Buenos_Aires` en `RefreshTokenService`, conservando los vigentes y los reemplazados todavía vigentes sin revocar (decisión 19); 3 tests nuevos en `RefreshTokenServiceTest`.
-- [ ] **T44.** Imagen y compose del servidor: `Dockerfile`, `.dockerignore`, compose aparte del de desarrollo y ejemplo de `.env`, probados en la Mac. No arranca si faltan `JWT_SECRET` o `DB_PASSWORD`; la base no publica su puerto y la app solo escucha en `127.0.0.1` del servidor (decisión 63).
+- [x] **T44.** Imagen y compose del servidor (decisión 63). Hecho: `Dockerfile` multi-etapa (build JDK 21 noble con `libatomic1` y runtime JRE 21 alpine sin root y con `HEALTHCHECK` a `/actuator/health`), `.dockerignore`, `docker-compose.prod.yml` (`voley-coach-prod`, `postgres:18` sin puerto publicado, `app` solo en `127.0.0.1:${PUERTO:-8082}:8082` exigiendo `DB_PASSWORD` y `JWT_SECRET`) y `.env.example`, probados y limpiados en la Mac.
 - [ ] **T45.** Script de actualización, probado en la Mac, y guía de despliegue (decisión 63).
 - [ ] **T46.** Preparar el servidor: medir memoria y disco libres, ver qué puertos están ocupados y hacer la primera instalación, todavía sin acceso desde internet. Pide permiso para entrar al servidor y el código subido a GitHub; el push lo hace el usuario.
 - [ ] **T47.** Publicar con Tailscale Funnel (decisiones 20 y 64) y comprobar el acceso por HTTPS. Pide permiso para entrar al servidor.

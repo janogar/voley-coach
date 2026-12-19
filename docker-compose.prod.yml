@@ -1,0 +1,40 @@
+# Entorno de producción. Los secretos se definen en el .env del servidor
+# (ver .env.example); nunca usar valores por defecto inseguros acá.
+name: voley-coach-prod
+
+services:
+  postgres:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-voley}
+      POSTGRES_USER: ${DB_USER:-voley}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Definí DB_PASSWORD en .env}
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DIRECCION: 0.0.0.0
+      PUERTO: 8082
+      DB_URL: jdbc:postgresql://postgres:5432/${DB_NAME:-voley}
+      DB_USER: ${DB_USER:-voley}
+      DB_PASSWORD: ${DB_PASSWORD:?Definí DB_PASSWORD en .env}
+      JWT_SECRET: ${JWT_SECRET:?Definí JWT_SECRET en .env}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+    ports:
+      - "127.0.0.1:${PUERTO:-8082}:8082"
+
+volumes:
+  postgres_data:
