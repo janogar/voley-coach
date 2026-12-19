@@ -1,5 +1,8 @@
 package com.voleycoach.model;
 
+import java.util.HashMap;
+import java.util.Map;
+
 import org.hibernate.annotations.ColumnTransformer;
 
 import jakarta.persistence.Column;
@@ -10,7 +13,11 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.JoinTable;
+import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.MapKeyColumn;
 
 // Un bloque de un entrenamiento: una copia de un ejercicio de la biblioteca o
 // uno libre. La copia no cambia si el ejercicio se edita o se borra
@@ -46,6 +53,15 @@ public class Bloque {
     // no vuelva a escribir un id que ya se borró.
     @Column(updatable = false)
     private Integer ejercicioId;
+
+    // La jugadora real de cada jugadora del dibujo de la copia: id del
+    // elemento -> jugadora (decisión 41). Vacío en un bloque libre.
+    @ManyToMany
+    @JoinTable(name = "asignacion",
+            joinColumns = @JoinColumn(name = "bloque_id"),
+            inverseJoinColumns = @JoinColumn(name = "jugadora_id"))
+    @MapKeyColumn(name = "elemento_id")
+    private Map<String, Jugadora> asignaciones = new HashMap<>();
 
     public Bloque() {
     }
@@ -125,6 +141,10 @@ public class Bloque {
         return ejercicioId;
     }
 
+    public Map<String, Jugadora> getAsignaciones() {
+        return asignaciones;
+    }
+
     public void setOrden(int orden) {
         this.orden = orden;
     }
@@ -146,5 +166,13 @@ public class Bloque {
     public void setEjercicio(String titulo, String copia) {
         this.titulo = titulo;
         this.ejercicioCopia = copia;
+    }
+
+    // MISMO mapa (nunca lo reemplaza) para que Hibernate guarde solo la
+    // diferencia.
+    public void setAsignaciones(Map<String, Jugadora> nuevas) {
+        Map<String, Jugadora> copia = new HashMap<>(nuevas);
+        asignaciones.clear();
+        asignaciones.putAll(copia);
     }
 }

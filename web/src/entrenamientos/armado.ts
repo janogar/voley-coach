@@ -1,5 +1,7 @@
 import { MATERIALES } from '../ejercicios/textos'
-import type { CuerpoGuardado, EjercicioCopia, EntrenamientoCompleto, TipoBloque } from './tipos'
+import { ESTILO_PUESTO, esPuesto, type Puesto } from '../editor/modelo'
+import type { Jugadora } from '../equipos/tipos'
+import type { Asignacion, Bloque, CuerpoGuardado, EjercicioCopia, EntrenamientoCompleto, TipoBloque } from './tipos'
 
 /** Un bloque como se edita en pantalla. */
 export interface BloqueArmado {
@@ -13,6 +15,7 @@ export interface BloqueArmado {
   notas: string
   ejercicioId: number | null
   ejercicio: EjercicioCopia | null
+  asignaciones: Asignacion[]
 }
 
 /** Lo que se edita de un entrenamiento; los textos vacíos son ''. */
@@ -41,6 +44,7 @@ export function armadoDe(entrenamiento: EntrenamientoCompleto): Armado {
       notas: b.notas ?? '',
       ejercicioId: b.ejercicioId,
       ejercicio: b.ejercicio,
+      asignaciones: b.asignaciones,
     })),
   }
 }
@@ -102,6 +106,7 @@ export function cuerpoDe(armado: Armado, version: number): CuerpoGuardado {
         titulo: b.titulo.trim(),
         duracionMinutos: duracion === DURACION_INVALIDA ? null : duracion,
         notas: textoONulo(b.notas),
+        asignaciones: b.asignaciones.map((a) => ({ elementoId: a.elementoId, jugadoraId: a.jugadoraId })),
       }
     }),
   }
@@ -154,14 +159,18 @@ export function hayBloquesSinCopia(bloques: BloqueArmado[]): boolean {
   return bloques.some((b) => b.tipo === 'EJERCICIO' && b.ejercicio === null)
 }
 
+/** Los elementos del dibujo, o null si no tiene la forma esperada: el dibujo se guarda sin interpretar y puede tener cualquier forma. */
+function elementosDe(dibujo: unknown): unknown[] | null {
+  const elementos = typeof dibujo === 'object' && dibujo !== null ? (dibujo as { elementos?: unknown }).elementos : null
+  return Array.isArray(elementos) ? elementos : null
+}
+
 /** De cada material, la cantidad máxima que pide un solo bloque (no la suma), en el orden de MATERIALES. */
 export function materialesDe(bloques: BloqueArmado[]): { material: string; cantidad: number }[] {
   const maximos = new Map<string, number>()
   for (const b of bloques) {
-    // El dibujo se guarda sin interpretar: puede tener cualquier forma.
-    const dibujo = b.ejercicio?.dibujo
-    const elementos = typeof dibujo === 'object' && dibujo !== null ? (dibujo as { elementos?: unknown }).elementos : null
-    if (!Array.isArray(elementos)) continue
+    const elementos = elementosDe(b.ejercicio?.dibujo)
+    if (elementos === null) continue
     const conteo = new Map<string, number>()
     for (const e of elementos) {
       const tipo = typeof e === 'object' && e !== null ? (e as { tipo?: unknown }).tipo : null
@@ -174,4 +183,121 @@ export function materialesDe(bloques: BloqueArmado[]): { material: string; canti
     }
   }
   return MATERIALES.filter((m) => maximos.has(m)).map((m) => ({ material: m, cantidad: maximos.get(m)! }))
+}
+
+/** Una jugadora del dibujo (no el coach) a la que se le puede poner nombre. */
+export interface JugadoraDelDibujo {
+  id: string
+  puesto: Puesto
+  /** Nombre del puesto, con número si ese puesto se repite en el dibujo: "Punta 1", "Punta 2". */
+  etiqueta: string
+}
+
+/** Las jugadoras del dibujo en su orden, sin el coach. Un puesto desconocido o faltante vale 'armadora', como en la cancha. */
+export function jugadorasDelDibujo(dibujo: unknown): JugadoraDelDibujo[] {
+  const elementos = elementosDe(dibujo)
+  if (elementos === null) return []
+  const encontradas: { id: string; puesto: Puesto }[] = []
+  for (const e of elementos) {
+    if (typeof e !== 'object' || e === null) continue
+    const { id, tipo, puesto } = e as { id?: unknown; tipo?: unknown; puesto?: unknown }
+    if (tipo !== 'jugadora' || typeof id !== 'string') continue
+    const valor: Puesto = esPuesto(puesto) ? puesto : 'armadora'
+    if (valor === 'coach') continue
+    encontradas.push({ id, puesto: valor })
+  }
+  const total = new Map<Puesto, number>()
+  for (const j of encontradas) total.set(j.puesto, (total.get(j.puesto) ?? 0) + 1)
+  const visto = new Map<Puesto, number>()
+  return encontradas.map((j) => {
+    const numero = (visto.get(j.puesto) ?? 0) + 1
+    visto.set(j.puesto, numero)
+    const nombre = ESTILO_PUESTO[j.puesto].nombre
+    return { id: j.id, puesto: j.puesto, etiqueta: (total.get(j.puesto) ?? 0) > 1 ? `${nombre} ${numero}` : nombre }
+  })
+}
+
+/** Una opción del selector de nombre de un círculo. */
+export interface OpcionJugadora {
+  value: string
+  label: string
+}
+
+function textoDeOpcion(nombre: string, detalle: string[]): string {
+  return detalle.length === 0 ? nombre : `${nombre} (${detalle.join(', ')})`
+}
+
+/**
+ * Las opciones del selector de un círculo. Primero la asignada hoy si ya no está activa o no está
+ * en el plantel (con su nombre guardado); después las activas que no están en otro círculo del
+ * bloque, primero las del mismo puesto y, dentro de cada grupo, en el orden del plantel.
+ */
+export function opcionesDeJugadora(
+  bloque: BloqueArmado,
+  elemento: JugadoraDelDibujo,
+  plantel: Jugadora[],
+): OpcionJugadora[] {
+  const opciones: OpcionJugadora[] = []
+  const actual = bloque.asignaciones.find((a) => a.elementoId === elemento.id)
+  if (actual !== undefined) {
+    const delPlantel = plantel.find((j) => j.id === actual.jugadoraId)
+    if (delPlantel === undefined) {
+      opciones.push({ value: String(actual.jugadoraId), label: actual.jugadoraNombre })
+    } else if (!delPlantel.activa) {
+      opciones.push({ value: String(actual.jugadoraId), label: `${actual.jugadoraNombre} (dada de baja)` })
+    }
+  }
+  const usadas = new Set(
+    bloque.asignaciones.filter((a) => a.elementoId !== elemento.id).map((a) => a.jugadoraId),
+  )
+  const libres = plantel.filter((j) => j.activa && !usadas.has(j.id))
+  // El puesto del dibujo va en minúscula y el del plantel en mayúscula.
+  const delPuesto = (j: Jugadora) => j.puesto !== null && j.puesto.toLowerCase() === elemento.puesto
+  for (const j of [...libres.filter(delPuesto), ...libres.filter((x) => !delPuesto(x))]) {
+    const detalle: string[] = []
+    if (j.numero !== null && j.puesto !== null) {
+      detalle.push(`n.º ${j.numero}`, ESTILO_PUESTO[j.puesto.toLowerCase() as Puesto].nombre)
+    } else if (j.numero !== null) {
+      detalle.push(`n.º ${j.numero}`)
+    } else if (j.puesto !== null) {
+      detalle.push(ESTILO_PUESTO[j.puesto.toLowerCase() as Puesto].nombre)
+    }
+    opciones.push({ value: String(j.id), label: textoDeOpcion(j.nombre, detalle) })
+  }
+  return opciones
+}
+
+/** El bloque con la asignación de ese círculo puesta, cambiada (en su lugar) o quitada (null). */
+export function asignar(
+  bloque: BloqueArmado,
+  elementoId: string,
+  jugadora: { id: number; nombre: string } | null,
+): BloqueArmado {
+  if (jugadora === null) {
+    return { ...bloque, asignaciones: bloque.asignaciones.filter((a) => a.elementoId !== elementoId) }
+  }
+  const nueva: Asignacion = { elementoId, jugadoraId: jugadora.id, jugadoraNombre: jugadora.nombre }
+  const existe = bloque.asignaciones.some((a) => a.elementoId === elementoId)
+  return {
+    ...bloque,
+    asignaciones: existe
+      ? bloque.asignaciones.map((a) => (a.elementoId === elementoId ? nueva : a))
+      : [...bloque.asignaciones, nueva],
+  }
+}
+
+/**
+ * Lo que trae "Actualizar desde la biblioteca": título, ejercicio y copia nuevos. Las asignaciones
+ * son las actuales de la pantalla (no las del servidor) filtradas a los círculos que siguen
+ * siendo jugadoras en el dibujo nuevo, así no se pierde lo asignado mientras el pedido estaba en curso.
+ */
+export function conBiblioteca(bloque: BloqueArmado, recibido: Bloque): BloqueArmado {
+  const ids = new Set(jugadorasDelDibujo(recibido.ejercicio?.dibujo).map((j) => j.id))
+  return {
+    ...bloque,
+    titulo: recibido.titulo,
+    ejercicioId: recibido.ejercicioId,
+    ejercicio: recibido.ejercicio,
+    asignaciones: bloque.asignaciones.filter((a) => ids.has(a.elementoId)),
+  }
 }

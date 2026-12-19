@@ -47,6 +47,13 @@ export interface EjercicioCopia {
   dibujo: unknown
 }
 
+/** Una jugadora del plantel puesta en un círculo del dibujo del bloque; el nombre lo devuelve el servidor. */
+export interface Asignacion {
+  elementoId: string
+  jugadoraId: number
+  jugadoraNombre: string
+}
+
 /** `ejercicioId` es null en un bloque libre o si el ejercicio de origen se borró; `ejercicio`, la copia, solo en uno libre. */
 export interface Bloque {
   id: number
@@ -56,6 +63,8 @@ export interface Bloque {
   notas: string | null
   ejercicioId: number | null
   ejercicio: EjercicioCopia | null
+  /** Vacía en un bloque libre; puede incluir a una jugadora dada de baja después de asignarla. */
+  asignaciones: Asignacion[]
 }
 
 export interface EntrenamientoCompleto extends EntrenamientoResumen {
@@ -69,6 +78,7 @@ export interface BloqueGuardado {
   titulo: string
   duracionMinutos: number | null
   notas: string | null
+  asignaciones: { elementoId: string; jugadoraId: number }[]
 }
 
 /** Lo que se manda al guardar un entrenamiento: los bloques van en el orden de la pantalla. */
