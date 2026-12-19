@@ -2,6 +2,13 @@
 
 Una entrada breve por sesión de trabajo, escrita con `/cierre`. La más nueva va primero.
 
+## 2026-12-19 — T33. Registro en la API
+
+- **Objetivo:** agregar el estado `REALIZADO`, la API del registro de entrenamientos (`GET`/`PUT /api/entrenamientos/{id}/registro`), el bloqueo del plan cuando está realizado y el impedimento de borrar jugadoras con datos en un registro.
+- **Resultado:** creada la migración `V7__registro.sql` (`REALIZADO` en `entrenamiento` y tablas `registro`, `registro_bloque`, `registro_jugadora`); agregados `Asistencia`, `Registro`, `RegistroBloque`, `RegistroJugadora`, `RegistroRepository`, los DTOs de registro, `RegistroService` y `RegistroController`; agregado `REALIZADO` en `EstadoEntrenamiento`, bloqueo del plan en `EntrenamientoService` (409 en `PUT`, actualizar bloque, cancelar y reactivar; duplicar y borrar permitidos) y `tieneRegistro` en `JugadoraRepository`/`EquipoService` (409 al borrar jugadora con asistencia o notas); agregados tests en `RegistroControllerTest`, `EntrenamientoControllerTest` y `EquipoControllerTest`; actualizados `PROJECT_MAP.md`, `CURRENT_STATE.md` y preparada T34 en `NEXT_ACTION.md`.
+- **Verificaciones:** `./mvnw clean test` en verde (163 tests del backend, 0 fallos, 0 errores).
+- **Pendientes:** ninguno.
+
 ## 2026-12-19 — T31. Cierre del paso 4: revisión y prueba a mano en modo avión
 
 - **Objetivo:** revisar en conjunto el paso 4 (T25–T30) y validar a mano la app con red y en modo avión para cerrar el paso 4.

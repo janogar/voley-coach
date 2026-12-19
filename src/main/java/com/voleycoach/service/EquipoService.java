@@ -35,6 +35,9 @@ public class EquipoService {
     private static final String CON_ASIGNACIONES =
             "Esta jugadora está asignada en un entrenamiento y no se puede borrar. Podés darla de baja.";
 
+    private static final String CON_REGISTRO =
+            "Esta jugadora tiene asistencia o notas en un entrenamiento y no se puede borrar. Podés darla de baja.";
+
     private final EquipoRepository equipos;
     private final JugadoraRepository jugadoras;
     private final UsuarioRepository usuarios;
@@ -117,18 +120,24 @@ public class EquipoService {
         return JugadoraResponse.de(jugadora);
     }
 
-    // Definitivo, y solo si nunca se asignó en un entrenamiento (decisión 37).
+    // Definitivo, y solo si nunca se asignó en un entrenamiento ni tiene
+    // asistencia o notas en un registro (decisiones 37 y 57).
     public void borrarJugadora(int usuarioId, int equipoId, int id) {
         Jugadora jugadora = buscarJugadora(usuarioId, equipoId, id);
         if (jugadoras.estaAsignada(id, equipoId, usuarioId)) {
             throw new ConflictoException(CON_ASIGNACIONES);
         }
+        if (jugadoras.tieneRegistro(id, equipoId, usuarioId)) {
+            throw new ConflictoException(CON_REGISTRO);
+        }
         try {
             jugadoras.delete(jugadora);
             jugadoras.flush();
         } catch (DataIntegrityViolationException e) {
-            // Una asignación creada justo en el medio: la base lo impide.
-            throw new ConflictoException(CON_ASIGNACIONES);
+            // Una asignación o registro creado justo en el medio: la base lo impide.
+            String mensaje = e.getMessage();
+            throw new ConflictoException(
+                    mensaje != null && mensaje.contains("registro_jugadora") ? CON_REGISTRO : CON_ASIGNACIONES);
         }
     }
 

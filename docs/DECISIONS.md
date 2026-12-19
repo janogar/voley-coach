@@ -79,3 +79,14 @@ Documentos relacionados: `diseno.md` (cómo es la app), `PROJECT_MAP.md` (dónde
 50. **Entrar sin red.** Sin contraseña, si ya se entró antes en ese dispositivo. Solo se ven los entrenamientos descargados y el modo cancha. Quien tenga el dispositivo desbloqueado puede ver esos datos. Aprobada el 2026-12-19.
 51. **Cerrar sesión y copia local.** Cerrar sesión borra la copia local, también sin red; en ese caso, el cierre en el servidor se completa al volver la conexión. Si la sesión vence sola, la copia queda oculta hasta volver a entrar, y se borra si entra otra persona. Aprobada el 2026-12-19.
 52. **Prueba en la tablet.** Hasta publicar la app se prueba con `tailscale serve` desde la Mac, que da HTTPS solo a los dispositivos del usuario. No reemplaza a la 20. Aprobada el 2026-12-19.
+
+## Registro del entrenamiento
+
+53. **Carga y cierre del registro.** Completa la 11. El registro se puede abrir antes de terminar, por ejemplo para tomar asistencia al empezar, y se guarda solo. Al final se toca "Marcar como realizado"; "Volver a planificado" lo deshace sin borrar lo cargado. Aprobada el 2026-12-19.
+54. **Plan de un entrenamiento realizado.** Queda bloqueado para no perder historial; el registro se puede seguir corrigiendo. Para cambiar el plan, primero se vuelve a planificado. Aprobada el 2026-12-19.
+55. **Registro por bloque.** Hecho o no hecho, y los minutos reales. Todos vienen como hechos. Los minutos salen del cronómetro si se usó y se pueden corregir; lo escrito a mano no se pisa. Sin cronómetro quedan vacíos, con la duración prevista como referencia. Aprobada el 2026-12-19.
+56. **Asistencia.** Presente, ausente o tarde. Empieza sin marcar, con un botón "Todas presentes". Se ven las jugadoras activas y las que ya tengan datos en ese registro. Aprobada el 2026-12-19.
+57. **Notas.** Una general y una por jugadora en cada entrenamiento. Las individuales se abren con un toque y nunca se ven en modo cancha. Una jugadora con asistencia o notas no se puede borrar, solo dar de baja (decisión 37). Aprobada el 2026-12-19.
+58. **Últimos realizados.** El inicio muestra los últimos 5, con fecha, equipo y objetivo; al tocar uno se abre su registro. Aprobada el 2026-12-19.
+59. **Registro sin conexión.** Cada cambio se guarda primero en el dispositivo y se envía solo al volver la red, con el aviso "Cambios sin enviar". Amplía la 49: también quedan disponibles sin red los realizados de hoy y los que tengan cambios sin enviar, aunque sean de días anteriores. Completa la 51: al cerrar sesión con cambios sin enviar, la app avisa que se van a perder y pide confirmar; si entra otra persona, se borran. Aprobada el 2026-12-19.
+60. **Registro cambiado en dos dispositivos.** La app avisa y el usuario elige cuál queda entero: el de ese dispositivo o el ya guardado. No se combinan. Aprobada el 2026-12-19.

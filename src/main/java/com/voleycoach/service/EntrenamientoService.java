@@ -50,6 +50,9 @@ public class EntrenamientoService {
     private static final String VERSION_VIEJA =
             "Este entrenamiento se guardó desde otro lado. Recargalo para ver los últimos cambios.";
 
+    private static final String PLAN_BLOQUEADO =
+            "Este entrenamiento ya está realizado y el plan no se puede cambiar. Volvelo a planificado primero.";
+
     private final EntrenamientoRepository entrenamientos;
     private final EquipoRepository equipos;
     private final EjercicioRepository ejercicios;
@@ -93,6 +96,7 @@ public class EntrenamientoService {
     // en la lista se borran.
     public EntrenamientoResponse modificar(int usuarioId, int id, EntrenamientoCambioRequest request) {
         Entrenamiento entrenamiento = buscar(usuarioId, id);
+        controlarNoRealizado(entrenamiento);
         controlarVersion(entrenamiento, request.version());
         // Se valida todo antes de tocar un bloque existente: en producción una
         // excepción revierte la transacción, pero en los tests es compartida.
@@ -116,6 +120,7 @@ public class EntrenamientoService {
     // usa el 409 solo para "guardado desde otro lado".
     public EntrenamientoResponse actualizarBloque(int usuarioId, int id, int bloqueId, int version) {
         Entrenamiento entrenamiento = buscar(usuarioId, id);
+        controlarNoRealizado(entrenamiento);
         controlarVersion(entrenamiento, version);
         Bloque bloque = buscarBloque(entrenamiento, bloqueId);
         if (bloque.getTipo() == TipoBloque.LIBRE) {
@@ -164,6 +169,7 @@ public class EntrenamientoService {
     // Cancelar y reactivar. Repetirlo no cambia nada, ni la versión.
     public EntrenamientoResponse cambiarEstado(int usuarioId, int id, EstadoEntrenamiento estado) {
         Entrenamiento entrenamiento = buscar(usuarioId, id);
+        controlarNoRealizado(entrenamiento);
         if (entrenamiento.getEstado() != estado) {
             entrenamiento.setEstado(estado);
             entrenamiento.setActualizadoEn(ahora());
@@ -339,6 +345,12 @@ public class EntrenamientoService {
 
     private String copiaDe(Ejercicio ejercicio) {
         return jsonMapper.writeValueAsString(EjercicioCopia.de(ejercicio));
+    }
+
+    private static void controlarNoRealizado(Entrenamiento entrenamiento) {
+        if (entrenamiento.getEstado() == EstadoEntrenamiento.REALIZADO) {
+            throw new ConflictoException(PLAN_BLOQUEADO);
+        }
     }
 
     private void controlarVersion(Entrenamiento entrenamiento, int version) {

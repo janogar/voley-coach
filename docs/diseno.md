@@ -24,13 +24,13 @@ Al principio hay un solo usuario. El diseño permite sumar otros coaches más ad
 
 ## 3. Pantallas
 
-1. **Inicio:** próximo entrenamiento y accesos rápidos. Los últimos realizados se suman en el paso 5, con el registro.
+1. **Inicio:** próximo entrenamiento, accesos rápidos y los últimos 5 realizados, con fecha, equipo y objetivo; cada uno abre su registro.
 2. **Calendario:** entrenamientos por semana o mes, con filtro por equipo. Desde acá se crean, duplican, cancelan y borran.
 3. **Biblioteca:** ejercicios con búsqueda y filtros por objetivo, nivel, cantidad de jugadoras y material.
 4. **Editor de ejercicio:** cancha, paleta de elementos, pasos y vista previa.
 5. **Armado de entrenamiento:** bloques ordenados con botones de subir y bajar, con un ejercicio de la biblioteca o libres; duración, tiempo total y lista automática de materiales, con la cantidad máxima que pide un solo bloque. Se guarda solo.
 6. **Modo cancha:** pantalla completa que no se apaga, ejercicio animado con los nombres, anterior/siguiente, cronómetro por bloque y dibujo a mano alzada temporal. Se abre desde el inicio y desde el armado. Las notas de un bloque con ejercicio se ven con un botón; las de uno libre, siempre.
-7. **Cierre del entrenamiento:** qué se hizo, tiempo real, asistencia y notas.
+7. **Registro del entrenamiento:** qué bloques se hicieron y sus minutos reales, asistencia, nota general y una nota por jugadora. Se puede abrir antes de terminar y se guarda solo. Al final se marca como realizado; se puede volver a planificado sin perder lo cargado. Se abre desde el armado, el calendario, el modo cancha y la lista sin conexión.
 8. **Equipos:** plantel con nombre, número y puesto. Los equipos se archivan y las jugadoras se dan de baja.
 
 ## 4. Editor de ejercicios
@@ -89,9 +89,10 @@ Servidor Linux
 | Jugadora | equipo, nombre, número (opcional), puesto (opcional), activa |
 | Ejercicio | nombre, objetivo, descripción, nivel, duración, etiquetas, dibujo (JSON) |
 | Entrenamiento | equipo, fecha, hora (opcional), objetivo (texto libre), estado (planificado, realizado, cancelado), versión |
-| Bloque | entrenamiento, orden, tipo (con ejercicio o libre), título, notas, duración prevista y real, realizado, **copia del ejercicio**, jugadoras asignadas |
-| Asistencia | entrenamiento, jugadora, estado (presente, ausente, tarde) |
-| Nota | entrenamiento, jugadora (opcional), texto |
+| Bloque | entrenamiento, orden, tipo (con ejercicio o libre), título, notas, duración prevista, **copia del ejercicio**, jugadoras asignadas |
+| Registro | entrenamiento (uno por entrenamiento), nota general, versión propia |
+| Registro de bloque | bloque, hecho, minutos reales (opcional) |
+| Registro de jugadora | registro, jugadora, asistencia (presente, ausente, tarde o sin marcar), nota (opcional) |
 
 **Reglas importantes**
 
@@ -100,7 +101,9 @@ Servidor Linux
 - Los nombres reales se asignan en el bloque, nunca en el ejercicio de la biblioteca, y no se repiten dentro del bloque.
 - Duplicar un entrenamiento copia el plan, pero no la asistencia, las notas del registro ni los tiempos reales. Si se duplica a otro equipo, se quitan los nombres asignados.
 - El equipo de un entrenamiento no se cambia después de crearlo.
-- Un equipo o una jugadora solo se borran si nunca se usaron en un entrenamiento; si no, se archivan o se dan de baja.
+- El registro tiene su propio número de versión: cambiar el plan en la PC no choca con lo que se carga en la cancha.
+- Con el entrenamiento realizado, el plan queda bloqueado y el registro se puede corregir. Para cambiar el plan se vuelve a planificado.
+- Un equipo o una jugadora solo se borran si nunca se usaron en un entrenamiento (tampoco en la asistencia ni en las notas); si no, se archivan o se dan de baja.
 - El ejercicio tiene un solo objetivo, de una lista fija (saque, recepción, armado, ataque, bloqueo, defensa, transición, juego y físico), y el nivel es inicial, intermedio o avanzado. La cantidad de jugadoras y los materiales se calculan del dibujo al guardar.
 - Borrar un ejercicio es definitivo; los bloques que lo usaron conservan su copia.
 
@@ -152,8 +155,10 @@ El backend solo controla lo básico: versión 1, elementos con id único y tipo 
 - La app descarga los entrenamientos planificados desde hoy hasta 14 días adelante, de todos los equipos, y muestra **"Listo para usar sin internet"**. Los actualiza al abrirla, al volver a ella y al recuperar la red.
 - Sin red se entra sin contraseña si ya se entró antes en ese dispositivo, y solo se ven los entrenamientos descargados y el modo cancha.
 - Cerrar sesión borra la copia local, también sin red. Si la sesión vence sola, la copia queda oculta hasta volver a entrar, y se borra si entra otra persona.
-- Desde el paso 5, con el registro, también muestra si quedan cambios sin enviar.
-- Si el mismo registro se cambió en dos dispositivos, la app avisa (paso 5) en lugar de pisarlo en silencio.
+- También quedan disponibles sin red los realizados de hoy y los que tengan cambios sin enviar, aunque sean de días anteriores.
+- Cada cambio del registro se guarda primero en el dispositivo y se envía solo al volver la red; mientras tanto se ve "Cambios sin enviar".
+- Al cerrar sesión con cambios sin enviar, la app avisa que se van a perder y pide confirmar.
+- Si el mismo registro se cambió en dos dispositivos, la app avisa y se elige cuál queda entero: el de ese dispositivo o el ya guardado.
 
 ## 8. Datos de las jugadoras
 
