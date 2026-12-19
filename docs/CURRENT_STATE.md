@@ -2,14 +2,14 @@
 
 En qué punto está el proyecto. Se actualiza al cerrar cada tarea, en el mismo commit.
 
-**Última actualización:** 2026-12-19, se cerró T23 y el paso 3 (equipos, jugadoras, entrenamientos y calendario). Siguiente: T24.
+**Última actualización:** 2026-12-19, se cerró T25 (modo cancha). Siguiente: T26.
 
 ## Resumen
 
 - **Paso actual:** 4 (modo cancha y uso sin conexión).
-- **Tarea actual:** T24, definir las tareas del paso 4 (ver `NEXT_ACTION.md`).
+- **Tarea actual:** T26, cronómetro por bloque, pantalla completa y pantalla siempre encendida (ver `NEXT_ACTION.md`).
 - **Rama de trabajo:** `desarrollo`. Repositorio privado `janogar/voley-coach` conectado como `origin`; todavía no se subió nada.
-- **Tests:** 148 del backend y 312 de Vitest en verde con `./mvnw clean verify`, y `npm run lint` sin errores (2026-12-19, T23).
+- **Tests:** 148 del backend y 332 de Vitest en verde con `./mvnw clean verify`, y `npm run lint` sin errores (2026-12-19, T25).
 
 ## Hoja de ruta
 
@@ -22,12 +22,29 @@ En qué punto está el proyecto. Se actualiza al cerrar cada tarea, en el mismo 
 | 5 | Registro: qué se hizo, asistencia y notas | Pendiente |
 | 6 | Publicación en el servidor y copias de seguridad | Pendiente |
 
+## Paso 4: tareas
+
+Aprobadas por el usuario el 2026-12-19, con las decisiones 45 a 52. Las de los pasos 5 y 6 se definen al empezar cada paso. Las de los pasos 1 a 3 están en `HISTORIAL.md`.
+
+- [x] **T24.** Definir las tareas del paso 4. Hecho: decisiones 45 a 52 y lista de tareas del paso 4 (T24 a T31) aprobadas el 2026-12-19.
+- [x] **T25.** Modo cancha: pantalla propia sin menú, con acceso desde el inicio y el armado; bloques con anterior y siguiente, animación con nombres (reproducir, pausar, paso a paso, repetir y velocidad) y cancha ajustada al ancho y al alto. Incluye la guía para abrir la app en la tablet. Hecho: `ModoCancha.tsx` en `/entrenamientos/:id/cancha` fuera de `Marco`, hook `useReproduccion.ts` compartido con `AnimacionBloque.tsx`, accesos "Abrir en la cancha" en `Entrenamiento.tsx` y `ProximoEntrenamiento.tsx`, y guía para la tablet en `PROJECT_MAP.md`.
+- [ ] **T26.** Cronómetro por bloque, pantalla completa y pantalla siempre encendida.
+- [ ] **T27.** Dibujo a mano alzada sobre la cancha, con el dedo o un lápiz: tres colores, deshacer y borrar todo.
+- [ ] **T28.** App instalable: ícono, instalación en la tablet y apertura sin red; tiempo límite en los pedidos de la web.
+- [ ] **T29.** Descarga de los próximos entrenamientos, aviso "Listo para usar sin internet" y cierre de sesión sin red.
+- [ ] **T30.** Uso sin conexión: entrar sin red, ver los entrenamientos descargados y abrir el modo cancha desde la copia.
+- [ ] **T31.** Cierre del paso 4: revisión y prueba a mano en la tablet, también en modo avión.
+
+**Librerías aprobadas:** `vite-plugin-pwa` (T28), `idb` (T29) y `fake-indexeddb`, solo para los tests (T29).
+
+**Queda para después:** asistencia, notas, tiempos reales, envío de cambios pendientes y aviso si dos dispositivos cambiaron lo mismo (paso 5); publicación en el servidor (paso 6); crear o editar sin conexión y guardar los dibujos a mano (sin paso asignado).
+
 ## Problemas conocidos
 
 ### Paso 4 (uso sin conexión)
 
-- Si "Cerrar sesión" falla por falta de red, la web va al login sin avisar, pero la cookie sigue viva: al recargar con red, la sesión vuelve.
-- Los pedidos de la web no tienen tiempo límite: con mala señal, la pantalla puede quedar cargando.
+- Si "Cerrar sesión" falla por falta de red, la web va al login sin avisar, pero la cookie sigue viva: al recargar con red, la sesión vuelve. Se resuelve en T29.
+- Los pedidos de la web no tienen tiempo límite: con mala señal, la pantalla puede quedar cargando. Se resuelve en T28.
 
 ### Paso 6 (antes de publicar)
 

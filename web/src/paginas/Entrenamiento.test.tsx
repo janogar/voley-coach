@@ -9,6 +9,7 @@ import type { CuerpoGuardado, EjercicioCopia } from '../entrenamientos/tipos'
 import { apiFalsa, json, type Pedido, problema } from '../test/apiFalsa'
 import { Calendario } from './Calendario'
 import { Entrenamiento } from './Entrenamiento'
+import { ModoCancha } from './ModoCancha'
 
 vi.mock('react-konva', () => ({
   Stage: ({ children }: { children?: ReactNode }) => <div data-testid="konva-stage">{children}</div>,
@@ -1408,5 +1409,60 @@ describe('Entrenamiento: nombres de las jugadoras', () => {
     const ventana = within(screen.getByRole('dialog', { name: 'Saque' }))
     expect(ventana.getByText('Ana')).toBeInTheDocument()
     expect(ventana.getByRole('button', { name: 'Reproducir' })).toBeInTheDocument()
+  })
+})
+
+describe('Entrenamiento: acceso al modo cancha', () => {
+  it('ofrece "Abrir en la cancha" en un entrenamiento planificado y no en uno cancelado', async () => {
+    apiFalsa({ [`GET ${RUTA}`]: json(entrenamiento()) })
+    const { unmount } = montar()
+    await screen.findByRole('heading', { name: 'Sub 16' })
+    expect(screen.getByRole('link', { name: 'Abrir en la cancha' })).toHaveAttribute('href', '/entrenamientos/1/cancha')
+    unmount()
+
+    apiFalsa({ [`GET ${RUTA}`]: json(entrenamiento({ estado: 'CANCELADO' })) })
+    montar()
+    await screen.findByRole('heading', { name: 'Sub 16' })
+    expect(screen.queryByRole('link', { name: 'Abrir en la cancha' })).not.toBeInTheDocument()
+  })
+
+  it('el modo cancha espera a que termine el guardado de salida antes de pedir los datos', async () => {
+    const guardado = pendiente<Response>()
+    let gets = 0
+    const pedidos = apiFalsa({
+      [`GET ${RUTA}`]: () => {
+        gets += 1
+        return json(entrenamiento({ objetivo: gets === 1 ? 'Viejo' : 'Nuevo', bloques: [bloqueEjercicio()] }))
+      },
+      [`PUT ${RUTA}`]: () => guardado.promesa,
+    })
+    const router = createMemoryRouter(
+      [
+        { path: '/entrenamientos/:id', element: <Entrenamiento /> },
+        { path: '/entrenamientos/:id/cancha', element: <ModoCancha /> },
+      ],
+      { initialEntries: ['/entrenamientos/1'] },
+    )
+    render(
+      <MantineProvider env="test">
+        <RouterProvider router={router} />
+      </MantineProvider>,
+    )
+    await screen.findByRole('heading', { name: 'Sub 16' })
+
+    cambiar('Objetivo', 'Nuevo')
+    await act(async () => {
+      fireEvent.click(screen.getByRole('link', { name: 'Abrir en la cancha' }))
+    })
+
+    expect(screen.getByLabelText('Cargando')).toBeInTheDocument()
+    expect(de(pedidos, 'PUT')).toHaveLength(1)
+    expect(gets).toBe(1)
+
+    await act(async () => {
+      guardado.resolver(eco(pedidos.find((p) => p.metodo === 'PUT')!))
+    })
+    await waitFor(() => expect(gets).toBe(2))
+    expect(await screen.findByText('Bloque 1 de 1')).toBeInTheDocument()
   })
 })

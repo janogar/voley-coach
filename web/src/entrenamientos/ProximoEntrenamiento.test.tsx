@@ -61,8 +61,11 @@ describe('ProximoEntrenamiento', () => {
     expect(enlace).toHaveTextContent('viernes 20 de marzo de 2026')
     expect(enlace).toHaveTextContent('18:30')
     expect(enlace).toHaveTextContent('Saque')
+    const cancha = screen.getByRole('link', { name: 'Abrir en la cancha' })
+    expect(cancha).toHaveAttribute('href', '/entrenamientos/5/cancha')
+    expect(enlace).not.toContainElement(cancha)
     expect(screen.queryByText('Sub 14')).not.toBeInTheDocument()
-    expect(screen.getAllByRole('link')).toHaveLength(1)
+    expect(screen.getAllByRole('link')).toHaveLength(2)
   })
 
   it('salta los cancelados, incluso uno del mismo día', async () => {
@@ -79,7 +82,8 @@ describe('ProximoEntrenamiento', () => {
     expect(await screen.findByRole('link', { name: /Sub 16/ })).toHaveAttribute('href', '/entrenamientos/2')
     expect(screen.queryByText('Cancelado temprano')).not.toBeInTheDocument()
     expect(screen.queryByText('Cancelado del día')).not.toBeInTheDocument()
-    expect(screen.getAllByRole('link')).toHaveLength(1)
+    expect(screen.getByRole('link', { name: 'Abrir en la cancha' })).toHaveAttribute('href', '/entrenamientos/2/cancha')
+    expect(screen.getAllByRole('link')).toHaveLength(2)
   })
 
   it('muestra todos los del mismo día, en el orden de la API, y no los del día siguiente', async () => {
@@ -98,8 +102,11 @@ describe('ProximoEntrenamiento', () => {
     const enlaces = screen.getAllByRole('link')
     expect(enlaces.map((e) => e.getAttribute('href'))).toEqual([
       '/entrenamientos/1',
+      '/entrenamientos/1/cancha',
       '/entrenamientos/2',
+      '/entrenamientos/2/cancha',
       '/entrenamientos/3',
+      '/entrenamientos/3/cancha',
     ])
     expect(screen.queryByText('Otro día')).not.toBeInTheDocument()
   })

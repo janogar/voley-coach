@@ -68,3 +68,14 @@ Documentos relacionados: `diseno.md` (cómo es la app), `PROJECT_MAP.md` (dónde
 42. **Datos del entrenamiento.** Equipo, fecha, hora opcional y objetivo en texto libre; puede haber varios el mismo día. El equipo no se cambia después de crearlo. Al duplicar se eligen fecha y equipo; si el equipo es otro, se quitan los nombres asignados. Aprobada el 2026-12-18.
 43. **Guardado del armado y materiales.** El armado se guarda solo y con número de versión, como el editor (decisión 34). Cada material muestra la cantidad máxima que pide un solo bloque, porque se reutilizan entre ejercicios. Aprobada el 2026-12-18.
 44. **Calendario y orden sin librerías nuevas.** El calendario es una grilla propia y los bloques se ordenan con botones de subir y bajar, que también sirven en la tablet. Aprobada el 2026-12-18.
+
+## Modo cancha y uso sin conexión
+
+45. **Cronómetro.** Cuenta regresiva con la duración del bloque; si el bloque no tiene duración, cuenta hacia arriba. Arranca a mano y, al pasarse, muestra el tiempo de más, sin sonido. Aprobada el 2026-12-19.
+46. **Cambio de bloque.** Siempre a mano, con anterior y siguiente. Cada bloque conserva su tiempo mientras no se salga del modo cancha. Aprobada el 2026-12-19.
+47. **Dibujo a mano alzada.** Tres colores, deshacer y borrar todo. Es temporal: se borra al cambiar de bloque o al salir, y no se guarda con el entrenamiento. Aprobada el 2026-12-19.
+48. **Notas del bloque en la cancha.** En un bloque con ejercicio se abren con un botón, porque la pantalla la ven todas; en uno libre se ven siempre. Aprobada el 2026-12-19.
+49. **Qué se descarga.** Los entrenamientos planificados desde hoy hasta 14 días adelante, de todos los equipos. Se actualizan solos al abrir la app, al volver a ella y al recuperar la red. Aprobada el 2026-12-19.
+50. **Entrar sin red.** Sin contraseña, si ya se entró antes en ese dispositivo. Solo se ven los entrenamientos descargados y el modo cancha. Quien tenga el dispositivo desbloqueado puede ver esos datos. Aprobada el 2026-12-19.
+51. **Cerrar sesión y copia local.** Cerrar sesión borra la copia local, también sin red; en ese caso, el cierre en el servidor se completa al volver la conexión. Si la sesión vence sola, la copia queda oculta hasta volver a entrar, y se borra si entra otra persona. Aprobada el 2026-12-19.
+52. **Prueba en la tablet.** Hasta publicar la app se prueba con `tailscale serve` desde la Mac, que da HTTPS solo a los dispositivos del usuario. No reemplaza a la 20. Aprobada el 2026-12-19.
