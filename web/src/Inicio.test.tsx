@@ -15,6 +15,7 @@ import { apiFalsa, jwt, json, NO_AUTORIZADO, problema, sesionCon } from './test/
 
 const YO = { id: 1, nombre: 'Ana', apellido: null, email: 'ana@ejemplo.com', rol: 'COACH' }
 const ENTRENAMIENTOS = `GET /api/entrenamientos?desde=${hoy()}&hasta=${sumarDias(hoy(), 365)}`
+const REALIZADOS = `GET /api/entrenamientos?desde=${sumarDias(hoy(), -365)}&hasta=${hoy()}`
 
 const PROXIMO = {
   id: 7,
@@ -24,6 +25,19 @@ const PROXIMO = {
   hora: null,
   objetivo: null,
   estado: 'PLANIFICADO',
+  version: 0,
+  creadoEn: '2026-01-01T00:00:00Z',
+  actualizadoEn: '2026-01-01T00:00:00Z',
+}
+
+const REALIZADO = {
+  id: 8,
+  equipoId: 2,
+  equipoNombre: 'Mayores',
+  fecha: sumarDias(hoy(), -1),
+  hora: null,
+  objetivo: 'Recepción',
+  estado: 'REALIZADO',
   version: 0,
   creadoEn: '2026-01-01T00:00:00Z',
   actualizadoEn: '2026-01-01T00:00:00Z',
@@ -65,6 +79,7 @@ describe('Inicio', () => {
       'POST /api/auth/refresh': sesionCon(jwt()),
       'GET /api/yo': json(YO),
       [ENTRENAMIENTOS]: json([]),
+      [REALIZADOS]: json([]),
     })
 
     montar()
@@ -82,6 +97,7 @@ describe('Inicio', () => {
       'GET /api/yo': () =>
         ++llamadas === 1 ? problema(500, 'Internal Server Error', 'Falló la consulta') : json(YO),
       [ENTRENAMIENTOS]: json([]),
+      [REALIZADOS]: json([]),
     })
 
     montar()
@@ -98,7 +114,12 @@ describe('Inicio', () => {
   })
 
   it('muestra los accesos rápidos con su destino', async () => {
-    apiFalsa({ 'POST /api/auth/refresh': sesionCon(jwt()), 'GET /api/yo': json(YO), [ENTRENAMIENTOS]: json([]) })
+    apiFalsa({
+      'POST /api/auth/refresh': sesionCon(jwt()),
+      'GET /api/yo': json(YO),
+      [ENTRENAMIENTOS]: json([]),
+      [REALIZADOS]: json([]),
+    })
 
     montar()
 
@@ -113,6 +134,7 @@ describe('Inicio', () => {
       'POST /api/auth/refresh': sesionCon(jwt()),
       'GET /api/yo': json(YO),
       [ENTRENAMIENTOS]: json([PROXIMO]),
+      [REALIZADOS]: json([]),
     })
 
     montar()
@@ -129,6 +151,7 @@ describe('Inicio', () => {
       'GET /api/yo': json(YO),
       [ENTRENAMIENTOS]: () =>
         ++llamadas === 1 ? problema(500, 'Internal Server Error', 'Fallaron los entrenamientos') : json([PROXIMO]),
+      [REALIZADOS]: json([]),
     })
 
     montar()
@@ -143,6 +166,51 @@ describe('Inicio', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
+  it('muestra los últimos realizados con su enlace al registro', async () => {
+    apiFalsa({
+      'POST /api/auth/refresh': sesionCon(jwt()),
+      'GET /api/yo': json(YO),
+      [ENTRENAMIENTOS]: json([]),
+      [REALIZADOS]: json([REALIZADO]),
+    })
+
+    montar()
+
+    const realizados = within(await screen.findByRole('region', { name: 'Últimos realizados' }))
+    const enlace = await realizados.findByRole('link', { name: /Mayores/ })
+    expect(enlace).toHaveAttribute('href', '/entrenamientos/8/registro')
+    expect(enlace).toHaveTextContent('Recepción')
+  })
+
+  it('si falla la carga de los últimos realizados muestra el detalle, deja el resto y reintenta', async () => {
+    let llamadas = 0
+    apiFalsa({
+      'POST /api/auth/refresh': sesionCon(jwt()),
+      'GET /api/yo': json(YO),
+      [ENTRENAMIENTOS]: json([PROXIMO]),
+      [REALIZADOS]: () =>
+        ++llamadas === 1
+          ? problema(500, 'Internal Server Error', 'Fallaron los realizados')
+          : json([REALIZADO]),
+    })
+
+    montar()
+
+    const realizados = within(await screen.findByRole('region', { name: 'Últimos realizados' }))
+    expect(await realizados.findByRole('alert')).toHaveTextContent('Fallaron los realizados')
+    expect(await screen.findByText('Hola, Ana')).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: /Sub 16/ })).toHaveAttribute('href', '/entrenamientos/7')
+    expect(screen.getByRole('region', { name: 'Accesos rápidos' })).toBeInTheDocument()
+
+    fireEvent.click(realizados.getByRole('button', { name: 'Reintentar' }))
+
+    expect(await realizados.findByRole('link', { name: /Mayores/ })).toHaveAttribute(
+      'href',
+      '/entrenamientos/8/registro',
+    )
+    expect(realizados.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
   it.each([
     ['la API responde', new Response(null, { status: 204 })],
     ['el logout falla', new TypeError('sin red')],
@@ -151,6 +219,7 @@ describe('Inicio', () => {
       'POST /api/auth/refresh': sesionCon(jwt()),
       'GET /api/yo': json(YO),
       [ENTRENAMIENTOS]: json([]),
+      [REALIZADOS]: json([]),
       'POST /api/auth/logout': logout,
     })
     montar()
@@ -184,6 +253,7 @@ describe('recorrido completo', () => {
       'POST /api/yo/password': sesionCon(tokenFinal),
       'GET /api/yo': json(YO),
       [ENTRENAMIENTOS]: json([]),
+      [REALIZADOS]: json([]),
       'GET /api/ejercicios': json([
         {
           id: 1,

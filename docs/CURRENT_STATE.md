@@ -2,14 +2,14 @@
 
 En qué punto está el proyecto. Se actualiza al cerrar cada tarea, en el mismo commit.
 
-**Última actualización:** 2026-12-19, se cerró T38 (tiempos del cronómetro en el registro). Siguiente: T39.
+**Última actualización:** 2026-12-19, se cerró T39 (últimos realizados en el inicio). Siguiente: T40.
 
 ## Resumen
 
 - **Paso actual:** 5 (registro: qué se hizo, asistencia y notas).
-- **Tarea actual:** T39, últimos realizados en el inicio (ver `NEXT_ACTION.md`).
+- **Tarea actual:** T40, cierre del paso 5: revisión y prueba a mano, también sin internet (ver `NEXT_ACTION.md`).
 - **Rama de trabajo:** `desarrollo`. Repositorio privado `janogar/voley-coach` conectado como `origin`; todavía no se subió nada.
-- **Tests:** 163 del backend y 454 de Vitest en verde (en `./mvnw clean verify`), y `npm run lint` sin errores (2026-12-19, T38).
+- **Tests:** 163 del backend y 463 de Vitest en verde (en `./mvnw clean verify`), y `npm run lint` sin errores (2026-12-19, T39).
 
 ## Hoja de ruta
 
@@ -33,7 +33,7 @@ Aprobadas por el usuario el 2026-12-19, con las decisiones 53 a 60. Las del paso
 - [x] **T36.** Registro sin conexión: descarga, cambios guardados en el dispositivo aparte de la copia local y envío al volver la red. Se abre también desde el modo cancha y la lista sin conexión. Hecho: IndexedDB v2 en `web/src/offline/copiaLocal.ts` con almacenes separados `registros` y `registrosPendientes` (planificados `hoy..+14`, realizados de hoy y pendientes de días anteriores, ocultado/borrado por sesión), envío ordenado y descarga conjunta en `sincronizar.ts`, ruta `/entrenamientos/:id/registro` habilitada en `modo-offline` (`RequiereSesion.tsx` y `ProveedorSesion.tsx`), guardado local-first y carga offline en `Registro.tsx`, accesos `Abrir registro` en `ModoCancha.tsx` y `VistaOffline.tsx`, y tests nuevos de Vitest.
 - [x] **T37.** Avisos: cambios sin enviar, cierre de sesión con pendientes y choque entre dispositivos. Hecho: badge "Cambios sin enviar" y confirmación de cierre de sesión con pendientes en `Marco.tsx` y `VistaOffline.tsx`, `registrosEnConflicto` en `contexto.ts` y `ProveedorSesion.tsx` con aviso y enlace directo desde `Marco.tsx`, respaldo de `registroBase` en `copiaLocal.ts`, resolución completa ante `409` en `Registro.tsx` (elegir entera la versión de este dispositivo o la ya guardada, sin combinar) y tests nuevos en Vitest.
 - [x] **T38.** Tiempos del cronómetro en el registro. Hecho: almacén `tiemposCronometro` en IndexedDB v3 (`web/src/offline/copiaLocal.ts`) por usuario y entrenamiento con ciclo de vida de sesión y marca `aplicados`, conversión `milisegundosAMinutosReales` y guardado al pausar/cambiar/reiniciar/salir en `useCronometroBloques.ts` y `ModoCancha.tsx`, prellenado automático de bloques vacíos sin pisar valores guardados ni editados a mano (online y `modo-offline`) en `Registro.tsx`, y tests nuevos de Vitest.
-- [ ] **T39.** Últimos realizados en el inicio.
+- [x] **T39.** Últimos realizados en el inicio. Hecho: componente `web/src/entrenamientos/UltimosRealizados.tsx` (últimos 5 en estado `REALIZADO` de los últimos 365 días, orden descendente con enlace directo a `/entrenamientos/:id/registro`, estado vacío, reintento y `trasGuardar`), integrado en `web/src/Inicio.tsx`, y tests nuevos en `UltimosRealizados.test.tsx` e `Inicio.test.tsx`.
 - [ ] **T40.** Cierre del paso 5: revisión y prueba a mano, también sin internet.
 
 No hacen falta librerías nuevas.

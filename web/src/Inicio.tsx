@@ -5,6 +5,7 @@ import { Link } from 'react-router'
 import { pedir } from './api/cliente'
 import { detalleDe } from './api/errores'
 import { ProximoEntrenamiento } from './entrenamientos/ProximoEntrenamiento'
+import { UltimosRealizados } from './entrenamientos/UltimosRealizados'
 
 interface Yo {
   nombre: string
@@ -50,6 +51,7 @@ export function Inicio() {
         )}
         {error !== null && <Button onClick={reintentar}>Reintentar</Button>}
         <ProximoEntrenamiento />
+        <UltimosRealizados />
         <Stack component="section" aria-labelledby={idAccesos} w="100%">
           <Title order={2} size="h3" id={idAccesos}>
             Accesos rápidos
