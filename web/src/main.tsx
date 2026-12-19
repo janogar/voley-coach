@@ -9,6 +9,7 @@ import { RouterProvider } from 'react-router/dom'
 import { Inicio } from './Inicio'
 import { Marco } from './Marco'
 import { Biblioteca } from './paginas/Biblioteca'
+import { Calendario } from './paginas/Calendario'
 import { CambiarPassword } from './paginas/CambiarPassword'
 import { Editor } from './paginas/Editor'
 import { Equipo } from './paginas/Equipo'
@@ -41,6 +42,7 @@ const router = createBrowserRouter([
             element: <Marco />,
             children: [
               { path: '/', element: <Inicio /> },
+              { path: '/calendario', element: <Calendario /> },
               { path: '/ejercicios', element: <Biblioteca /> },
               { path: '/equipos', element: <Equipos /> },
               { path: '/equipos/:id', element: <Equipo /> },

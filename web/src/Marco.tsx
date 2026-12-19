@@ -6,6 +6,7 @@ import { useSesion } from './sesion/contexto'
 
 const ENLACES = [
   { ruta: '/', texto: 'Inicio' },
+  { ruta: '/calendario', texto: 'Calendario' },
   { ruta: '/ejercicios', texto: 'Biblioteca' },
   { ruta: '/equipos', texto: 'Equipos' },
 ]

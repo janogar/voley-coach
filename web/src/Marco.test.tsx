@@ -24,6 +24,7 @@ function montar(inicial = '/') {
                 element: <Marco />,
                 children: [
                   { path: '/', element: <p>Pantalla de inicio</p> },
+                  { path: '/calendario', element: <p>Pantalla de calendario</p> },
                   { path: '/ejercicios', element: <p>Pantalla de biblioteca</p> },
                   { path: '/equipos', element: <p>Pantalla de equipos</p> },
                   { path: '/equipos/:id', element: <p>Pantalla de un equipo</p> },
@@ -72,6 +73,20 @@ describe('Marco', () => {
     expect(await screen.findByText('Pantalla de equipos')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Equipos' })).toHaveAttribute('data-active', 'true')
     expect(screen.getByRole('link', { name: 'Biblioteca' })).not.toHaveAttribute('data-active')
+  })
+
+  it('el menú lateral lleva a Calendario, lo marca activo y está justo después de Inicio', async () => {
+    apiFalsa({ 'POST /api/auth/refresh': sesionCon(jwt()) })
+    montar('/')
+    await screen.findByText('Pantalla de inicio')
+    expect(screen.getByRole('link', { name: 'Calendario' })).not.toHaveAttribute('data-active')
+    const nombres = screen.getAllByRole('link').map((l) => l.textContent)
+    expect(nombres.indexOf('Calendario')).toBe(nombres.indexOf('Inicio') + 1)
+
+    fireEvent.click(screen.getByRole('link', { name: 'Calendario' }))
+    expect(await screen.findByText('Pantalla de calendario')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Calendario' })).toHaveAttribute('data-active', 'true')
+    expect(screen.getByRole('link', { name: 'Inicio' })).not.toHaveAttribute('data-active')
   })
 
   it('en /equipos/:id el menú sigue marcando Equipos', async () => {
