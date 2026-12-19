@@ -1,7 +1,9 @@
 package com.voleycoach.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.sql.Timestamp;
@@ -22,8 +24,10 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.voleycoach.dto.CambiarPasswordRequest;
 import com.voleycoach.model.Rol;
 import com.voleycoach.model.Usuario;
+import com.voleycoach.service.excepcion.DatosInvalidosException;
 import com.voleycoach.support.ApiTest;
 
 // Sin transacción de test: lo que importa es el commit real y el bloqueo de
@@ -34,6 +38,9 @@ class BloqueoServiceTest extends ApiTest {
 
     @Autowired
     BloqueoService bloqueoService;
+
+    @Autowired
+    PasswordService passwordService;
 
     @Autowired
     JdbcTemplate jdbc;
@@ -107,5 +114,58 @@ class BloqueoServiceTest extends ApiTest {
                 "SELECT intentos_fallidos FROM usuario WHERE id = ?", Integer.class, id)).isZero();
         assertThat(eventos(id, "LOGIN_FALLIDO")).isEqualTo(5);
         assertThat(eventos(id, "BLOQUEO_AUTOMATICO")).isEqualTo(1);
+    }
+
+    @Test
+    void unCambioDePasswordFallidoPorHttpDa400YElIntentoQuedaGuardadoEnLaBase() throws Exception {
+        Usuario coach = coach("coach-cambio-commit@test");
+
+        mvc.perform(post("/api/yo/password")
+                .with(conCredenciales(coach))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"passwordActual\": \"incorrecta-larga\", \"passwordNueva\": \"clave-nueva-larga\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("La contraseña actual no es correcta."));
+
+        assertThat(jdbc.queryForObject(
+                "SELECT intentos_fallidos FROM usuario WHERE id = ?", Integer.class, coach.getId())).isEqualTo(1);
+        assertThat(eventos(coach.getId(), "LOGIN_FALLIDO")).isZero();
+        assertThat(eventos(coach.getId(), "BLOQUEO_AUTOMATICO")).isZero();
+    }
+
+    @Test
+    void cincoCambiosDePasswordFallidosSimultaneosDejanElUsuarioBloqueadoSinPerderIntentos() throws Exception {
+        Usuario coach = coach("coach-cambio-simultaneo@test");
+        int id = coach.getId();
+        int hilos = 5;
+        ExecutorService pool = Executors.newFixedThreadPool(hilos);
+        try {
+            CountDownLatch salida = new CountDownLatch(1);
+            List<Future<?>> tareas = new ArrayList<>();
+            for (int i = 0; i < hilos; i++) {
+                tareas.add(pool.submit(() -> {
+                    salida.await();
+                    assertThatThrownBy(() -> passwordService.cambiar(
+                            id, new CambiarPasswordRequest("incorrecta-larga", "clave-nueva-larga")))
+                            .isInstanceOf(DatosInvalidosException.class);
+                    return null;
+                }));
+            }
+            salida.countDown();
+            for (Future<?> tarea : tareas) {
+                tarea.get(30, TimeUnit.SECONDS);
+            }
+        } finally {
+            pool.shutdownNow();
+        }
+
+        Timestamp bloqueadoHasta = jdbc.queryForObject(
+                "SELECT bloqueado_hasta FROM usuario WHERE id = ?", Timestamp.class, id);
+        assertThat(bloqueadoHasta).isNotNull();
+        assertThat(bloqueadoHasta.toInstant()).isAfter(Instant.now());
+        assertThat(jdbc.queryForObject(
+                "SELECT intentos_fallidos FROM usuario WHERE id = ?", Integer.class, id)).isZero();
+        assertThat(eventos(id, "BLOQUEO_AUTOMATICO")).isEqualTo(1);
+        assertThat(eventos(id, "LOGIN_FALLIDO")).isZero();
     }
 }
