@@ -2,6 +2,13 @@
 
 Una entrada breve por sesión de trabajo, escrita con `/cierre`. La más nueva va primero.
 
+## 2026-12-19 — T27. Dibujo a mano alzada sobre la cancha
+
+- **Objetivo:** sumar al modo cancha el dibujo temporal a mano alzada sobre la cancha con dedo, lápiz o mouse (decisión 47).
+- **Resultado:** creados `trazosLibres.ts` (conversión de coordenadas al espacio `28 × 15`, 3 colores contrastados y helpers de path SVG) y `CapaDibujoLibre.tsx` (capa `<svg>` con Pointer Events y `touch-action: none`, y barra `BarraDibujoLibre` con selector de colores, deshacer y borrar todo) con sus tests en `CapaDibujoLibre.test.tsx`; integrado en `ModoCancha.tsx` solo en bloques con ejercicio (conviviendo con animación, cronómetro y pantalla completa, con borrado automático al cambiar de bloque o salir y sin persistencia en el servidor); ampliado `ModoCancha.test.tsx` y actualizado `PROJECT_MAP.md`; T28 preparada en `NEXT_ACTION.md`.
+- **Verificaciones:** `./mvnw clean verify` en verde (148 tests del backend y 359 de Vitest, 13 nuevos); `npm run lint` sin errores. Interacción táctil con dedo y lápiz en tablet/iPad sin probar a mano.
+- **Pendientes:** ninguno.
+
 ## 2026-12-19 — T26. Cronómetro por bloque, pantalla completa y pantalla siempre encendida
 
 - **Objetivo:** sumar al modo cancha el cronómetro por bloque (decisiones 45 y 46), el botón de pantalla completa y mantener la pantalla encendida mientras está abierto.
