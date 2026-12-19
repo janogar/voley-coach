@@ -2,6 +2,13 @@
 
 Una entrada breve por sesión de trabajo, escrita con `/cierre`. La más nueva va primero.
 
+## 2026-12-19 — T41. Definir las tareas del paso 6
+
+- **Objetivo:** dividir el paso 6 (publicación en el servidor) en tareas, acordar las dudas de despliegue y dejar lista la primera.
+- **Resultado:** lista T42 a T48 en `CURRENT_STATE.md`, decisiones 61 a 66 en `DECISIONS.md` (el usuario descartó las copias de seguridad, decisión 65), copia diaria quitada de `diseno.md` y T42 preparada en `NEXT_ACTION.md`. Se tomó como referencia el despliegue de la app Entrenamiento. Sin cambios de código. Commit `docs: tareas del paso 6 (T41)`.
+- **Verificaciones:** `./mvnw clean test` en verde (163 tests del backend). No se corrieron los de la web, que no cambió.
+- **Pendientes:** subir el código a GitHub antes de T46 (el push lo hace el usuario).
+
 ## 2026-12-19 — T40. Cierre del paso 5: revisión y prueba a mano, también sin internet
 
 - **Objetivo:** verificar de punta a punta el paso 5 (decisiones 53 a 60) con prueba a mano online y sin conexión, corregir detalles menores si aparecían y cerrar el paso 5 en la hoja de ruta.
