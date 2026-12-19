@@ -28,6 +28,7 @@ function montar(inicial = '/') {
                   { path: '/ejercicios', element: <p>Pantalla de biblioteca</p> },
                   { path: '/equipos', element: <p>Pantalla de equipos</p> },
                   { path: '/equipos/:id', element: <p>Pantalla de un equipo</p> },
+                  { path: '/entrenamientos/:id', element: <p>Pantalla de un entrenamiento</p> },
                 ],
               },
               { path: '/cambiar-password', element: <p>Pantalla de cambio</p> },
@@ -95,6 +96,15 @@ describe('Marco', () => {
 
     expect(await screen.findByText('Pantalla de un equipo')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Equipos' })).toHaveAttribute('data-active', 'true')
+    expect(screen.getByRole('link', { name: 'Inicio' })).not.toHaveAttribute('data-active')
+  })
+
+  it('en /entrenamientos/:id el menú marca Calendario', async () => {
+    apiFalsa({ 'POST /api/auth/refresh': sesionCon(jwt()) })
+    montar('/entrenamientos/5')
+
+    expect(await screen.findByText('Pantalla de un entrenamiento')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Calendario' })).toHaveAttribute('data-active', 'true')
     expect(screen.getByRole('link', { name: 'Inicio' })).not.toHaveAttribute('data-active')
   })
 
