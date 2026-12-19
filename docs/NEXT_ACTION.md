@@ -2,50 +2,54 @@
 
 La próxima sesión empieza acá.
 
-## T19. Calendario en la web
+## T20. Armado del entrenamiento
 
-Quinta tarea del paso 3. La lista de tareas del paso está en `CURRENT_STATE.md` ("Paso 3: tareas"). Esta tarea hace la pantalla del calendario sobre la API de T18; el armado con los bloques llega en T20.
+Sexta tarea del paso 3. La lista de tareas del paso está en `CURRENT_STATE.md` ("Paso 3: tareas"). Esta tarea hace la pantalla donde se arma un entrenamiento con sus bloques, sobre la API de T18; los nombres de las jugadoras llegan en T21.
 
 ### Qué hacer
 
-- Leer las decisiones 10, 37, 42 y 44, en `diseno.md` la sección 3 (pantallas), y en `PROJECT_MAP.md` los endpoints de `/api/entrenamientos` y `/api/equipos`.
-- Ítem "Calendario" en el menú, después de "Inicio", con la ruta `/calendario` dentro de `Marco`.
-- **Calendario**, con una grilla propia, sin librerías nuevas (decisión 44):
-  - vista por semana y por mes, con botones para ir a la anterior, a la siguiente y a hoy. La semana empieza el lunes, y el día de hoy se distingue;
-  - pide a la API solo las fechas que se ven, también los días de otro mes que completan la grilla;
-  - cada entrenamiento muestra la hora, si tiene, el equipo y el objetivo, en el orden que manda la API. Los cancelados se ven y llevan una etiqueta "Cancelado";
-  - filtro por equipo, que se resuelve en la web. Incluye los equipos archivados, porque pueden tener entrenamientos.
-- **Acciones:**
-  - crear, desde un botón o desde un día, que deja puesta esa fecha;
-  - duplicar, eligiendo fecha y equipo (el mismo equipo viene elegido);
-  - cancelar y reactivar;
-  - borrar con confirmación, que avisa que es definitivo y que se borran también sus bloques.
-- **Formulario de crear** en una ventana, como los de equipos, con los límites de la API: equipo y fecha obligatorios, hora opcional y objetivo opcional de hasta 500 caracteres. Para crear y duplicar se ofrecen los equipos sin archivar. Si no hay ninguno, un aviso con un enlace a Equipos.
-- Las fechas se manejan como `AAAA-MM-DD` en hora local, sin pasar por UTC, para que ningún entrenamiento cambie de día.
-- Carga, error con "Reintentar" y errores de las acciones, como en `Equipos`. Si una acción falla, además del error se recarga el calendario.
-- Tests de Vitest con `apiFalsa.ts`: las dos vistas y el cambio de fechas (con el rango que se pide), el paso de mes y de año, el filtro, crear, duplicar, cancelar, reactivar, borrar con confirmación y los errores. Las funciones de fechas, con sus propios tests.
-- Actualizar `PROJECT_MAP.md` con la ruta, la página y la carpeta nueva.
+- Leer las decisiones 34, 39, 40, 42, 43 y 44, en `diseno.md` las secciones 3 (pantallas) y 6 (modelo de datos), y en `PROJECT_MAP.md` los endpoints de `/api/entrenamientos` y `/api/ejercicios`.
+- **Página** `/entrenamientos/:id`, dentro de `Marco`. Se abre con "Abrir", primera opción del menú de cada entrenamiento en el calendario, y tiene un enlace para volver al calendario. El menú lateral marca "Calendario" como activo.
+- **Datos:** muestra el equipo, que no se cambia (decisión 42), y si está cancelado. Se editan la fecha (obligatoria), la hora (opcional) y el objetivo (opcional, hasta 500 caracteres).
+- **Bloques:**
+  - agregar desde la biblioteca, en una ventana con la búsqueda y los filtros que ya existen (`ejercicios/filtrar.ts`);
+  - agregar uno libre, con título obligatorio de hasta 100 caracteres;
+  - cambiar la duración (entera, de 1 a 180 minutos, opcional) y las notas (hasta 4000 caracteres), y el título solo en los libres. El dibujo no se edita acá (decisión 40);
+  - subir, bajar y quitar con botones (decisión 44);
+  - "Actualizar desde la biblioteca" en los que salen de un ejercicio que todavía existe (`ejercicioId` no es null). Antes se guarda lo pendiente, porque lleva número de versión.
+- **Tiempo total:** la suma de las duraciones, con un aviso si hay bloques sin duración.
+- **Materiales** (decisión 43): de cada uno, la cantidad máxima que pide un solo bloque. La lista `materiales` de la copia trae solo los tipos: la cantidad se cuenta en los elementos de su dibujo.
+- **Guardado automático**, como el del editor (decisión 34): unos 2 segundos después del último cambio, con "Guardando…", "Guardado" o "No se pudo guardar" y un botón para reintentar. Con un 409, avisa y ofrece cargar la versión guardada, sin pisar nada. A tener en cuenta:
+  - el `PUT` manda todo junto, y el bloque que falta en la lista se borra;
+  - un bloque nuevo va sin id; al volver la respuesta hay que tomar su id, o el guardado siguiente lo crea de nuevo. Lo que se cambió mientras se guardaba no se pierde;
+  - un ejercicio agregado sin duración toma la del ejercicio;
+  - un dato inválido (fecha vacía, bloque libre sin título, duración fuera de rango) se marca en la pantalla y no se manda;
+  - al salir de la página hacia otra de la web con cambios válidos sin guardar, se guardan en ese momento. Esto no se copia del editor, que hoy cancela el guardado pendiente y pierde el último cambio.
+- Carga, error con "Reintentar" y "no encontrado", como en `Equipo`.
+- Tests de Vitest con `apiFalsa.ts`: carga y errores, editar los datos, agregar los dos tipos de bloque, ordenar, quitar, actualizar desde la biblioteca, guardado automático (también los ids de los bloques nuevos y los cambios durante un guardado), datos inválidos y 409. El tiempo total y los materiales, con sus propios tests.
+- Actualizar `PROJECT_MAP.md` con la ruta, la página y los archivos nuevos.
 
 ### Archivos
 
-- `web/src/main.tsx` (ruta) y `web/src/Marco.tsx` (menú), con `Marco.test.tsx`.
-- `web/src/paginas/`: `Calendario.tsx`, con su test.
-- `web/src/entrenamientos/`: `tipos.ts`, las funciones de fechas con su test, y las ventanas para crear y duplicar.
-- El patrón a seguir es el de equipos: `paginas/Equipos.tsx`, `paginas/Equipos.test.tsx` y `equipos/`.
+- `web/src/main.tsx` (ruta) y `web/src/Marco.tsx` (que "Calendario" quede activo), con `Marco.test.tsx`.
+- `web/src/paginas/`: `Entrenamiento.tsx`, con su test, y `Calendario.tsx` con el suyo, solo para "Abrir".
+- `web/src/entrenamientos/`: los tipos del entrenamiento completo y de los bloques en `tipos.ts`, las funciones de tiempo total y materiales con su test, y la ventana para elegir un ejercicio.
+- Los patrones a seguir: el guardado automático de `paginas/Editor.tsx`, la lista de `paginas/Biblioteca.tsx` y la página de detalle `paginas/Equipo.tsx`. Se leen, no se cambian.
 - `docs/PROJECT_MAP.md`.
 
 ### Terminado cuando
 
-- Desde el menú se llega al calendario, y se ven los entrenamientos por semana y por mes, con el filtro por equipo.
-- Se puede crear, duplicar, cancelar, reactivar y borrar un entrenamiento desde la pantalla; el borrado pide confirmación.
-- Los errores de la API se ven en la pantalla.
+- Desde el calendario se abre un entrenamiento, y se pueden cambiar su fecha, hora y objetivo.
+- Se pueden agregar bloques de la biblioteca y libres, ordenarlos, editarlos, quitarlos y actualizarlos desde la biblioteca.
+- Se ven el tiempo total y los materiales con su cantidad.
+- Todo se guarda solo, sin duplicar bloques, y un 409 avisa en lugar de pisar los cambios.
 - No hay dependencias nuevas en `web/package.json`.
 - `./mvnw clean verify` pasa en verde y `npm run lint` no da errores.
 
 ### Fuera de alcance
 
 - Cambios en el backend.
-- La pantalla de armado: bloques, tiempo total, materiales y cambiar fecha, hora u objetivo de un entrenamiento ya creado (T20).
-- Nombres de las jugadoras en los bloques (T21) y el inicio (T22).
-- Mover entrenamientos arrastrando, entrenamientos que se repiten solos y plantillas.
-- Estado "realizado" y el registro (paso 5).
+- Nombres de las jugadoras en los bloques y ver la animación del bloque (T21), y el inicio (T22).
+- Editar el dibujo dentro del entrenamiento.
+- Ordenar arrastrando, plantillas y entrenamientos que se repiten solos.
+- Modo cancha (paso 4), y estado "realizado", tiempos reales y registro (paso 5).

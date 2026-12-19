@@ -2,6 +2,13 @@
 
 Una entrada breve por sesión de trabajo, escrita con `/cierre`. La más nueva va primero.
 
+## 2026-12-19 — T19. Calendario en la web
+
+- **Objetivo:** hacer la pantalla del calendario sobre la API de T18.
+- **Resultado:** ítem "Calendario" en el menú y página `/calendario`, con vista por semana y por mes en una grilla propia y filtro por equipo. Al tocar un entrenamiento se abre un menú con duplicar, cancelar o reactivar y borrar con confirmación. Carpeta nueva `web/src/entrenamientos/` con las funciones de fechas en hora local y una sola ventana para crear y duplicar. Al guardar, si el entrenamiento no quedaría a la vista, el calendario va a su fecha y quita el filtro. `PROJECT_MAP.md` actualizado y T20 preparada en `NEXT_ACTION.md`.
+- **Verificaciones:** `./mvnw clean verify` en verde: 137 tests del backend y 196 de Vitest, 53 nuevos; `npm run lint` sin errores. No se probó a mano en el navegador.
+- **Pendientes:** el reemplazo de `ResizeObserver` para los tests quedó solo en `Calendario.test.tsx`; y, visto al preparar T20, el editor pierde el último cambio si se sale antes de que se guarde solo.
+
 ## 2026-12-18 — T18. Entrenamientos en la API
 
 - **Objetivo:** hacer la parte del backend de los entrenamientos y sus bloques, que usan el calendario (T19) y el armado (T20).
