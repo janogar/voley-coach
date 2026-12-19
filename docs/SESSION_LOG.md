@@ -2,6 +2,13 @@
 
 Una entrada breve por sesión de trabajo, escrita con `/cierre`. La más nueva va primero.
 
+## 2026-12-19 — T39. Últimos realizados en el inicio
+
+- **Objetivo:** mostrar en el inicio la sección "Últimos realizados" con los últimos 5 entrenamientos en estado `REALIZADO` (fecha, equipo y objetivo opcional), ordenados del más reciente al más antiguo y con enlace directo a `/entrenamientos/:id/registro` (decisión 58).
+- **Resultado:** creado `web/src/entrenamientos/UltimosRealizados.tsx` reutilizando `GET /api/entrenamientos?desde=<hoy-365>&hasta=<hoy>`, `trasGuardar`, `fechaLarga`, estado vacío claro y reintento ante error; montado en `web/src/Inicio.tsx` debajo de `ProximoEntrenamiento`; agregados 7 tests en `web/src/entrenamientos/UltimosRealizados.test.tsx` y actualizados/ampliados los de `web/src/Inicio.test.tsx` (+2 tests). Actualizados `PROJECT_MAP.md`, `CURRENT_STATE.md` y preparada T40 en `NEXT_ACTION.md`.
+- **Verificaciones:** `npm run lint` sin errores; `./mvnw clean verify` en verde (`BUILD SUCCESS`: 163 tests del backend y 463/463 de Vitest en 30 archivos; 626 tests en total). Sin prueba manual en navegador.
+- **Pendientes:** ninguno.
+
 ## 2026-12-19 — T38. Tiempos del cronómetro en el registro
 
 - **Objetivo:** guardar localmente por usuario y entrenamiento los tiempos medidos con el cronómetro por bloque en modo cancha y prellenar con ellos `minutosReales` al abrir el registro (online y `modo-offline`), sin pisar valores guardados o editados a mano y limpiándolos al cerrar sesión o cambiar de usuario.
