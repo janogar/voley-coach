@@ -2,6 +2,13 @@
 
 Una entrada breve por sesión de trabajo, escrita con `/cierre`. La más nueva va primero.
 
+## 2026-12-19 — T34. Pantalla de registro con conexión
+
+- **Objetivo:** crear la pantalla de registro con conexión (bloques hechos/minutos reales, nota general, marcar como realizado y volver a planificado), conectarla desde el calendario y el armado y dejar el armado de solo lectura cuando el entrenamiento está realizado.
+- **Resultado:** agregado `REALIZADO` y los tipos de registro en `web/src/entrenamientos/tipos.ts`; creada `web/src/paginas/Registro.tsx` en `/entrenamientos/:id/registro` (guardado automático con cola secuencial, preservación de `jugadoras`, manejo de 409 con recarga, cambio entre `PLANIFICADO` y `REALIZADO`, y solo lectura en `CANCELADO`); actualizados `Calendario.tsx` (badge/etiqueta `Realizado`, acceso `Registro`, ocultar cancelar/reactivar cuando está realizado) y `Entrenamiento.tsx` (badge `Realizado`, botón `Abrir registro`, aviso y plan de solo lectura sin pedir plantel); agregados 19 tests de Vitest (`Registro.test.tsx`, `Calendario.test.tsx` y `Entrenamiento.test.tsx`). Actualizados `PROJECT_MAP.md`, `CURRENT_STATE.md` y preparada T35 en `NEXT_ACTION.md`.
+- **Verificaciones:** `./mvnw clean verify` en verde (163 tests del backend y 423 de Vitest, 0 fallos, 0 errores) y `npm run lint` sin errores.
+- **Pendientes:** ninguno.
+
 ## 2026-12-19 — T33. Registro en la API
 
 - **Objetivo:** agregar el estado `REALIZADO`, la API del registro de entrenamientos (`GET`/`PUT /api/entrenamientos/{id}/registro`), el bloqueo del plan cuando está realizado y el impedimento de borrar jugadoras con datos en un registro.

@@ -490,6 +490,31 @@ describe('Calendario', () => {
     const opciones = screen.getAllByRole('menuitem')
     expect(opciones[0]).toHaveTextContent('Abrir')
     expect(opciones[0]).toHaveAttribute('href', '/entrenamientos/7')
+    expect(opciones[1]).toHaveTextContent('Registro')
+    expect(opciones[1]).toHaveAttribute('href', '/entrenamientos/7/registro')
+  })
+
+  it('muestra el estado Realizado en semana y mes, y oculta cancelar y reactivar manteniendo registro, duplicar y borrar', async () => {
+    apiFalsa({
+      [`GET ${SEMANA}`]: json([entrenamiento({ id: 8, hora: '17:00', estado: 'REALIZADO' })]),
+      [`GET ${MES}`]: json([entrenamiento({ id: 8, hora: '17:00', estado: 'REALIZADO' })]),
+      'GET /api/equipos': json(EQUIPOS),
+    })
+    montar()
+    const boton = await screen.findByRole('button', { name: /17:00/ })
+    expect(boton).toHaveTextContent('Realizado')
+
+    await abrirMenu('miércoles 18 de marzo de 2026', /17:00/)
+    expect(screen.getByRole('menuitem', { name: 'Abrir' })).toHaveAttribute('href', '/entrenamientos/8')
+    expect(screen.getByRole('menuitem', { name: 'Registro' })).toHaveAttribute('href', '/entrenamientos/8/registro')
+    expect(screen.getByRole('menuitem', { name: 'Duplicar' })).toBeInTheDocument()
+    expect(screen.getByRole('menuitem', { name: 'Borrar' })).toBeInTheDocument()
+    expect(screen.queryByRole('menuitem', { name: 'Cancelar entrenamiento' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('menuitem', { name: 'Reactivar' })).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Mes' }))
+    await screen.findByRole('heading', { level: 2, name: 'Marzo de 2026' })
+    expect(await dia('miércoles 18 de marzo de 2026').findByRole('button', { name: /17:00/ })).toHaveTextContent('Realizado')
   })
 
   it('sin equipos sin archivar, duplicar avisa lo mismo con su texto', async () => {

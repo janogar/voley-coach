@@ -18,6 +18,7 @@ import { Equipos } from './paginas/Equipos'
 import { Login } from './paginas/Login'
 import { ModoCancha } from './paginas/ModoCancha'
 import { NoEncontrada } from './paginas/NoEncontrada'
+import { Registro } from './paginas/Registro'
 import { ProveedorSesion } from './sesion/ProveedorSesion'
 import { RequiereSesion } from './sesion/RequiereSesion'
 
@@ -49,6 +50,7 @@ const router = createBrowserRouter([
               { path: '/equipos', element: <Equipos /> },
               { path: '/equipos/:id', element: <Equipo /> },
               { path: '/entrenamientos/:id', element: <Entrenamiento /> },
+              { path: '/entrenamientos/:id/registro', element: <Registro /> },
             ],
           },
           { path: '/ejercicios/:id', element: <Editor /> },

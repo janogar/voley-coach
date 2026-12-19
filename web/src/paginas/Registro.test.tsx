@@ -1,0 +1,700 @@
+import { MantineProvider } from '@mantine/core'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { createMemoryRouter } from 'react-router'
+import { RouterProvider } from 'react-router/dom'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+import type { RegistroRequest, RegistroResponse } from '../entrenamientos/tipos'
+import { Marco } from '../Marco'
+import { ProveedorSesion } from '../sesion/ProveedorSesion'
+import { RequiereSesion } from '../sesion/RequiereSesion'
+import { apiFalsa, json, jwt, type Pedido, problema, sesionCon } from '../test/apiFalsa'
+import { Calendario } from './Calendario'
+import { Entrenamiento } from './Entrenamiento'
+import { Registro } from './Registro'
+
+const RUTA = '/api/entrenamientos/1/registro'
+const RUTA_ENTRENAMIENTO = '/api/entrenamientos/1'
+
+function bloqueEjercicio(datos: Record<string, unknown> = {}) {
+  return {
+    bloqueId: 11,
+    tipo: 'EJERCICIO',
+    titulo: 'Saque',
+    duracionMinutos: 15,
+    hecho: true,
+    minutosReales: null,
+    ...datos,
+  }
+}
+
+function bloqueLibre(datos: Record<string, unknown> = {}) {
+  return {
+    bloqueId: 12,
+    tipo: 'LIBRE',
+    titulo: 'Charla',
+    duracionMinutos: null,
+    hecho: true,
+    minutosReales: null,
+    ...datos,
+  }
+}
+
+function registro(datos: Record<string, unknown> = {}): RegistroResponse {
+  return {
+    entrenamientoId: 1,
+    equipoId: 1,
+    equipoNombre: 'Sub 16',
+    fecha: '2026-03-18',
+    hora: '18:30',
+    objetivo: 'Mejorar el saque',
+    estado: 'PLANIFICADO',
+    notaGeneral: null,
+    version: null,
+    creadoEn: null,
+    actualizadoEn: null,
+    bloques: [bloqueEjercicio(), bloqueLibre()],
+    jugadoras: [
+      {
+        jugadoraId: 1,
+        nombre: 'Ana',
+        numero: 7,
+        puesto: 'PUNTA',
+        activa: true,
+        asistencia: null,
+        nota: null,
+      },
+    ],
+    ...datos,
+  } as RegistroResponse
+}
+
+function ecoDe(base: RegistroResponse) {
+  let estado = base.estado
+  let version = base.version
+  let notaGeneral = base.notaGeneral
+  let bloques = base.bloques
+  let jugadoras = base.jugadoras
+
+  return (pedido: Pedido) => {
+    const cuerpo = pedido.cuerpo as RegistroRequest
+    version = version === null ? 0 : version + 1
+    estado = cuerpo.realizado ? 'REALIZADO' : 'PLANIFICADO'
+    notaGeneral = cuerpo.notaGeneral
+    bloques = bloques.map((b) => {
+      const enviado = cuerpo.bloques.find((x) => x.bloqueId === b.bloqueId)
+      return enviado ? { ...b, hecho: enviado.hecho, minutosReales: enviado.minutosReales } : b
+    })
+    jugadoras = jugadoras.map((j) => {
+      const enviada = cuerpo.jugadoras.find((x) => x.jugadoraId === j.jugadoraId)
+      return enviada ? { ...j, asistencia: enviada.asistencia, nota: enviada.nota } : { ...j, asistencia: null, nota: null }
+    })
+    return json({
+      ...base,
+      estado,
+      version,
+      notaGeneral,
+      creadoEn: base.creadoEn ?? '2026-03-18T20:00:00Z',
+      actualizadoEn: '2026-03-18T20:01:00Z',
+      bloques,
+      jugadoras,
+    })
+  }
+}
+
+function pendiente<T>() {
+  let resolver!: (valor: T) => void
+  const promesa = new Promise<T>((r) => {
+    resolver = r
+  })
+  return { promesa, resolver }
+}
+
+function montar(ruta = '/entrenamientos/1/registro') {
+  const router = createMemoryRouter(
+    [
+      { path: '/entrenamientos/:id/registro', element: <Registro /> },
+      { path: '/entrenamientos/:id', element: <p>Pantalla del armado</p> },
+      { path: '/calendario', element: <p>Pantalla del calendario</p> },
+    ],
+    { initialEntries: [ruta] },
+  )
+  return render(
+    <MantineProvider env="test">
+      <RouterProvider router={router} />
+    </MantineProvider>,
+  )
+}
+
+async function abrir(nombre = /Sub 16/) {
+  montar()
+  await screen.findByRole('heading', { name: nombre, level: 1 })
+  vi.useFakeTimers()
+}
+
+async function avanzar(ms: number) {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(ms)
+  })
+}
+
+function bloque(nombre: string) {
+  return within(screen.getByRole('group', { name: nombre }))
+}
+
+function de(pedidos: Pedido[], metodo: string) {
+  return pedidos.filter((p) => p.metodo === metodo)
+}
+
+function estadoGuardado() {
+  return screen.getByRole('status')
+}
+
+afterEach(() => {
+  vi.useRealTimers()
+})
+
+describe('Registro', () => {
+  it('carga los datos del entrenamiento, los bloques en orden, enlaces y estado Guardado', async () => {
+    const pedidos = apiFalsa({
+      [`GET ${RUTA}`]: json(registro()),
+    })
+    montar()
+
+    expect(screen.getByLabelText('Cargando')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Registro — Sub 16' })).toBeInTheDocument()
+    expect(screen.getByText('Planificado')).toBeInTheDocument()
+    expect(screen.getByText('miércoles 18 de marzo de 2026 · 18:30')).toBeInTheDocument()
+    expect(screen.getByText('Mejorar el saque')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Volver al armado' })).toHaveAttribute('href', '/entrenamientos/1')
+    expect(screen.getByRole('link', { name: 'Volver al calendario' })).toHaveAttribute('href', '/calendario')
+    expect(estadoGuardado()).toHaveTextContent('Guardado')
+    expect(screen.getByRole('button', { name: 'Marcar como realizado' })).toBeInTheDocument()
+
+    const grupos = screen.getAllByRole('group')
+    expect(grupos.map((g) => g.getAttribute('aria-label'))).toEqual(['Bloque 1: Saque', 'Bloque 2: Charla'])
+
+    const primero = bloque('Bloque 1: Saque')
+    expect(primero.getByText('Ejercicio')).toBeInTheDocument()
+    expect(primero.getByText('Previsto: 15 min')).toBeInTheDocument()
+    expect(primero.getByRole('switch', { name: 'Hecho' })).toBeChecked()
+    expect(primero.getByLabelText('Minutos reales')).toHaveValue('')
+
+    const segundo = bloque('Bloque 2: Charla')
+    expect(segundo.getByText('Libre')).toBeInTheDocument()
+    expect(segundo.getByText('Sin duración prevista')).toBeInTheDocument()
+    expect(segundo.getByRole('switch', { name: 'Hecho' })).toBeChecked()
+    expect(segundo.getByLabelText('Minutos reales')).toHaveValue('')
+
+    expect(screen.getByLabelText('Nota general')).toHaveValue('')
+    expect(pedidos).toHaveLength(1)
+  })
+
+  it('con un entrenamiento sin bloques lo avisa', async () => {
+    apiFalsa({ [`GET ${RUTA}`]: json(registro({ bloques: [], hora: null, objetivo: null })) })
+    montar()
+
+    expect(await screen.findByText('Este entrenamiento no tiene bloques.')).toBeInTheDocument()
+    expect(screen.getByText('miércoles 18 de marzo de 2026')).toBeInTheDocument()
+  })
+
+  it('si falla la carga muestra el detalle y Reintentar vuelve a pedir', async () => {
+    let gets = 0
+    const pedidos = apiFalsa({
+      [`GET ${RUTA}`]: () => (++gets === 1 ? problema(500, 'Internal Server Error', 'Falló la base') : json(registro())),
+    })
+    montar()
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Falló la base')
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Registro — Sub 16' })).toBeInTheDocument()
+    expect(pedidos).toHaveLength(2)
+  })
+
+  it('un 404 muestra "Entrenamiento no encontrado" con enlace al calendario', async () => {
+    apiFalsa({ [`GET ${RUTA}`]: problema(404, 'Not Found', 'No existe') })
+    montar()
+
+    expect(await screen.findByRole('heading', { name: 'Entrenamiento no encontrado' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Volver al calendario' })).toHaveAttribute('href', '/calendario')
+  })
+
+  it('un id no numérico muestra "Entrenamiento no encontrado" sin llamar a la API', () => {
+    const pedidos = apiFalsa({})
+    montar('/entrenamientos/abc/registro')
+
+    expect(screen.getByRole('heading', { name: 'Entrenamiento no encontrado' })).toBeInTheDocument()
+    expect(pedidos).toHaveLength(0)
+  })
+
+  it('guarda automáticamente a los 2 s, manda version null la primera vez y preserva jugadoras con datos', async () => {
+    const base = registro({
+      jugadoras: [
+        {
+          jugadoraId: 1,
+          nombre: 'Ana',
+          numero: 7,
+          puesto: 'PUNTA',
+          activa: true,
+          asistencia: 'PRESENTE',
+          nota: 'Buen saque',
+        },
+        {
+          jugadoraId: 2,
+          nombre: 'Bea',
+          numero: 4,
+          puesto: 'LIBERO',
+          activa: true,
+          asistencia: null,
+          nota: '   ',
+        },
+      ],
+    })
+    const pedidos = apiFalsa({
+      [`GET ${RUTA}`]: json(base),
+      [`PUT ${RUTA}`]: ecoDe(base),
+    })
+    await abrir()
+
+    fireEvent.click(bloque('Bloque 1: Saque').getByRole('switch', { name: 'Hecho' }))
+    expect(estadoGuardado()).toHaveTextContent('Cambios sin guardar')
+    await avanzar(1900)
+    fireEvent.change(bloque('Bloque 1: Saque').getByLabelText('Minutos reales'), { target: { value: '0' } })
+    fireEvent.change(bloque('Bloque 2: Charla').getByLabelText('Minutos reales'), { target: { value: '05' } })
+    fireEvent.change(screen.getByLabelText('Nota general'), { target: { value: '  Muy bien  ' } })
+    await avanzar(1900)
+    expect(de(pedidos, 'PUT')).toHaveLength(0)
+
+    await avanzar(100)
+    const puts = de(pedidos, 'PUT')
+    expect(puts).toHaveLength(1)
+    expect(puts[0].cuerpo).toEqual({
+      notaGeneral: 'Muy bien',
+      realizado: false,
+      version: null,
+      bloques: [
+        { bloqueId: 11, hecho: false, minutosReales: 0 },
+        { bloqueId: 12, hecho: true, minutosReales: 5 },
+      ],
+      jugadoras: [{ jugadoraId: 1, asistencia: 'PRESENTE', nota: 'Buen saque' }],
+    })
+    expect(estadoGuardado()).toHaveTextContent('Guardado')
+
+    fireEvent.change(bloque('Bloque 2: Charla').getByLabelText('Minutos reales'), { target: { value: '' } })
+    fireEvent.change(screen.getByLabelText('Nota general'), { target: { value: '   ' } })
+    await avanzar(2000)
+    expect(de(pedidos, 'PUT')).toHaveLength(2)
+    expect(de(pedidos, 'PUT')[1].cuerpo).toEqual({
+      notaGeneral: null,
+      realizado: false,
+      version: 0,
+      bloques: [
+        { bloqueId: 11, hecho: false, minutosReales: 0 },
+        { bloqueId: 12, hecho: true, minutosReales: null },
+      ],
+      jugadoras: [{ jugadoraId: 1, asistencia: 'PRESENTE', nota: 'Buen saque' }],
+    })
+  })
+
+  it('valida minutos reales (0 a 600), no guarda ni deja marcar realizado con error y guarda al corregir', async () => {
+    const base = registro()
+    const pedidos = apiFalsa({
+      [`GET ${RUTA}`]: json(base),
+      [`PUT ${RUTA}`]: ecoDe(base),
+    })
+    await abrir()
+
+    fireEvent.change(bloque('Bloque 1: Saque').getByLabelText('Minutos reales'), { target: { value: '601' } })
+    expect(bloque('Bloque 1: Saque').getByText('Tiene que ser un número entero de 0 a 600')).toBeInTheDocument()
+    expect(estadoGuardado()).toHaveTextContent('Hay datos para corregir')
+    expect(screen.getByRole('button', { name: 'Marcar como realizado' })).toBeDisabled()
+    await avanzar(10000)
+    expect(de(pedidos, 'PUT')).toHaveLength(0)
+
+    fireEvent.change(bloque('Bloque 1: Saque').getByLabelText('Minutos reales'), { target: { value: '1000' } })
+    expect(bloque('Bloque 1: Saque').getByText('Tiene que ser un número entero de 0 a 600')).toBeInTheDocument()
+    await avanzar(10000)
+    expect(de(pedidos, 'PUT')).toHaveLength(0)
+
+    fireEvent.change(bloque('Bloque 1: Saque').getByLabelText('Minutos reales'), { target: { value: '-1' } })
+    expect(bloque('Bloque 1: Saque').getByLabelText('Minutos reales')).toHaveValue('1')
+
+    fireEvent.change(bloque('Bloque 1: Saque').getByLabelText('Minutos reales'), { target: { value: '600' } })
+    expect(estadoGuardado()).toHaveTextContent('Cambios sin guardar')
+    expect(screen.getByRole('button', { name: 'Marcar como realizado' })).toBeEnabled()
+    await avanzar(2000)
+    expect(de(pedidos, 'PUT')).toHaveLength(1)
+    expect(de(pedidos, 'PUT')[0].cuerpo).toMatchObject({
+      bloques: [
+        { bloqueId: 11, hecho: true, minutosReales: 600 },
+        { bloqueId: 12, hecho: true, minutosReales: null },
+      ],
+    })
+  })
+
+  it('encola un PUT a la vez y un cambio durante el guardado no se pierde ni se pisa', async () => {
+    const base = registro()
+    const responder = ecoDe(base)
+    const primero = pendiente<Response>()
+    let puts = 0
+    let enCurso = 0
+    let maximo = 0
+    const pedidos = apiFalsa({
+      [`GET ${RUTA}`]: json(base),
+      [`PUT ${RUTA}`]: async (p) => {
+        puts += 1
+        enCurso += 1
+        maximo = Math.max(maximo, enCurso)
+        const respuesta = puts === 1 ? await primero.promesa : responder(p)
+        enCurso -= 1
+        return respuesta
+      },
+    })
+    await abrir()
+
+    fireEvent.change(screen.getByLabelText('Nota general'), { target: { value: 'Primera' } })
+    await avanzar(2000)
+    expect(estadoGuardado()).toHaveTextContent('Guardando…')
+
+    fireEvent.change(screen.getByLabelText('Nota general'), { target: { value: 'Segunda' } })
+    fireEvent.change(bloque('Bloque 1: Saque').getByLabelText('Minutos reales'), { target: { value: '18' } })
+    await avanzar(5000)
+    expect(de(pedidos, 'PUT')).toHaveLength(1)
+
+    await act(async () => {
+      primero.resolver(responder(de(pedidos, 'PUT')[0]))
+    })
+    expect(screen.getByLabelText('Nota general')).toHaveValue('Segunda')
+    expect(bloque('Bloque 1: Saque').getByLabelText('Minutos reales')).toHaveValue('18')
+    expect(estadoGuardado()).toHaveTextContent('Cambios sin guardar')
+
+    await avanzar(2000)
+    const lista = de(pedidos, 'PUT')
+    expect(lista).toHaveLength(2)
+    expect(lista[1].cuerpo).toMatchObject({
+      version: 0,
+      notaGeneral: 'Segunda',
+      bloques: [
+        { bloqueId: 11, hecho: true, minutosReales: 18 },
+        { bloqueId: 12, hecho: true, minutosReales: null },
+      ],
+    })
+    expect(maximo).toBe(1)
+    expect(estadoGuardado()).toHaveTextContent('Guardado')
+  })
+
+  it('Marcar como realizado y Volver a planificado cambian el estado de inmediato sin perder lo cargado', async () => {
+    const base = registro()
+    const pedidos = apiFalsa({
+      [`GET ${RUTA}`]: json(base),
+      [`PUT ${RUTA}`]: ecoDe(base),
+    })
+    await abrir()
+
+    fireEvent.change(bloque('Bloque 1: Saque').getByLabelText('Minutos reales'), { target: { value: '12' } })
+    fireEvent.change(screen.getByLabelText('Nota general'), { target: { value: 'Gran actitud' } })
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Marcar como realizado' }))
+    })
+
+    const puts = de(pedidos, 'PUT')
+    expect(puts).toHaveLength(1)
+    expect(puts[0].cuerpo).toMatchObject({
+      realizado: true,
+      version: null,
+      notaGeneral: 'Gran actitud',
+      bloques: [
+        { bloqueId: 11, hecho: true, minutosReales: 12 },
+        { bloqueId: 12, hecho: true, minutosReales: null },
+      ],
+    })
+    expect(screen.getByText('Realizado')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Volver a planificado' })).toBeInTheDocument()
+    expect(estadoGuardado()).toHaveTextContent('Guardado')
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Volver a planificado' }))
+    })
+    expect(de(pedidos, 'PUT')).toHaveLength(2)
+    expect(de(pedidos, 'PUT')[1].cuerpo).toMatchObject({
+      realizado: false,
+      version: 0,
+      notaGeneral: 'Gran actitud',
+      bloques: [
+        { bloqueId: 11, hecho: true, minutosReales: 12 },
+        { bloqueId: 12, hecho: true, minutosReales: null },
+      ],
+    })
+    expect(screen.getByText('Planificado')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Marcar como realizado' })).toBeInTheDocument()
+    expect(bloque('Bloque 1: Saque').getByLabelText('Minutos reales')).toHaveValue('12')
+    expect(screen.getByLabelText('Nota general')).toHaveValue('Gran actitud')
+  })
+
+  it('si falla el PUT muestra el error y Reintentar reenvía la misma intención de estado', async () => {
+    const base = registro()
+    const responder = ecoDe(base)
+    let puts = 0
+    const pedidos = apiFalsa({
+      [`GET ${RUTA}`]: json(base),
+      [`PUT ${RUTA}`]: (p) => (++puts === 1 ? problema(500, 'Internal Server Error', 'Error temporal') : responder(p)),
+    })
+    await abrir()
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Marcar como realizado' }))
+    })
+    expect(estadoGuardado()).toHaveTextContent('No se pudo guardar')
+    expect(screen.getByRole('alert')).toHaveTextContent('Error temporal')
+    expect(screen.getByText('Planificado')).toBeInTheDocument()
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+    })
+    expect(de(pedidos, 'PUT')).toHaveLength(2)
+    expect(de(pedidos, 'PUT')[1].cuerpo).toMatchObject({ realizado: true, version: null })
+    expect(screen.getByText('Realizado')).toBeInTheDocument()
+    expect(estadoGuardado()).toHaveTextContent('Guardado')
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('ante un 409 avisa, detiene el guardado automático y permite cargar la versión guardada', async () => {
+    let gets = 0
+    const pedidos = apiFalsa({
+      [`GET ${RUTA}`]: () =>
+        ++gets === 1
+          ? json(registro())
+          : json(
+              registro({
+                estado: 'REALIZADO',
+                version: 5,
+                notaGeneral: 'Del otro dispositivo',
+                bloques: [bloqueEjercicio({ hecho: false, minutosReales: 20 }), bloqueLibre()],
+              }),
+            ),
+      [`PUT ${RUTA}`]: problema(409, 'Conflict', 'Este registro se guardó desde otro lado.'),
+    })
+    await abrir()
+
+    fireEvent.change(screen.getByLabelText('Nota general'), { target: { value: 'Mío' } })
+    await avanzar(2000)
+
+    expect(estadoGuardado()).toHaveTextContent('No se pudo guardar')
+    expect(within(screen.getByRole('alert')).getByText('Otro dispositivo guardó este registro')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Marcar como realizado' })).toBeDisabled()
+    expect(de(pedidos, 'PUT')).toHaveLength(1)
+
+    fireEvent.change(screen.getByLabelText('Nota general'), { target: { value: 'Mío otra vez' } })
+    await avanzar(10000)
+    expect(de(pedidos, 'PUT')).toHaveLength(1)
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Cargar la versión guardada' }))
+    })
+    expect(screen.getByLabelText('Nota general')).toHaveValue('Del otro dispositivo')
+    expect(bloque('Bloque 1: Saque').getByRole('switch', { name: 'Hecho' })).not.toBeChecked()
+    expect(bloque('Bloque 1: Saque').getByLabelText('Minutos reales')).toHaveValue('20')
+    expect(screen.getByText('Realizado')).toBeInTheDocument()
+    expect(estadoGuardado()).toHaveTextContent('Guardado')
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('un entrenamiento cancelado muestra el aviso y deja todo de solo lectura sin guardar', async () => {
+    const pedidos = apiFalsa({
+      [`GET ${RUTA}`]: json(registro({ estado: 'CANCELADO', notaGeneral: 'Cancelada' })),
+    })
+    await abrir()
+
+    expect(screen.getByText('Cancelado')).toBeInTheDocument()
+    expect(screen.getByText('Entrenamiento cancelado')).toBeInTheDocument()
+    expect(bloque('Bloque 1: Saque').getByRole('switch', { name: 'Hecho' })).toBeDisabled()
+    expect(bloque('Bloque 1: Saque').getByLabelText('Minutos reales')).toBeDisabled()
+    expect(screen.getByLabelText('Nota general')).toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'Marcar como realizado' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Volver a planificado' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+
+    await avanzar(5000)
+    expect(de(pedidos, 'PUT')).toHaveLength(0)
+  })
+
+  it('al salir con cambios válidos manda el PUT inmediato', async () => {
+    const base = registro()
+    const pedidos = apiFalsa({
+      [`GET ${RUTA}`]: json(base),
+      [`PUT ${RUTA}`]: ecoDe(base),
+    })
+    await abrir()
+
+    fireEvent.change(screen.getByLabelText('Nota general'), { target: { value: 'Salí rápido' } })
+    await act(async () => {
+      fireEvent.click(screen.getByRole('link', { name: 'Volver al calendario' }))
+    })
+
+    expect(screen.getByText('Pantalla del calendario')).toBeInTheDocument()
+    expect(de(pedidos, 'PUT')).toHaveLength(1)
+    expect(de(pedidos, 'PUT')[0].cuerpo).toMatchObject({ notaGeneral: 'Salí rápido', version: null })
+  })
+
+  it('al volver al armado o al calendario, la siguiente pantalla espera a que termine el guardado de salida', async () => {
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    )
+    const base = registro()
+    const guardado = pendiente<Response>()
+    let getsArmado = 0
+    const pedidos = apiFalsa({
+      [`GET ${RUTA}`]: json(base),
+      [`PUT ${RUTA}`]: () => guardado.promesa,
+      [`GET ${RUTA_ENTRENAMIENTO}`]: () => {
+        getsArmado += 1
+        return json({
+          id: 1,
+          equipoId: 1,
+          equipoNombre: 'Sub 16',
+          fecha: '2026-03-18',
+          hora: '18:30',
+          objetivo: 'Mejorar el saque',
+          estado: 'REALIZADO',
+          version: 4,
+          creadoEn: '2026-03-01T00:00:00Z',
+          actualizadoEn: '2026-03-01T00:00:00Z',
+          bloques: [],
+        })
+      },
+    })
+    const router = createMemoryRouter(
+      [
+        { path: '/entrenamientos/:id/registro', element: <Registro /> },
+        { path: '/entrenamientos/:id', element: <Entrenamiento /> },
+        { path: '/calendario', element: <Calendario /> },
+      ],
+      { initialEntries: ['/entrenamientos/1/registro'] },
+    )
+    render(
+      <MantineProvider env="test">
+        <RouterProvider router={router} />
+      </MantineProvider>,
+    )
+    await screen.findByRole('heading', { level: 1, name: 'Registro — Sub 16' })
+
+    fireEvent.change(screen.getByLabelText('Nota general'), { target: { value: 'Antes de salir' } })
+    await act(async () => {
+      fireEvent.click(screen.getByRole('link', { name: 'Volver al armado' }))
+    })
+    expect(de(pedidos, 'PUT')).toHaveLength(1)
+    expect(getsArmado).toBe(0)
+
+    await act(async () => {
+      guardado.resolver(ecoDe(base)(de(pedidos, 'PUT')[0]))
+    })
+    await waitFor(() => expect(getsArmado).toBe(1))
+    expect(await screen.findByRole('heading', { name: 'Sub 16' })).toBeInTheDocument()
+  })
+
+  it('al abrir el registro desde el armado con cambios pendientes, espera al PUT del armado', async () => {
+    const guardado = pendiente<Response>()
+    let getsRegistro = 0
+    const pedidos = apiFalsa({
+      [`GET ${RUTA_ENTRENAMIENTO}`]: json({
+        id: 1,
+        equipoId: 1,
+        equipoNombre: 'Sub 16',
+        fecha: '2026-03-18',
+        hora: '18:30',
+        objetivo: 'Viejo',
+        estado: 'PLANIFICADO',
+        version: 3,
+        creadoEn: '2026-03-01T00:00:00Z',
+        actualizadoEn: '2026-03-01T00:00:00Z',
+        bloques: [],
+      }),
+      [`PUT ${RUTA_ENTRENAMIENTO}`]: () => guardado.promesa,
+      [`GET ${RUTA}`]: () => {
+        getsRegistro += 1
+        return json(registro({ objetivo: 'Nuevo', bloques: [] }))
+      },
+    })
+    const router = createMemoryRouter(
+      [
+        { path: '/entrenamientos/:id', element: <Entrenamiento /> },
+        { path: '/entrenamientos/:id/registro', element: <Registro /> },
+      ],
+      { initialEntries: ['/entrenamientos/1'] },
+    )
+    render(
+      <MantineProvider env="test">
+        <RouterProvider router={router} />
+      </MantineProvider>,
+    )
+    await screen.findByRole('heading', { name: 'Sub 16' })
+
+    fireEvent.change(screen.getByLabelText('Objetivo'), { target: { value: 'Nuevo' } })
+    await act(async () => {
+      fireEvent.click(screen.getByRole('link', { name: 'Abrir registro' }))
+    })
+    expect(de(pedidos, 'PUT')).toHaveLength(1)
+    expect(getsRegistro).toBe(0)
+
+    await act(async () => {
+      guardado.resolver(
+        json({
+          id: 1,
+          equipoId: 1,
+          equipoNombre: 'Sub 16',
+          fecha: '2026-03-18',
+          hora: '18:30',
+          objetivo: 'Nuevo',
+          estado: 'PLANIFICADO',
+          version: 4,
+          creadoEn: '2026-03-01T00:00:00Z',
+          actualizadoEn: '2026-03-01T00:00:00Z',
+          bloques: [],
+        }),
+      )
+    })
+    await waitFor(() => expect(getsRegistro).toBe(1))
+    expect(await screen.findByText('Nuevo')).toBeInTheDocument()
+  })
+
+  it('dentro de Marco marca Calendario como activo', async () => {
+    apiFalsa({
+      'POST /api/auth/refresh': sesionCon(jwt()),
+      [`GET ${RUTA}`]: json(registro()),
+    })
+    const router = createMemoryRouter(
+      [
+        {
+          element: <ProveedorSesion />,
+          children: [
+            {
+              element: <RequiereSesion />,
+              children: [
+                {
+                  element: <Marco />,
+                  children: [{ path: '/entrenamientos/:id/registro', element: <Registro /> }],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+      { initialEntries: ['/entrenamientos/1/registro'] },
+    )
+    render(
+      <MantineProvider env="test">
+        <RouterProvider router={router} />
+      </MantineProvider>,
+    )
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Registro — Sub 16' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Calendario' })).toHaveAttribute('data-active', 'true')
+    expect(screen.getByRole('link', { name: 'Inicio' })).not.toHaveAttribute('data-active')
+  })
+})

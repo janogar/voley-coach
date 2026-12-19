@@ -113,6 +113,7 @@ function Dia({
         </Group>
         {entrenamientos.map((e) => {
           const cancelado = e.estado === 'CANCELADO'
+          const realizado = e.estado === 'REALIZADO'
           return (
             <Menu key={e.id} position="bottom-start">
               <Menu.Target>
@@ -154,6 +155,18 @@ function Dia({
                         </Badge>
                       </Group>
                     )}
+                    {realizado && recortar && (
+                      <Text fz={{ base: 9, md: 'xs' }} c="green">
+                        Realizado
+                      </Text>
+                    )}
+                    {realizado && !recortar && (
+                      <Group gap="xs">
+                        <Badge color="green" size="xs" px={4} tt="none">
+                          Realizado
+                        </Badge>
+                      </Group>
+                    )}
                   </Stack>
                 </UnstyledButton>
               </Menu.Target>
@@ -161,10 +174,15 @@ function Dia({
                 <Menu.Item component={Link} to={`/entrenamientos/${e.id}`}>
                   Abrir
                 </Menu.Item>
-                <Menu.Item onClick={() => alDuplicar(e)}>Duplicar</Menu.Item>
-                <Menu.Item disabled={trabajando} onClick={() => alCambiarEstado(e)}>
-                  {cancelado ? 'Reactivar' : 'Cancelar entrenamiento'}
+                <Menu.Item component={Link} to={`/entrenamientos/${e.id}/registro`}>
+                  Registro
                 </Menu.Item>
+                <Menu.Item onClick={() => alDuplicar(e)}>Duplicar</Menu.Item>
+                {!realizado && (
+                  <Menu.Item disabled={trabajando} onClick={() => alCambiarEstado(e)}>
+                    {cancelado ? 'Reactivar' : 'Cancelar entrenamiento'}
+                  </Menu.Item>
+                )}
                 <Menu.Item color="red" onClick={() => alBorrar(e)}>
                   Borrar
                 </Menu.Item>
