@@ -11,6 +11,13 @@ const ENLACES = [
   { ruta: '/equipos', texto: 'Equipos' },
 ]
 
+// El calendario también es la sección de un entrenamiento abierto.
+function activo(ruta: string, pathname: string): boolean {
+  if (ruta === '/') return pathname === '/'
+  if (ruta === '/calendario' && pathname.startsWith('/entrenamientos')) return true
+  return pathname.startsWith(ruta)
+}
+
 export function Marco() {
   const { salir } = useSesion()
   const navigate = useNavigate()
@@ -49,7 +56,7 @@ export function Marco() {
             component={Link}
             to={enlace.ruta}
             label={enlace.texto}
-            active={enlace.ruta === '/' ? pathname === '/' : pathname.startsWith(enlace.ruta)}
+            active={activo(enlace.ruta, pathname)}
             onClick={close}
           />
         ))}

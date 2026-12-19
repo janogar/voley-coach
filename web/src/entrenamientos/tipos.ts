@@ -1,3 +1,5 @@
+import type { Nivel, Objetivo } from '../ejercicios/tipos'
+
 export type EstadoEntrenamiento = 'PLANIFICADO' | 'CANCELADO'
 
 /** Un entrenamiento como lo devuelve la lista de un rango de fechas (sin los bloques). */
@@ -28,4 +30,52 @@ export interface DatosEntrenamiento {
 export interface DatosDuplicado {
   fecha: string
   equipoId: number
+}
+
+export type TipoBloque = 'EJERCICIO' | 'LIBRE'
+
+/** La copia del ejercicio que lleva un bloque; el dibujo se guarda tal cual, sin interpretarlo. */
+export interface EjercicioCopia {
+  nombre: string
+  objetivo: Objetivo
+  descripcion: string | null
+  nivel: Nivel
+  duracionMinutos: number | null
+  etiquetas: string[]
+  cantidadJugadoras: number
+  materiales: string[]
+  dibujo: unknown
+}
+
+/** `ejercicioId` es null en un bloque libre o si el ejercicio de origen se borró; `ejercicio`, la copia, solo en uno libre. */
+export interface Bloque {
+  id: number
+  tipo: TipoBloque
+  titulo: string
+  duracionMinutos: number | null
+  notas: string | null
+  ejercicioId: number | null
+  ejercicio: EjercicioCopia | null
+}
+
+export interface EntrenamientoCompleto extends EntrenamientoResumen {
+  bloques: Bloque[]
+}
+
+/** Un bloque del PUT: sin id es nuevo; con ejercicioId y sin id, sale de la biblioteca. */
+export interface BloqueGuardado {
+  id: number | null
+  ejercicioId: number | null
+  titulo: string
+  duracionMinutos: number | null
+  notas: string | null
+}
+
+/** Lo que se manda al guardar un entrenamiento: los bloques van en el orden de la pantalla. */
+export interface CuerpoGuardado {
+  fecha: string
+  hora: string | null
+  objetivo: string | null
+  version: number
+  bloques: BloqueGuardado[]
 }

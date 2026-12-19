@@ -18,6 +18,7 @@ import {
   UnstyledButton,
 } from '@mantine/core'
 import { useCallback, useEffect, useState } from 'react'
+import { Link } from 'react-router'
 
 import { pedir } from '../api/cliente'
 import { detalleDe } from '../api/errores'
@@ -150,6 +151,9 @@ function Dia({
                 </UnstyledButton>
               </Menu.Target>
               <Menu.Dropdown>
+                <Menu.Item component={Link} to={`/entrenamientos/${e.id}`}>
+                  Abrir
+                </Menu.Item>
                 <Menu.Item onClick={() => alDuplicar(e)}>Duplicar</Menu.Item>
                 <Menu.Item disabled={trabajando} onClick={() => alCambiarEstado(e)}>
                   {cancelado ? 'Reactivar' : 'Cancelar entrenamiento'}

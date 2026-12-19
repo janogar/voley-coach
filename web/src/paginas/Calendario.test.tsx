@@ -477,6 +477,21 @@ describe('Calendario', () => {
     expect(pedidos.filter((p) => p.metodo === 'POST')).toHaveLength(0)
   })
 
+  it('Abrir es la primera opción del menú y lleva al entrenamiento', async () => {
+    apiFalsa({
+      [`GET ${SEMANA}`]: json([entrenamiento({ id: 7, hora: '09:00' })]),
+      'GET /api/equipos': json(EQUIPOS),
+    })
+    montar()
+    await screen.findByRole('button', { name: /09:00/ })
+
+    await abrirMenu('miércoles 18 de marzo de 2026', /09:00/)
+
+    const opciones = screen.getAllByRole('menuitem')
+    expect(opciones[0]).toHaveTextContent('Abrir')
+    expect(opciones[0]).toHaveAttribute('href', '/entrenamientos/7')
+  })
+
   it('sin equipos sin archivar, duplicar avisa lo mismo con su texto', async () => {
     apiFalsa({
       [`GET ${SEMANA}`]: json([entrenamiento({ id: 1, equipoId: 3, equipoNombre: 'Sub 14 viejo', hora: '09:00' })]),

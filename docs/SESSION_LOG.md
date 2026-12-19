@@ -2,6 +2,13 @@
 
 Una entrada breve por sesión de trabajo, escrita con `/cierre`. La más nueva va primero.
 
+## 2026-12-19 — T20. Armado del entrenamiento
+
+- **Objetivo:** hacer la pantalla donde se arma un entrenamiento con sus bloques, sobre la API de T18.
+- **Resultado:** página `/entrenamientos/:id`, que se abre con "Abrir" desde el menú del calendario. Se editan fecha, hora y objetivo; se agregan bloques de la biblioteca (en una ventana con los filtros que ya existían) o libres, y se ordenan, editan, quitan y actualizan desde la biblioteca. Muestra el tiempo total y los materiales. Se guarda sola, con un pedido a la vez: toma los ids de los bloques nuevos sin perder lo editado durante el guardado, y ante un 409 avisa y ofrece cargar la versión guardada. `PROJECT_MAP.md` actualizado y T21 preparada en `NEXT_ACTION.md`.
+- **Verificaciones:** `./mvnw clean verify` en verde: 137 tests del backend y 263 de Vitest, 62 nuevos; `npm run lint` sin errores. No se probó a mano en el navegador.
+- **Pendientes:** al volver enseguida al calendario puede verse el dato anterior hasta recargar; y, como en el editor, si falla el guardado al salir no hay aviso.
+
 ## 2026-12-19 — Arreglo: el editor guarda al salir
 
 - **Objetivo:** que no se pierda el último cambio al salir del editor de ejercicios, un problema visto al preparar T20.
