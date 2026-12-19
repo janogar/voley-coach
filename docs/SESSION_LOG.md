@@ -2,6 +2,13 @@
 
 Una entrada breve por sesión de trabajo, escrita con `/cierre`. La más nueva va primero.
 
+## 2026-12-20 — T44. Imagen y compose del servidor
+
+- **Objetivo:** crear la imagen Docker de la app (backend + web), el compose de producción aparte del de desarrollo y el ejemplo de `.env`, probados en la Mac (decisión 63).
+- **Resultado:** creados `Dockerfile` (multi-etapa: `eclipse-temurin:21-jdk-noble` con `libatomic1` para Node `v26.13.1` de `frontend-maven-plugin`, y runtime `eclipse-temurin:21-jre-alpine` con usuario no root `app` y `HEALTHCHECK` `GET /actuator/health`), `.dockerignore`, `docker-compose.prod.yml` (`name: voley-coach-prod`, `postgres:18` sin puerto publicado al host, `app` escuchando en `0.0.0.0:8082` interno y publicado solo en `127.0.0.1:${PUERTO:-8082}:8082`, exigiendo `DB_PASSWORD` y `JWT_SECRET` sin valores por defecto) y `.env.example`. Sin cambios en `.gitignore`, `application.properties`, `pom.xml`, `src/` ni `docker-compose.yml`. Commit `chore: agregar imagen Docker y compose de producción (T44)`.
+- **Verificaciones:** `docker compose -f docker-compose.prod.yml config` rechazó arrancar sin `DB_PASSWORD` o `JWT_SECRET` (3 casos); stack levantado en la Mac con `.env` temporal: `postgres` y `app` `healthy`, `GET /actuator/health` `UP`, `GET /` 200 con la SPA compilada, `POST /api/auth/login` 200 con JWT del primer admin, `id` como `uid=100(app)`, `postgres` sin puertos publicados y `app` solo en `127.0.0.1:8082`; entorno de prueba limpiado con `down -v`. `./mvnw clean test` en verde (172 tests del backend). No se corrieron los de la web, que no cambió.
+- **Pendientes:** ninguno.
+
 ## 2026-12-19 — T43. Borrado diario de los refresh tokens vencidos o revocados
 
 - **Objetivo:** eliminar todos los días a las 04:00 (hora de Argentina) los refresh tokens vencidos o revocados sin tocar los activos ni los reemplazados todavía vigentes sin revocar (decisiones 19 y 62).

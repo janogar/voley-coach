@@ -2,37 +2,34 @@
 
 La próxima sesión empieza acá.
 
-## T44. Imagen y compose del servidor
+## T45. Script de actualización y guía de despliegue
 
-Cuarta tarea del paso 6 (publicación en el servidor). Crea la imagen Docker de la app y el compose de producción aparte del de desarrollo, probados en la Mac antes de pasar al script de actualización y al servidor.
+Quinta tarea del paso 6 (publicación en el servidor). Crea el script para actualizar la app a mano en el servidor (probado en la Mac) y la guía de despliegue con los pasos de instalación y operación (decisión 63).
 
 ### Qué hacer
 
-- Aplicar la decisión 63 (Docker Compose con los archivos en el repositorio y los secretos solo en el `.env` del servidor).
-- **`Dockerfile` y `.dockerignore`:** construir el backend y la web en etapas de build (`./mvnw` + `web/` ya integrados en el build Maven o en etapas separadas) y dejar una imagen final liviana con el JAR sobre JRE 21, ejecutando sin usuario `root` si es posible y con `healthcheck` contra `/actuator/health`.
-- **Compose de producción aparte del de desarrollo** (por ejemplo `docker-compose.prod.yml`, sin tocar `docker-compose.yml`):
-  - Servicio `postgres` con imagen `postgres:18` y volumen persistente en `/var/lib/postgresql`, **sin publicar su puerto** al host y con `healthcheck` (`pg_isready`).
-  - Servicio `app` dependiendo de `postgres` saludable, conectándose por la red interna del compose (`DB_URL=jdbc:postgresql://postgres:5432/...`), escuchando dentro del contenedor (`DIRECCION=0.0.0.0`) y publicando el puerto **solo en `127.0.0.1`** del servidor (`127.0.0.1:${PUERTO:-8082}:8082`).
-  - **Sin valores por defecto inseguros para secretos:** el compose debe fallar al arrancar si faltan `JWT_SECRET` o `DB_PASSWORD` (por ejemplo `${JWT_SECRET:?...}` y `${DB_PASSWORD:?...}`), y `ADMIN_EMAIL` / `ADMIN_PASSWORD` opcionales desde `.env`.
-- **Ejemplo de entorno** (`.env.example`, y asegurar que `.env` esté en `.gitignore`): documentar todas las variables necesarias (`DB_NAME`, `DB_USER`, `DB_PASSWORD`, `JWT_SECRET`, `PUERTO`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`) sin secretos reales.
-- **Prueba en la Mac:** construir la imagen, comprobar que el compose rechaza arrancar sin `JWT_SECRET` o `DB_PASSWORD`, levantar el stack con un `.env` temporal de prueba, verificar `/actuator/health`, el login del primer admin y que Postgres no expone puertos y la app solo escucha en `127.0.0.1`, y luego bajar y limpiar los contenedores/volúmenes de prueba sin dejar `.env` en el repo.
+- Aplicar la decisión 63 (actualización manual con script; el despliegue automático queda para después) y la decisión 65 (sin copias de seguridad).
+- Crear un script de actualización ejecutable (por ejemplo `scripts/actualizar.sh` o `actualizar.sh` en la raíz):
+  - Verifica que exista `.env` y que `docker-compose.prod.yml` sea válido (`config`).
+  - Trae los últimos cambios del repositorio (`git pull --ff-only`, permitiendo omitirlo para poder probar en local en la Mac).
+  - Reconstruye y levanta el stack con `docker compose -f docker-compose.prod.yml up -d --build`.
+  - Espera a que `/actuator/health` responda `UP` (devolviendo código distinto de 0 y mostrando logs si no levanta).
+- Crear una guía de despliegue (por ejemplo `docs/DESPLIEGUE.md`): requisitos en el servidor (Docker, Compose, Git), clonado del repo, armado de `.env` a partir de `.env.example` (`openssl rand -base64 48` para `JWT_SECRET`, `DB_PASSWORD` y el primer admin opcional), primer arranque, cómo actualizar con el script, cómo ver logs y estado, y aclaración de que la app solo escucha en `127.0.0.1` lista para publicar con Tailscale Funnel (T47) y que no hay copias de seguridad (decisión 65).
+- Probar el script en la Mac contra `docker-compose.prod.yml` con un `.env` temporal y limpiar contenedores, volúmenes y el `.env` temporal al terminar.
 
 ### Archivos
 
-- Nuevos: `Dockerfile`, `.dockerignore`, `docker-compose.prod.yml` (o nombre elegido para el compose de producción) y `.env.example`.
-- Revisar (y ajustar solo si hace falta): `.gitignore`, `src/main/resources/application.properties`.
-- Para consultar, sin cambios: `docker-compose.yml` y `pom.xml`.
+- Nuevos: script de actualización (por ejemplo `scripts/actualizar.sh`) y guía de despliegue (por ejemplo `docs/DESPLIEGUE.md`).
+- Para consultar, sin cambios: `docker-compose.prod.yml`, `Dockerfile`, `.env.example`.
 
 ### Terminado cuando
 
-- `docker compose -f docker-compose.prod.yml config` (o `up`) falla claramente si faltan `JWT_SECRET` o `DB_PASSWORD`.
-- La imagen construye y levanta junto con `postgres:18` en la Mac; `/actuator/health` responde OK y la web compilada se sirve desde la misma app.
-- Postgres no publica ningún puerto al host y la app solo escucha en `127.0.0.1`.
-- `.env.example` documenta todas las variables sin secretos reales y `.env` queda ignorado por Git.
-- Los tests existentes siguen pasando (`./mvnw clean test` si cambió algo en `src/` o `pom.xml`; si solo se agregaron archivos Docker, verificar que `docker-compose.yml` de desarrollo sigue intacto).
+- El script falla claramente si falta `.env` o si las variables obligatorias no están configuradas.
+- El script construye/actualiza el stack en la Mac, espera hasta que `/actuator/health` responde `UP` y sale con código 0; si falla, devuelve código distinto de 0.
+- La guía de despliegue cubre instalación inicial, configuración de `.env`, actualización manual, revisión de logs/salud y referencia a Tailscale Funnel (sin entrar aún al servidor).
+- No quedan contenedores, volúmenes ni archivos `.env` de prueba en el repo y `docker-compose.yml` de desarrollo sigue intacto.
 
 ### Fuera de alcance
 
-- Script de actualización y guía de despliegue (T45).
-- Acceso al servidor, instalación remota y Tailscale Funnel (T46 a T48).
+- Acceso al servidor, instalación remota y configuración de Tailscale Funnel (T46 a T48).
 - Copias de seguridad (descartadas en decisión 65) y despliegue automático.
