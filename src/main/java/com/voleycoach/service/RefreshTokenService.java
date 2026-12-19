@@ -10,6 +10,7 @@ import java.util.Base64;
 import java.util.HexFormat;
 import java.util.Optional;
 
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -150,6 +151,14 @@ public class RefreshTokenService {
                 token.setRevocadoEn(Instant.now());
             }
         });
+    }
+
+    // Borra los refresh tokens vencidos o revocados todos los días a las 04:00,
+    // hora de Argentina (decisión 62). Los reemplazados todavía vigentes sin
+    // revocar quedan para detectar reutilización (decisión 19).
+    @Scheduled(cron = "0 0 4 * * *", zone = "America/Argentina/Buenos_Aires")
+    public int limpiarVencidosORevocados() {
+        return refreshTokens.borrarVencidosORevocados(Instant.now());
     }
 
     // SHA-256 en hex (64 caracteres). Determinístico, para buscar por hash.
