@@ -2,14 +2,14 @@
 
 En qué punto está el proyecto. Se actualiza al cerrar cada tarea, en el mismo commit.
 
-**Última actualización:** 2026-12-19, se cerró T42 (límite de intentos en el cambio de contraseña). Siguiente: T43.
+**Última actualización:** 2026-12-19, se cerró T43 (borrado diario de los refresh tokens vencidos o revocados). Siguiente: T44.
 
 ## Resumen
 
 - **Paso actual:** 6 (publicación en el servidor).
-- **Tarea actual:** T43, borrado diario de los refresh tokens vencidos o revocados (ver `NEXT_ACTION.md`).
+- **Tarea actual:** T44, imagen y compose del servidor (ver `NEXT_ACTION.md`).
 - **Rama de trabajo:** `desarrollo`. Repositorio privado `janogar/voley-coach` conectado como `origin`; todavía no se subió nada.
-- **Tests:** 169 del backend en verde en `./mvnw clean test` (2026-12-19, T42); 463 de Vitest en verde (en `./mvnw clean verify`) y `npm run lint` sin errores (2026-12-19, T40; sin cambios en `web/` desde entonces).
+- **Tests:** 172 del backend en verde en `./mvnw clean test` (2026-12-19, T43); 463 de Vitest en verde (en `./mvnw clean verify`) y `npm run lint` sin errores (2026-12-19, T40; sin cambios en `web/` desde entonces).
 
 ## Hoja de ruta
 
@@ -28,7 +28,7 @@ Aprobadas el 2026-12-19, con las decisiones 61 a 66.
 
 - [x] **T41.** Definir las tareas del paso 6. Hecho: decisiones 61 a 66 y lista de tareas del paso 6 (T41 a T48) aprobadas el 2026-12-19.
 - [x] **T42.** Límite de intentos en el cambio de contraseña (decisión 61). Hecho: `PasswordService.cambiar` suma al mismo contador que el login vía `BloqueoService` con `noRollbackFor = DatosInvalidosException.class`, bloquea por 15 minutos con 403 al llegar a 5 errores seguidos sin cerrar sesiones abiertas y reinicia el contador al cambiar bien; 6 tests nuevos de integración, commit real y concurrencia.
-- [ ] **T43.** Borrado diario de los refresh tokens vencidos o revocados (decisión 62).
+- [x] **T43.** Borrado diario de los refresh tokens vencidos o revocados (decisión 62). Hecho: `@EnableScheduling` en `VoleyCoachApplication`, consulta única `borrarVencidosORevocados` en `RefreshTokenRepository` y método `limpiarVencidosORevocados()` programado a las 04:00 `America/Argentina/Buenos_Aires` en `RefreshTokenService`, conservando los vigentes y los reemplazados todavía vigentes sin revocar (decisión 19); 3 tests nuevos en `RefreshTokenServiceTest`.
 - [ ] **T44.** Imagen y compose del servidor: `Dockerfile`, `.dockerignore`, compose aparte del de desarrollo y ejemplo de `.env`, probados en la Mac. No arranca si faltan `JWT_SECRET` o `DB_PASSWORD`; la base no publica su puerto y la app solo escucha en `127.0.0.1` del servidor (decisión 63).
 - [ ] **T45.** Script de actualización, probado en la Mac, y guía de despliegue (decisión 63).
 - [ ] **T46.** Preparar el servidor: medir memoria y disco libres, ver qué puertos están ocupados y hacer la primera instalación, todavía sin acceso desde internet. Pide permiso para entrar al servidor y el código subido a GitHub; el push lo hace el usuario.
@@ -38,10 +38,6 @@ Aprobadas el 2026-12-19, con las decisiones 61 a 66.
 **Queda para después:** despliegue automático, pantallas de usuarios y de auditoría, los problemas "Sin paso asignado" y lo pospuesto de los pasos anteriores.
 
 ## Problemas conocidos
-
-### Paso 6 (antes de publicar)
-
-- Los refresh tokens vencidos o revocados nunca se borran de la base.
 
 ### Con las pantallas de administración
 

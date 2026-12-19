@@ -34,4 +34,10 @@ public interface RefreshTokenRepository
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("UPDATE RefreshToken t SET t.revocadoEn = :ahora WHERE t.usuario.id = :usuarioId AND t.revocadoEn IS NULL")
     int revocarTodosDelUsuario(@Param("usuarioId") int usuarioId, @Param("ahora") Instant ahora);
+
+    // Borra los vencidos o revocados; los reemplazados todavía vigentes sin
+    // revocar quedan para detectar reutilización (decisiones 19 y 62).
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("DELETE FROM RefreshToken t WHERE t.venceEn <= :ahora OR t.revocadoEn IS NOT NULL")
+    int borrarVencidosORevocados(@Param("ahora") Instant ahora);
 }

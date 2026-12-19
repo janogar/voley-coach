@@ -2,6 +2,13 @@
 
 Una entrada breve por sesión de trabajo, escrita con `/cierre`. La más nueva va primero.
 
+## 2026-12-19 — T43. Borrado diario de los refresh tokens vencidos o revocados
+
+- **Objetivo:** eliminar todos los días a las 04:00 (hora de Argentina) los refresh tokens vencidos o revocados sin tocar los activos ni los reemplazados todavía vigentes sin revocar (decisiones 19 y 62).
+- **Resultado:** habilitado `@EnableScheduling` en `VoleyCoachApplication`, agregada `borrarVencidosORevocados` en `RefreshTokenRepository` en una sola consulta JPQL y `limpiarVencidosORevocados()` en `RefreshTokenService` con `@Scheduled(cron = "0 0 4 * * *", zone = "America/Argentina/Buenos_Aires")`, más 3 tests en `RefreshTokenServiceTest` (casos de borrado/conservación y detección de reutilización, borde exacto `vence_en == instante` y registro real en `ScheduledTaskHolder`). Sin migraciones ni cambios en `web/`. Commit `feat: borrado diario de refresh tokens vencidos o revocados (T43)`.
+- **Verificaciones:** `./mvnw clean test` en verde (172 tests del backend; 3 nuevos respecto a los 169 previos). No se corrieron los de la web, que no cambió.
+- **Pendientes:** ninguno.
+
 ## 2026-12-19 — T42. Límite de intentos en el cambio de contraseña
 
 - **Objetivo:** limitar los intentos con contraseña actual incorrecta en `POST /api/yo/password` sumándolos al mismo contador que el login (decisión 61).
