@@ -1,6 +1,7 @@
 package com.voleycoach.service;
 
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -30,16 +31,19 @@ public class PasswordService {
     private final PasswordEncoder passwordEncoder;
     private final RefreshTokenService refreshTokenService;
     private final AuditoriaService auditoria;
+    private final BloqueoService bloqueoService;
 
     public PasswordService(
             UsuarioRepository usuarios,
             PasswordEncoder passwordEncoder,
             RefreshTokenService refreshTokenService,
-            AuditoriaService auditoria) {
+            AuditoriaService auditoria,
+            BloqueoService bloqueoService) {
         this.usuarios = usuarios;
         this.passwordEncoder = passwordEncoder;
         this.refreshTokenService = refreshTokenService;
         this.auditoria = auditoria;
+        this.bloqueoService = bloqueoService;
     }
 
     // Única validación de contraseñas nuevas (cambio, reseteo, alta y primer
@@ -55,7 +59,12 @@ public class PasswordService {
         }
     }
 
-    // El cambio de contraseña propio no se audita.
+    // El cambio de contraseña propio no se audita (solo el bloqueo automático).
+    // noRollbackFor: ante contraseña actual incorrecta se lanza DatosInvalidosException
+    // (400), pero el intento sumado y el eventual bloqueo se confirman en esta misma
+    // transacción que ya tiene la fila bloqueada con buscarParaActualizar. Las otras
+    // validaciones fallan antes de modificar el usuario.
+    @Transactional(noRollbackFor = DatosInvalidosException.class)
     public void cambiar(int usuarioId, CambiarPasswordRequest request) {
         Usuario usuario = usuarios.buscarParaActualizar(usuarioId)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Usuario no encontrado"));
@@ -65,8 +74,14 @@ public class PasswordService {
         if (usuario.isBloqueoManual() || !usuario.isActivo()) {
             throw new AccesoDenegadoException("No podés cambiar la contraseña.");
         }
-        // 400 y no 401: no cuenta como intento fallido de login.
+        // Decisión 61: con el bloqueo automático vigente no se mira la contraseña,
+        // no se suma y no se alarga el bloqueo.
+        if (usuario.estaBloqueado(Instant.now())) {
+            throw new AccesoDenegadoException("Demasiados intentos. Probá de nuevo en unos minutos.");
+        }
+        // 400 y no 401, pero suma al mismo contador que el login (decisión 61).
         if (!passwordEncoder.matches(request.passwordActual(), usuario.getPasswordHash())) {
+            bloqueoService.contarFallo(usuario);
             throw new DatosInvalidosException("La contraseña actual no es correcta.");
         }
         validar(request.passwordNueva());
@@ -76,6 +91,7 @@ public class PasswordService {
         }
         usuario.setPasswordHash(passwordEncoder.encode(request.passwordNueva()));
         usuario.setDebeCambiarPassword(false);
+        bloqueoService.reiniciar(usuario);
         // Limpia el contexto de persistencia: el cambio se vuelca antes.
         refreshTokenService.revocarTodos(usuarioId);
     }

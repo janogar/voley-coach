@@ -2,6 +2,13 @@
 
 Una entrada breve por sesión de trabajo, escrita con `/cierre`. La más nueva va primero.
 
+## 2026-12-19 — T42. Límite de intentos en el cambio de contraseña
+
+- **Objetivo:** limitar los intentos con contraseña actual incorrecta en `POST /api/yo/password` sumándolos al mismo contador que el login (decisión 61).
+- **Resultado:** extraídos `contarFallo` y `reiniciar` en `BloqueoService`, y aplicado el control en `PasswordService.cambiar` con `@Transactional(noRollbackFor = DatosInvalidosException.class)` (403 con bloqueo vigente sin mirar la contraseña, 400 contando el fallo sin `LOGIN_FALLIDO`, reinicio en cambio correcto, sesiones abiertas intactas). Actualizados y agregados tests en `PasswordControllerTest` y `BloqueoServiceTest`. Sin cambios en `YoController`, migraciones ni `web/`. Commit `feat: límite de intentos en el cambio de contraseña (T42)`.
+- **Verificaciones:** `./mvnw clean test` en verde (169 tests del backend; 6 nuevos respecto a los 163 previos). No se corrieron los de la web, que no cambió.
+- **Pendientes:** ninguno.
+
 ## 2026-12-19 — T41. Definir las tareas del paso 6
 
 - **Objetivo:** dividir el paso 6 (publicación en el servidor) en tareas, acordar las dudas de despliegue y dejar lista la primera.

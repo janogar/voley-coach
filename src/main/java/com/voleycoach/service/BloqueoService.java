@@ -12,8 +12,9 @@ import com.voleycoach.repository.UsuarioRepository;
 import com.voleycoach.service.excepcion.DatosInvalidosException;
 import com.voleycoach.service.excepcion.RecursoNoEncontradoException;
 
-// Bloqueo automático por contraseñas incorrectas (no cierra las sesiones
-// abiertas) y bloqueo manual del administrador (sí las cierra). Decisión 25.
+// Bloqueo automático por contraseñas incorrectas en el login o el cambio de
+// contraseña (no cierra las sesiones abiertas; decisiones 25 y 61) y bloqueo
+// manual del administrador (sí las cierra).
 @Service
 @Transactional
 public class BloqueoService {
@@ -40,22 +41,33 @@ public class BloqueoService {
     public void registrarFallo(String email) {
         usuarios.buscarParaActualizarPorEmail(Usuario.normalizarEmail(email)).ifPresent(usuario -> {
             auditoria.registrar(TipoEventoAuditoria.LOGIN_FALLIDO, null, usuario.getId(), null);
-            usuario.setIntentosFallidos(usuario.getIntentosFallidos() + 1);
-            if (usuario.getIntentosFallidos() >= INTENTOS_MAXIMOS) {
-                usuario.setBloqueadoHasta(Instant.now().plus(DURACION_BLOQUEO));
-                usuario.setIntentosFallidos(0);
-                auditoria.registrar(TipoEventoAuditoria.BLOQUEO_AUTOMATICO, null, usuario.getId(),
-                        INTENTOS_MAXIMOS + " contraseñas incorrectas seguidas");
-            }
+            contarFallo(usuario);
         });
+    }
+
+    // Suma un intento fallido al usuario ya cargado con bloqueo de fila dentro
+    // de una transacción. Al llegar al máximo aplica el bloqueo automático y lo
+    // audita. No registra LOGIN_FALLIDO: lo usan el login y el cambio de contraseña.
+    void contarFallo(Usuario usuario) {
+        usuario.setIntentosFallidos(usuario.getIntentosFallidos() + 1);
+        if (usuario.getIntentosFallidos() >= INTENTOS_MAXIMOS) {
+            usuario.setBloqueadoHasta(Instant.now().plus(DURACION_BLOQUEO));
+            usuario.setIntentosFallidos(0);
+            auditoria.registrar(TipoEventoAuditoria.BLOQUEO_AUTOMATICO, null, usuario.getId(),
+                    INTENTOS_MAXIMOS + " contraseñas incorrectas seguidas");
+        }
     }
 
     // Un login correcto reinicia la cuenta.
     public void registrarExito(int usuarioId) {
-        usuarios.buscarParaActualizar(usuarioId).ifPresent(usuario -> {
-            usuario.setIntentosFallidos(0);
-            usuario.setBloqueadoHasta(null);
-        });
+        usuarios.buscarParaActualizar(usuarioId).ifPresent(this::reiniciar);
+    }
+
+    // Reinicia el contador y limpia un bloqueo automático vencido en un usuario
+    // ya cargado con bloqueo de fila.
+    void reiniciar(Usuario usuario) {
+        usuario.setIntentosFallidos(0);
+        usuario.setBloqueadoHasta(null);
     }
 
     public void bloquear(int adminId, int usuarioId) {

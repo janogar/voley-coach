@@ -6,8 +6,14 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.sql.Timestamp;
+import java.time.Duration;
+import java.time.Instant;
+
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
@@ -16,8 +22,19 @@ import com.voleycoach.model.Rol;
 import com.voleycoach.model.Usuario;
 import com.voleycoach.support.ApiTest;
 
+import jakarta.persistence.EntityManager;
+
 // POST /api/yo/password (cambio propio) y POST /api/usuarios/{id}/reset-password.
 class PasswordControllerTest extends ApiTest {
+
+    private static final String DETALLE_ACTUAL_INCORRECTA = "La contraseña actual no es correcta.";
+    private static final String DETALLE_DEMASIADOS_INTENTOS = "Demasiados intentos. Probá de nuevo en unos minutos.";
+
+    @Autowired
+    JdbcTemplate jdbc;
+
+    @Autowired
+    EntityManager entityManager;
 
     private ResultActions login(String email, String password) throws Exception {
         return mvc.perform(post("/api/auth/login")
@@ -49,6 +66,45 @@ class PasswordControllerTest extends ApiTest {
 
     private String hash(int id) {
         return usuarios.findById(id).orElseThrow().getPasswordHash();
+    }
+
+    private int intentos(int usuarioId) {
+        entityManager.flush();
+        return jdbc.queryForObject("SELECT intentos_fallidos FROM usuario WHERE id = ?", Integer.class, usuarioId);
+    }
+
+    private Instant bloqueadoHasta(int usuarioId) {
+        entityManager.flush();
+        Timestamp valor = jdbc.queryForObject(
+                "SELECT bloqueado_hasta FROM usuario WHERE id = ?", Timestamp.class, usuarioId);
+        return valor == null ? null : valor.toInstant();
+    }
+
+    private int eventos(int usuarioId, String tipo) {
+        entityManager.flush();
+        return jdbc.queryForObject(
+                "SELECT count(*) FROM evento_auditoria WHERE afectado_id = ? AND tipo = ?",
+                Integer.class, usuarioId, tipo);
+    }
+
+    private void bloqueadoHastaPorJdbc(int usuarioId, Instant valor) {
+        entityManager.flush();
+        jdbc.update("UPDATE usuario SET bloqueado_hasta = ? WHERE id = ?", Timestamp.from(valor), usuarioId);
+        entityManager.clear();
+    }
+
+    private void fallarCambio(Usuario usuario, int veces) throws Exception {
+        for (int i = 0; i < veces; i++) {
+            cambiar(conCredenciales(usuario), "incorrecta-larga", "clave-nueva-larga")
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.detail").value(DETALLE_ACTUAL_INCORRECTA));
+        }
+    }
+
+    private void fallarLogin(String email, int veces) throws Exception {
+        for (int i = 0; i < veces; i++) {
+            login(email, "incorrecta-larga").andExpect(status().isUnauthorized());
+        }
     }
 
     // Cambio propio
@@ -85,22 +141,116 @@ class PasswordControllerTest extends ApiTest {
 
         cambiar(conCredenciales(coach), "incorrecta-larga", "clave-nueva-larga")
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.detail").value("La contraseña actual no es correcta."));
+                .andExpect(jsonPath("$.detail").value(DETALLE_ACTUAL_INCORRECTA));
 
         assertThat(hash(id)).isEqualTo(hashAntes);
+        // Suma al mismo contador que el login (decisión 61).
+        assertThat(intentos(id)).isEqualTo(1);
         refresh(refreshToken).andExpect(status().isOk());
         login(coach.getEmail(), PASSWORD).andExpect(status().isOk());
-        // No cuenta como intento fallido de login.
-        assertThat(usuarios.findById(id).orElseThrow().getIntentosFallidos()).isZero();
+        assertThat(intentos(id)).isZero();
 
         // Más de 72 bytes: mismo 400, no un 500.
         String larga = "ñ".repeat(40);
         cambiar(conCredenciales(coach), larga, "clave-nueva-larga")
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.detail").value("La contraseña actual no es correcta."));
-        assertThat(usuarios.findById(id).orElseThrow().getIntentosFallidos()).isZero();
-        // Este login sí cuenta como intento fallido: va después de las aserciones de intentos.
+                .andExpect(jsonPath("$.detail").value(DETALLE_ACTUAL_INCORRECTA));
+        assertThat(intentos(id)).isEqualTo(1);
         login(coach.getEmail(), larga).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void cincoActualesIncorrectasBloqueanLoginYCambioPorQuinceMinutos() throws Exception {
+        Usuario coach = usuario("coach-cinco-cambio@test", Rol.COACH);
+        int id = coach.getId();
+        String hashAntes = hash(id);
+
+        fallarCambio(coach, 5);
+
+        Instant hasta = bloqueadoHasta(id);
+        assertThat(hash(id)).isEqualTo(hashAntes);
+        assertThat(intentos(id)).isZero();
+        assertThat(Duration.between(Instant.now(), hasta))
+                .isBetween(Duration.ofMinutes(14), Duration.ofMinutes(15));
+        assertThat(eventos(id, "BLOQUEO_AUTOMATICO")).isEqualTo(1);
+        assertThat(eventos(id, "LOGIN_FALLIDO")).isZero();
+
+        login(coach.getEmail(), PASSWORD).andExpect(status().isUnauthorized());
+        cambiar(conCredenciales(coach), PASSWORD, "clave-nueva-larga")
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.detail").value(DETALLE_DEMASIADOS_INTENTOS));
+
+        // Estando bloqueado, otro intento no suma ni alarga el bloqueo.
+        cambiar(conCredenciales(coach), "incorrecta-larga", "clave-nueva-larga")
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.detail").value(DETALLE_DEMASIADOS_INTENTOS));
+        assertThat(intentos(id)).isZero();
+        assertThat(bloqueadoHasta(id)).isEqualTo(hasta);
+        assertThat(eventos(id, "BLOQUEO_AUTOMATICO")).isEqualTo(1);
+    }
+
+    @Test
+    void erroresDeLoginYCambioSumanJuntos() throws Exception {
+        Usuario primeroLogin = usuario("coach-3y2@test", Rol.COACH);
+        fallarLogin(primeroLogin.getEmail(), 3);
+        fallarCambio(primeroLogin, 2);
+
+        login(primeroLogin.getEmail(), PASSWORD).andExpect(status().isUnauthorized());
+        cambiar(conCredenciales(primeroLogin), PASSWORD, "clave-nueva-larga")
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.detail").value(DETALLE_DEMASIADOS_INTENTOS));
+
+        Usuario primeroCambio = usuario("coach-2y3@test", Rol.COACH);
+        fallarCambio(primeroCambio, 2);
+        fallarLogin(primeroCambio.getEmail(), 3);
+
+        cambiar(conCredenciales(primeroCambio), PASSWORD, "clave-nueva-larga")
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.detail").value(DETALLE_DEMASIADOS_INTENTOS));
+        login(primeroCambio.getEmail(), PASSWORD).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void duranteElBloqueoLaSesionSigueRenovandoYAlVencerVuelveAFuncionar() throws Exception {
+        Usuario coach = usuario("coach-bloqueo-vence@test", Rol.COACH);
+        int id = coach.getId();
+        String refreshToken = refreshTokenDeLaCookie(login(coach.getEmail(), PASSWORD).andExpect(status().isOk()));
+
+        fallarCambio(coach, 5);
+        cambiar(conCredenciales(coach), PASSWORD, "clave-nueva-larga")
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.detail").value(DETALLE_DEMASIADOS_INTENTOS));
+
+        refresh(refreshToken).andExpect(status().isOk());
+
+        bloqueadoHastaPorJdbc(id, Instant.now().minusSeconds(1));
+
+        cambiar(conCredenciales(coach), PASSWORD, "clave-nueva-larga")
+                .andExpect(status().isOk());
+        assertThat(bloqueadoHasta(id)).isNull();
+        assertThat(intentos(id)).isZero();
+        login(coach.getEmail(), "clave-nueva-larga").andExpect(status().isOk());
+    }
+
+    @Test
+    void unCambioCorrectoDejaElContadorEnCeroYUnaNuevaInvalidaOIgualNoSuma() throws Exception {
+        Usuario coach = usuario("coach-reset-contador@test", Rol.COACH);
+        int id = coach.getId();
+
+        fallarCambio(coach, 2);
+        assertThat(intentos(id)).isEqualTo(2);
+
+        cambiar(conCredenciales(coach), PASSWORD, "123456789")
+                .andExpect(status().isBadRequest());
+        assertThat(intentos(id)).isEqualTo(2);
+
+        cambiar(conCredenciales(coach), PASSWORD, PASSWORD)
+                .andExpect(status().isBadRequest());
+        assertThat(intentos(id)).isEqualTo(2);
+
+        cambiar(conCredenciales(coach), PASSWORD, "clave-nueva-larga")
+                .andExpect(status().isOk());
+        assertThat(intentos(id)).isZero();
     }
 
     @Test

@@ -2,40 +2,35 @@
 
 La próxima sesión empieza acá.
 
-## T42. Límite de intentos en el cambio de contraseña
+## T43. Borrado diario de los refresh tokens vencidos o revocados
 
-Segunda tarea del paso 6 (publicación en el servidor). Hoy `POST /api/yo/password` acepta intentos sin límite con la contraseña actual incorrecta. Al terminar, esos errores suman al mismo contador que el login.
+Tercera tarea del paso 6 (publicación en el servidor). Hoy la tabla `refresh_token` acumula los tokens vencidos y los revocados sin borrarlos nunca. Al terminar, una tarea programada los elimina todos los días a las 04:00, hora de Argentina.
 
 ### Qué hacer
 
-- Aplicar la decisión 61, que amplía la 25. Las decisiones 19, 24, 26 y 27 no cambian.
-- **Contar el error:** una contraseña actual incorrecta suma uno a `usuario.intentos_fallidos`. Al llegar a 5 seguidos, entre login y cambio de contraseña, se bloquea por 15 minutos, con las constantes que ya tiene `BloqueoService`. La respuesta sigue siendo 400 con "La contraseña actual no es correcta.", también en el quinto error.
-- **Que el contador quede guardado:** `PasswordService.cambiar` es transaccional y la `DatosInvalidosException` deshace todo lo hecho ahí, así que un intento sumado en esa misma transacción se pierde. `LoginService` lo resuelve sin transacción propia, para que el fallo se confirme antes de lanzar el error. `cambiar` ya tiene bloqueada la fila del usuario: sumar desde adentro con una transacción nueva (`REQUIRES_NEW`) se quedaría esperando ese bloqueo.
-- **Con el bloqueo vigente:** el cambio se rechaza antes de mirar la contraseña, con 403 y "Demasiados intentos. Probá de nuevo en unos minutos.". Ese intento no suma ni alarga el bloqueo, igual que en el login. El bloqueo manual y el usuario inactivo siguen con su 403 de hoy.
-- **Cambio correcto:** vuelve el contador a cero, como un login correcto. Una contraseña nueva inválida o igual a la actual no suma.
-- **Sesiones:** el bloqueo automático no cierra las abiertas (decisión 25).
-- **Auditoría:** el bloqueo registra `BLOQUEO_AUTOMATICO`, como hoy. El error suelto no registra `LOGIN_FALLIDO`, porque no es un login; tampoco se agrega un tipo de evento nuevo.
+- Aplicar la decisión 62. La decisión 19 (rotación, margen de 60 segundos y detección de reutilización) no cambia.
+- **Qué se borra:** los refresh tokens vencidos (`vence_en <= ahora`) o revocados (`revocado_en IS NOT NULL`), en una sola consulta en el repositorio.
+- **Qué no se toca:** los tokens activos y los ya reemplazados pero todavía vigentes (`vence_en > ahora` y `revocado_en IS NULL`), para no perder la detección de reutilización mientras sigan dentro de sus 30 días.
+- **Horario y ejecución:** habilitar `@EnableScheduling` (en `VoleyCoachApplication` o en una clase de configuración) y programar la limpieza con `@Scheduled(cron = "0 0 4 * * *", zone = "America/Argentina/Buenos_Aires")`.
+- **Testeabilidad:** exponer el método de limpieza en `RefreshTokenService` devolviendo la cantidad borrada, para poder probarlo directamente sin esperar al reloj.
 
 ### Archivos
 
-- `src/main/java/com/voleycoach/service/PasswordService.java` y `BloqueoService.java`.
-- `src/main/java/com/voleycoach/controller/YoController.java`, solo si hace falta para que el contador quede guardado.
-- Tests: `src/test/java/com/voleycoach/controller/PasswordControllerTest.java` y `src/test/java/com/voleycoach/service/BloqueoServiceTest.java`. `conLaActualIncorrectaDa400YNadaCambia` hoy afirma que el error no suma: hay que actualizarlo.
-- Para consultar, sin cambios previstos: `LoginService.java`, `Usuario.java` (`estaBloqueado`) y `BloqueoControllerTest.java`.
+- `src/main/java/com/voleycoach/VoleyCoachApplication.java` (o `config/` si se habilita ahí el scheduling).
+- `src/main/java/com/voleycoach/repository/RefreshTokenRepository.java` y `src/main/java/com/voleycoach/service/RefreshTokenService.java`.
+- Tests: `src/test/java/com/voleycoach/service/RefreshTokenServiceTest.java`.
+- Para consultar, sin cambios previstos: `RefreshToken.java`.
 
-No hace falta migración ni tocar la web: `CambiarPassword.tsx` ya muestra el mensaje que manda el servidor.
+No hace falta migración ni tocar la web.
 
 ### Terminado cuando
 
-- Cinco contraseñas actuales incorrectas seguidas dan 400 y dejan al usuario bloqueado por 15 minutos: ni el login ni el cambio funcionan, aunque la contraseña sea la correcta, y el cambio da 403 con el mensaje nuevo.
-- Los errores de login y de cambio suman juntos (por ejemplo, 3 y 2).
-- Durante el bloqueo, una sesión abierta se sigue renovando; al vencer los 15 minutos, el cambio vuelve a funcionar.
-- Un cambio correcto deja el contador en cero, y una contraseña nueva inválida no suma.
-- Cinco errores simultáneos no pierden intentos.
-- Hay tests de cada punto, y `./mvnw clean test` pasa.
+- Los tokens vencidos (`vence_en <= ahora`) y los revocados (`revocado_en IS NOT NULL`, aunque todavía no hayan vencido) se borran y se devuelve la cantidad eliminada.
+- Los tokens vigentes sin revocar y los reemplazados todavía vigentes sin revocar permanecen en la base.
+- El proceso está programado a las 04:00 en `America/Argentina/Buenos_Aires` con `@EnableScheduling` activo en la aplicación.
+- Hay tests de cada caso y `./mvnw clean test` pasa.
 
 ### Fuera de alcance
 
-- Límite por IP, librerías de límite de pedidos y cambios en las reglas del login.
-- Borrado de refresh tokens (T43) y todo lo del despliegue (T44 a T48).
-- Pantallas de usuarios y de auditoría.
+- Borrado de eventos de auditoría o de otras tablas.
+- Imagen Docker, compose, script de actualización y despliegue (T44 a T48).
