@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { CuerpoGuardado, EjercicioCopia } from '../entrenamientos/tipos'
 import { apiFalsa, json, type Pedido, problema } from '../test/apiFalsa'
+import { Calendario } from './Calendario'
 import { Entrenamiento } from './Entrenamiento'
 
 vi.mock('react-konva', () => ({
@@ -969,6 +970,55 @@ describe('Entrenamiento: salir de la pantalla', () => {
 
     expect(screen.getByText('Pantalla del calendario')).toBeInTheDocument()
     expect(de(pedidos, 'PUT')).toHaveLength(0)
+  })
+
+  it('el calendario no pide la lista hasta que termina el guardado de salida', async () => {
+    // jsdom no trae ResizeObserver, que usa el SegmentedControl de Mantine.
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    )
+    const guardado = pendiente<Response>()
+    const respuestas = new Proxy<Record<string, Parameters<typeof apiFalsa>[0][string]>>(
+      {
+        [`GET ${RUTA}`]: json(entrenamiento()),
+        [`PUT ${RUTA}`]: () => guardado.promesa,
+        'GET /api/equipos': json([]),
+      },
+      { get: (objetivo, clave: string) => (clave.startsWith('GET /api/entrenamientos?desde=') ? json([]) : objetivo[clave]) },
+    )
+    const pedidos = apiFalsa(respuestas)
+    const router = createMemoryRouter(
+      [
+        { path: '/entrenamientos/:id', element: <Entrenamiento /> },
+        { path: '/calendario', element: <Calendario /> },
+      ],
+      { initialEntries: ['/entrenamientos/1'] },
+    )
+    render(
+      <MantineProvider env="test">
+        <RouterProvider router={router} />
+      </MantineProvider>,
+    )
+    await screen.findByRole('heading', { name: 'Sub 16' })
+
+    cambiar('Objetivo', 'Salí rápido')
+    await salir()
+    await screen.findByRole('heading', { name: 'Calendario' })
+
+    const lista = () => pedidos.filter((p) => p.metodo === 'GET' && p.ruta.startsWith('/api/entrenamientos?desde='))
+    expect(de(pedidos, 'PUT')).toHaveLength(1)
+    expect(lista()).toHaveLength(0)
+
+    await act(async () => {
+      guardado.resolver(eco(pedidos.find((p) => p.metodo === 'PUT')!))
+    })
+    await waitFor(() => expect(lista()).toHaveLength(1))
+    expect(pedidos.indexOf(lista()[0])).toBeGreaterThan(pedidos.findIndex((p) => p.metodo === 'PUT'))
   })
 
   it('con cambios inválidos no manda nada', async () => {

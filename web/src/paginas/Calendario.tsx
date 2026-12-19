@@ -38,6 +38,7 @@ import {
   tituloSemana,
 } from '../entrenamientos/fechas'
 import { FormularioEntrenamiento } from '../entrenamientos/FormularioEntrenamiento'
+import { trasGuardar } from '../entrenamientos/guardadoPendiente'
 import type { EntrenamientoResumen } from '../entrenamientos/tipos'
 
 type Vista = 'semana' | 'mes'
@@ -91,12 +92,12 @@ function Dia({
       role="group"
       aria-label={largo}
       aria-current={esHoy ? 'date' : undefined}
-      p="xs"
+      p={{ base: recortar ? 4 : 'xs', md: 6 }}
       bd={esHoy ? '2px solid var(--mantine-primary-color-filled)' : '1px solid var(--mantine-color-default-border)'}
       style={{ borderRadius: 'var(--mantine-radius-sm)', opacity: atenuado ? 0.55 : 1, minWidth: 0 }}
     >
       <Stack gap="xs">
-        <Group justify="space-between" wrap="nowrap">
+        <Group justify="space-between" wrap="nowrap" gap={recortar ? 4 : undefined}>
           <Text size="sm" fw={esHoy ? 700 : 500}>
             {conNombre ? `${diaCorto(dia)} ${numeroDeDia(dia)}` : numeroDeDia(dia)}
           </Text>
@@ -117,7 +118,7 @@ function Dia({
               <Menu.Target>
                 <UnstyledButton
                   w="100%"
-                  p="xs"
+                  p={{ base: recortar ? 2 : 'xs', md: 6 }}
                   bd="1px solid var(--mantine-color-default-border)"
                   style={{ borderRadius: 'var(--mantine-radius-sm)', opacity: cancelado ? 0.6 : 1, minWidth: 0 }}
                 >
@@ -127,7 +128,7 @@ function Dia({
                         {e.hora}
                       </Text>
                     )}
-                    <Text size="sm" style={{ overflowWrap: 'anywhere' }}>
+                    <Text size="sm" fz={recortar ? { base: 11, md: 'sm' } : undefined} style={{ overflowWrap: 'anywhere' }}>
                       {e.equipoNombre}
                     </Text>
                     {e.objetivo !== null && (
@@ -135,14 +136,20 @@ function Dia({
                         size="xs"
                         c="dimmed"
                         lineClamp={recortar ? 2 : undefined}
+                        visibleFrom={recortar ? 'md' : undefined}
                         style={{ overflowWrap: 'anywhere' }}
                       >
                         {e.objetivo}
                       </Text>
                     )}
-                    {cancelado && (
+                    {cancelado && recortar && (
+                      <Text fz={{ base: 9, md: 'xs' }} c="dimmed">
+                        Cancelado
+                      </Text>
+                    )}
+                    {cancelado && !recortar && (
                       <Group gap="xs">
-                        <Badge color="gray" size="sm">
+                        <Badge color="gray" size="xs" px={4} tt="none">
                           Cancelado
                         </Badge>
                       </Group>
@@ -188,10 +195,12 @@ export function Calendario() {
 
   useEffect(() => {
     let vigente = true
-    Promise.all([
-      pedir<EntrenamientoResumen[]>(`/api/entrenamientos?desde=${desde}&hasta=${hasta}`),
-      pedir<EquipoResumen[]>('/api/equipos'),
-    ]).then(
+    trasGuardar(() =>
+      Promise.all([
+        pedir<EntrenamientoResumen[]>(`/api/entrenamientos?desde=${desde}&hasta=${hasta}`),
+        pedir<EquipoResumen[]>('/api/equipos'),
+      ]),
+    ).then(
       ([lista, todos]) => {
         if (vigente) {
           setCarga({ desde, hasta, lista, error: null })
@@ -371,15 +380,15 @@ export function Calendario() {
           </SimpleGrid>
         ) : (
           <Box style={{ overflowX: 'auto' }}>
-            <Stack gap="xs" miw={700}>
-              <SimpleGrid cols={7} spacing="xs">
+            <Stack gap="xs" miw={480}>
+              <SimpleGrid cols={7} spacing={{ base: 4, md: 'xs' }}>
                 {ENCABEZADOS_SEMANA.map((nombre) => (
                   <Text key={nombre} size="sm" fw={600} ta="center">
                     {nombre}
                   </Text>
                 ))}
               </SimpleGrid>
-              <SimpleGrid cols={7} spacing="xs">
+              <SimpleGrid cols={7} spacing={{ base: 4, md: 'xs' }}>
                 {dias.map((dia) => dibujarDia(dia, false))}
               </SimpleGrid>
             </Stack>

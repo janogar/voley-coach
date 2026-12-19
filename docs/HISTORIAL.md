@@ -28,6 +28,22 @@ Aprobadas el 2026-12-17, con las decisiones 28 a 36.
 
 **Quedó para después:** miniaturas en la biblioteca, plantillas de rotaciones, exportar a PDF, compartir ejercicios entre coaches, nombres reales en los bloques (paso 3), dibujo a mano alzada y uso sin conexión (paso 4).
 
+### Paso 3. Equipos, jugadoras, entrenamientos y calendario
+
+Aprobadas el 2026-12-18, con las decisiones 37 a 44.
+
+- [x] **T15.** Definir las tareas del paso 3. Hecho: 2026-12-18.
+- [x] **T16.** Equipos y jugadoras en la API: tablas, endpoints para crear, listar, ver, modificar, archivar o dar de baja y borrar, y cada equipo solo para su dueño. Hecho: 2026-12-18.
+- [x] **T17.** Equipos en la web: ítem en el menú, lista de equipos y plantel. Hecho: 2026-12-18.
+- [x] **T18.** Entrenamientos en la API: datos, bloques ordenados con copia del ejercicio, control de versión, duplicar, cancelar y borrar. Desde acá, un equipo con entrenamientos no se puede borrar (decisión 37). Hecho: 2026-12-18.
+- [x] **T19.** Calendario en la web: semana y mes, filtro por equipo; crear, duplicar, cancelar y borrar entrenamientos. Hecho: 2026-12-19.
+- [x] **T20.** Armado del entrenamiento: agregar bloques desde la biblioteca o libres, ordenarlos, duración, tiempo total, materiales y guardado automático. Hecho: 2026-12-19.
+- [x] **T21.** Nombres reales en los bloques (API y web) y ver la animación del bloque con esos nombres. Desde acá, una jugadora asignada en un bloque no se puede borrar (decisión 37). Hecho: 2026-12-19.
+- [x] **T22.** Inicio: próximo entrenamiento y accesos rápidos. Hecho: 2026-12-19.
+- [x] **T23.** Cierre del paso 3: revisión y prueba a mano. Hecho: 2026-12-19.
+
+**Quedó para después:** modo cancha (paso 4); estado "realizado", tiempos reales, asistencia, notas y "últimos realizados" en el inicio (paso 5); entrenamientos que se repiten solos y plantillas (sin paso asignado).
+
 ## Problemas resueltos
 
 - El cambio de contraseña aceptaba la misma que ya estaba, también la temporal. Resuelto en T4 (decisión 26), 2026-12-17.
@@ -37,3 +53,6 @@ Aprobadas el 2026-12-17, con las decisiones 28 a 36.
 - `.claude/launch.json` no definía `JWT_SECRET` y la app no arrancaba desde el panel. Resuelto en T5 con un valor solo para desarrollo, 2026-12-17.
 - El comentario de `JwtAUsuarioPrincipal` no mencionaba la excepción del cambio de contraseña. Resuelto en T5, 2026-12-17.
 - El editor perdía el último cambio si se salía de la pantalla antes del guardado automático, o lo cambiado durante un guardado en curso. Ahora lo pendiente se guarda al salir. Resuelto después de T19, 2026-12-19.
+- Al salir del armado con cambios sin guardar, el calendario podía mostrar el dato anterior hasta recargar, y el inicio también. Ahora los dos esperan a que termine el guardado antes de pedir la lista. Resuelto en T23, 2026-12-19.
+- Si un puesto se repetía en el dibujo, el selector decía "Punta 1" y "Punta 2", pero los dos círculos mostraban solo "P". La animación del bloque ahora muestra "P1" y "P2". Resuelto en T23, 2026-12-19.
+- En tablet, la vista de mes del calendario escondía sábado y domingo en vertical, y en horizontal partía los nombres de equipo. Resuelto en T23, 2026-12-19.

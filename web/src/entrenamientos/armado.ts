@@ -191,6 +191,8 @@ export interface JugadoraDelDibujo {
   puesto: Puesto
   /** Nombre del puesto, con número si ese puesto se repite en el dibujo: "Punta 1", "Punta 2". */
   etiqueta: string
+  /** Letra del círculo en la animación, con el mismo número si el puesto se repite: "P1", "P2". */
+  inicial: string
 }
 
 /** Las jugadoras del dibujo en su orden, sin el coach. Un puesto desconocido o faltante vale 'armadora', como en la cancha. */
@@ -213,7 +215,13 @@ export function jugadorasDelDibujo(dibujo: unknown): JugadoraDelDibujo[] {
     const numero = (visto.get(j.puesto) ?? 0) + 1
     visto.set(j.puesto, numero)
     const nombre = ESTILO_PUESTO[j.puesto].nombre
-    return { id: j.id, puesto: j.puesto, etiqueta: (total.get(j.puesto) ?? 0) > 1 ? `${nombre} ${numero}` : nombre }
+    const repetido = (total.get(j.puesto) ?? 0) > 1
+    return {
+      id: j.id,
+      puesto: j.puesto,
+      etiqueta: repetido ? `${nombre} ${numero}` : nombre,
+      inicial: repetido ? `${ESTILO_PUESTO[j.puesto].inicial}${numero}` : ESTILO_PUESTO[j.puesto].inicial,
+    }
   })
 }
 
