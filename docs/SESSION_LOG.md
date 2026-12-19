@@ -2,6 +2,13 @@
 
 Una entrada breve por sesión de trabajo, escrita con `/cierre`. La más nueva va primero.
 
+## 2026-12-19 — T26. Cronómetro por bloque, pantalla completa y pantalla siempre encendida
+
+- **Objetivo:** sumar al modo cancha el cronómetro por bloque (decisiones 45 y 46), el botón de pantalla completa y mantener la pantalla encendida mientras está abierto.
+- **Resultado:** creado `useCronometroBloques.ts` (funciones puras y hook con cuenta regresiva, tiempo de más `+MM:SS`, cuenta hacia arriba sin duración, pausa y conservación por bloque al cambiar de bloque) con sus tests; integrado en `ModoCancha.tsx` en la barra inferior de bloques de ejercicio y libres, junto con el botón de pantalla completa en la barra superior sincronizado por `fullscreenchange` (fondo explícito y modal de notas dentro del contenedor para mantenerse visible en pantalla completa) y Screen Wake Lock con liberación al desmontar y readquisición por `visibilitychange` (ambas APIs degradan sin romper cuando faltan o fallan); actualizados `ModoCancha.test.tsx` y `PROJECT_MAP.md`; T27 preparada en `NEXT_ACTION.md`.
+- **Verificaciones:** `./mvnw clean verify` en verde (148 tests del backend y 346 de Vitest, 14 nuevos); `npm run lint` sin errores. Fullscreen y Wake Lock en dispositivo real sin probar a mano.
+- **Pendientes:** ninguno.
+
 ## 2026-12-19 — T25. Modo cancha
 
 - **Objetivo:** implementar la pantalla de modo cancha para explicar el entrenamiento bloque a bloque, extraer el hook de reproducción compartido, agregar los accesos desde el inicio y el armado, y documentar la prueba en tablet.
