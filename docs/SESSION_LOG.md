@@ -2,6 +2,13 @@
 
 Una entrada breve por sesión de trabajo, escrita con `/cierre`. La más nueva va primero.
 
+## 2026-12-19 — Arreglo: el editor guarda al salir
+
+- **Objetivo:** que no se pierda el último cambio al salir del editor de ejercicios, un problema visto al preparar T20.
+- **Resultado:** al salir hacia otra pantalla de la web, `Editor` manda en el momento lo que falta guardar. Si hay un guardado en curso, espera su versión y después manda lo que cambió. Después de un 409 no guarda, para no pisar la otra versión.
+- **Verificaciones:** `./mvnw clean verify` en verde: 137 tests del backend y 201 de Vitest, 5 nuevos; `npm run lint` sin errores. No se probó a mano en el navegador.
+- **Pendientes:** cerrar o recargar la pestaña antes del guardado automático todavía pierde el último cambio, y si falla el guardado al salir no hay aviso.
+
 ## 2026-12-19 — T19. Calendario en la web
 
 - **Objetivo:** hacer la pantalla del calendario sobre la API de T18.

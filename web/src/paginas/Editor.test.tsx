@@ -182,11 +182,17 @@ function montar(ruta = '/ejercicios/1') {
     ],
     { initialEntries: [ruta] },
   )
-  render(
+  return render(
     <MantineProvider env="test">
       <RouterProvider router={router} />
     </MantineProvider>,
   )
+}
+
+async function salir() {
+  await act(async () => {
+    fireEvent.click(screen.getByRole('link', { name: '← Biblioteca' }))
+  })
 }
 
 afterEach(() => {
@@ -443,6 +449,134 @@ describe('Editor', () => {
     const putLista = pedidos.filter((p) => p.metodo === 'PUT')
     expect(putLista).toHaveLength(2)
     expect(putLista[1].cuerpo).toMatchObject({ version: 7 })
+  })
+
+  it('al salir antes de los 2 segundos guarda el último cambio en el momento y una sola vez', async () => {
+    const pedidos = apiFalsa({
+      'GET /api/ejercicios/1': json(ejercicio()),
+      'PUT /api/ejercicios/1': json(ejercicio({ version: 4 })),
+    })
+    montar()
+    await screen.findByRole('heading', { name: 'Recepción en W' })
+    vi.useFakeTimers()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Pelota' }))
+    expect(pedidos.filter((p) => p.metodo === 'PUT')).toHaveLength(0)
+    await salir()
+
+    expect(screen.getByText('Biblioteca')).toBeInTheDocument()
+    const puts = pedidos.filter((p) => p.metodo === 'PUT')
+    expect(puts).toHaveLength(1)
+    expect(puts[0].cuerpo).toMatchObject({
+      version: 3,
+      dibujo: { elementos: [{ id: 'j1' }, { id: 'p1', tipo: 'pelota' }] },
+    })
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5000)
+    })
+    expect(pedidos.filter((p) => p.metodo === 'PUT')).toHaveLength(1)
+  })
+
+  it('al salir sin cambios, o con todo guardado, no guarda de nuevo', async () => {
+    const pedidos = apiFalsa({
+      'GET /api/ejercicios/1': json(ejercicio()),
+      'PUT /api/ejercicios/1': json(ejercicio({ version: 4 })),
+    })
+    const { unmount } = montar()
+    await screen.findByRole('heading', { name: 'Recepción en W' })
+    await salir()
+    expect(pedidos.filter((p) => p.metodo === 'PUT')).toHaveLength(0)
+    unmount()
+
+    montar()
+    await screen.findByRole('heading', { name: 'Recepción en W' })
+    vi.useFakeTimers()
+    fireEvent.click(screen.getByRole('button', { name: 'Pelota' }))
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2000)
+    })
+    expect(screen.getByRole('status')).toHaveTextContent('Guardado')
+    await salir()
+    expect(pedidos.filter((p) => p.metodo === 'PUT')).toHaveLength(1)
+  })
+
+  it('al salir durante un guardado, lo que cambió después se guarda con la versión nueva', async () => {
+    let resolverPrimerPut!: (respuesta: Response) => void
+    let puts = 0
+    const pedidos = apiFalsa({
+      'GET /api/ejercicios/1': json(ejercicio()),
+      'PUT /api/ejercicios/1': () =>
+        ++puts === 1
+          ? new Promise<Response>((resolve) => {
+              resolverPrimerPut = resolve
+            })
+          : json(ejercicio({ version: 5 })),
+    })
+    montar()
+    await screen.findByRole('heading', { name: 'Recepción en W' })
+    vi.useFakeTimers()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Pelota' }))
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2000)
+    })
+    expect(screen.getByRole('status')).toHaveTextContent('Guardando…')
+    fireEvent.click(screen.getByRole('button', { name: 'Coach' }))
+    await salir()
+    // Dos guardados a la vez chocarían por la versión: el segundo espera al primero.
+    expect(pedidos.filter((p) => p.metodo === 'PUT')).toHaveLength(1)
+
+    await act(async () => {
+      resolverPrimerPut(json(ejercicio({ version: 4 })))
+      await vi.advanceTimersByTimeAsync(0)
+    })
+
+    const enviados = pedidos.filter((p) => p.metodo === 'PUT')
+    expect(enviados).toHaveLength(2)
+    expect(enviados[1].cuerpo).toMatchObject({
+      version: 4,
+      dibujo: { elementos: [{ id: 'j1' }, { id: 'p1' }, { puesto: 'coach' }] },
+    })
+  })
+
+  it('al salir después de un guardado fallido lo intenta una vez más', async () => {
+    let puts = 0
+    const pedidos = apiFalsa({
+      'GET /api/ejercicios/1': json(ejercicio()),
+      'PUT /api/ejercicios/1': () =>
+        ++puts === 1 ? problema(500, 'Internal Server Error', 'Error temporal') : json(ejercicio({ version: 4 })),
+    })
+    montar()
+    await screen.findByRole('heading', { name: 'Recepción en W' })
+    vi.useFakeTimers()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Pelota' }))
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2000)
+    })
+    expect(screen.getByRole('status')).toHaveTextContent('No se pudo guardar')
+    await salir()
+
+    expect(pedidos.filter((p) => p.metodo === 'PUT')).toHaveLength(2)
+  })
+
+  it('al salir después de un 409 no pisa la versión del otro dispositivo', async () => {
+    const pedidos = apiFalsa({
+      'GET /api/ejercicios/1': json(ejercicio()),
+      'PUT /api/ejercicios/1': problema(409, 'Conflict', 'Versión vieja'),
+    })
+    montar()
+    await screen.findByRole('heading', { name: 'Recepción en W' })
+    vi.useFakeTimers()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Pelota' }))
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2000)
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Opuesta' }))
+    await salir()
+
+    expect(pedidos.filter((p) => p.metodo === 'PUT')).toHaveLength(1)
   })
 
   it('agrega y suelta materiales, cambia colores, engancha aros y reparte varillas en el PUT', async () => {

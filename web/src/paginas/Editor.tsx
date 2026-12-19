@@ -131,6 +131,7 @@ function EditorActivo({ id }: { id: number }) {
   const tiempoAnimacionMsRef = useRef<number | null>(null)
   const conflictoRef = useRef(false)
   const guardandoRef = useRef(false)
+  const sinGuardarRef = useRef(false)
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const vigenteRef = useRef(true)
 
@@ -164,6 +165,7 @@ function EditorActivo({ id }: { id: number }) {
         historialRef.current = historialInicial
         conflictoRef.current = false
         guardandoRef.current = false
+        sinGuardarRef.current = false
         setEjercicio(cargado)
         setHistorial(historialInicial)
         actualizarPasoIndice(0)
@@ -200,6 +202,7 @@ function EditorActivo({ id }: { id: number }) {
       const dibujoEnviado = historialRef.current.presente
       const versionEnviada = versionRef.current
       guardandoRef.current = true
+      sinGuardarRef.current = false
       setEstadoGuardado('guardando')
       setErrorGuardado(null)
 
@@ -208,10 +211,14 @@ function EditorActivo({ id }: { id: number }) {
           metodo: 'PUT',
           cuerpo: cuerpoParaGuardar(ej, dibujoEnviado, versionEnviada),
         })
-        if (!vigenteRef.current) return
         guardandoRef.current = false
         versionRef.current = respuesta.version
         ejercicioRef.current = respuesta
+        if (!vigenteRef.current) {
+          // Se salió durante el guardado: lo que cambió después de enviarlo va ahora, sin esperar.
+          if (historialRef.current.presente !== dibujoEnviado) await intentar()
+          return
+        }
         setEjercicio(respuesta)
         if (historialRef.current.presente !== dibujoEnviado && !conflictoRef.current) {
           setEstadoGuardado('pendiente')
@@ -220,6 +227,7 @@ function EditorActivo({ id }: { id: number }) {
             void intentar()
           }, ESPERA_GUARDADO_MS)
         } else {
+          sinGuardarRef.current = false
           setEstadoGuardado('guardado')
         }
       } catch (e) {
@@ -231,6 +239,7 @@ function EditorActivo({ id }: { id: number }) {
           setEstadoGuardado('conflicto')
           setErrorGuardado(null)
         } else {
+          sinGuardarRef.current = true
           setEstadoGuardado('error')
           setErrorGuardado(detalleDe(e))
         }
@@ -239,10 +248,19 @@ function EditorActivo({ id }: { id: number }) {
     await intentar()
   }, [cancelarTimer])
 
+  // Al salir de la pantalla no se espera el guardado automático: lo pendiente se manda en el momento.
+  useEffect(
+    () => () => {
+      if (sinGuardarRef.current) void guardarAhora()
+    },
+    [guardarAhora],
+  )
+
   const programarGuardado = useCallback(() => {
     if (conflictoRef.current) {
       return
     }
+    sinGuardarRef.current = true
     setEstadoGuardado('pendiente')
     setErrorGuardado(null)
     cancelarTimer()
@@ -775,6 +793,7 @@ function EditorActivo({ id }: { id: number }) {
       versionRef.current = actual.version
       historialRef.current = historialInicial
       conflictoRef.current = false
+      sinGuardarRef.current = false
       setEjercicio(actual)
       setHistorial(historialInicial)
       actualizarPasoIndice(0)
