@@ -1,11 +1,24 @@
+import 'fake-indexeddb/auto'
+
 import { MantineProvider } from '@mantine/core'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { createMemoryRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type { RegistroRequest, RegistroResponse } from '../entrenamientos/tipos'
+import { hoy } from '../entrenamientos/fechas'
+import type { EntrenamientoCompleto, RegistroRequest, RegistroResponse } from '../entrenamientos/tipos'
 import { Marco } from '../Marco'
+import {
+  borrarCopiaLocal,
+  cerrarBaseLocal,
+  guardarCopiaLocal,
+  guardarRegistroPendiente,
+  leerRegistroLocal,
+  leerRegistroPendiente,
+} from '../offline/copiaLocal'
+import { invalidarSincronizacion } from '../offline/sincronizar'
+import { ContextoSesion, type EstadoSesion, type Sesion } from '../sesion/contexto'
 import { ProveedorSesion } from '../sesion/ProveedorSesion'
 import { RequiereSesion } from '../sesion/RequiereSesion'
 import { apiFalsa, json, jwt, type Pedido, problema, sesionCon } from '../test/apiFalsa'
@@ -154,8 +167,59 @@ function estadoGuardado() {
   return screen.getByRole('status')
 }
 
-afterEach(() => {
+function montarConSesion(estado: EstadoSesion, ruta = '/entrenamientos/1/registro') {
+  const sesion: Sesion = {
+    sesion: estado,
+    entrar: vi.fn(),
+    salir: vi.fn(async () => {}),
+    reintentarConexion: vi.fn(async () => null),
+  }
+  const router = createMemoryRouter(
+    [
+      { path: '/entrenamientos/:id/registro', element: <Registro /> },
+      { path: '/entrenamientos/:id/cancha', element: <p>Pantalla de cancha</p> },
+      { path: '/entrenamientos/:id', element: <p>Pantalla del armado</p> },
+      { path: '/calendario', element: <p>Pantalla del calendario</p> },
+      { path: '/', element: <p>Lista offline</p> },
+    ],
+    { initialEntries: [ruta] },
+  )
+  return render(
+    <MantineProvider env="test">
+      <ContextoSesion value={sesion}>
+        <RouterProvider router={router} />
+      </ContextoSesion>
+    </MantineProvider>,
+  )
+}
+
+function entrenamientoCopia(parcial: Partial<EntrenamientoCompleto> = {}): EntrenamientoCompleto {
+  return {
+    id: 1,
+    equipoId: 1,
+    equipoNombre: 'Sub 16',
+    fecha: hoy(),
+    hora: '18:30',
+    objetivo: 'Mejorar el saque',
+    estado: 'PLANIFICADO',
+    version: 1,
+    creadoEn: '2026-03-01T00:00:00Z',
+    actualizadoEn: '2026-03-01T00:00:00Z',
+    bloques: [],
+    ...parcial,
+  }
+}
+
+beforeEach(async () => {
+  invalidarSincronizacion()
+  await borrarCopiaLocal()
+})
+
+afterEach(async () => {
   vi.useRealTimers()
+  invalidarSincronizacion()
+  await borrarCopiaLocal()
+  await cerrarBaseLocal()
 })
 
 describe('Registro', () => {
@@ -961,5 +1025,169 @@ describe('Registro', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Registro — Sub 16' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Calendario' })).toHaveAttribute('data-active', 'true')
     expect(screen.getByRole('link', { name: 'Inicio' })).not.toHaveAttribute('data-active')
+  })
+
+  it('en modo sin conexión carga desde la copia local, edita bloques, asistencia, notas y estado, y recupera al reabrir sin red', async () => {
+    const fechaHoy = hoy()
+    const base = registro({ fecha: fechaHoy, version: 2 })
+    await guardarCopiaLocal(1, [entrenamientoCopia({ fecha: fechaHoy })], { registros: [base] })
+    const pedidos = apiFalsa({})
+
+    const { unmount } = montarConSesion({
+      estado: 'modo-offline',
+      usuarioId: 1,
+      actualizadoEn: '2026-12-19T10:00:00Z',
+    })
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Registro — Sub 16' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Volver a los entrenamientos descargados' })).toHaveAttribute('href', '/')
+    expect(screen.getByRole('link', { name: 'Abrir en la cancha' })).toHaveAttribute(
+      'href',
+      '/entrenamientos/1/cancha',
+    )
+
+    fireEvent.click(bloque('Bloque 1: Saque').getByRole('switch', { name: 'Hecho' }))
+    fireEvent.change(bloque('Bloque 1: Saque').getByLabelText('Minutos reales'), { target: { value: '18' } })
+    fireEvent.change(screen.getByLabelText('Nota general'), { target: { value: 'Gran práctica' } })
+    fireEvent.click(jugadora('Ana').getByRole('button', { name: 'Tarde' }))
+    fireEvent.click(jugadora('Ana').getByRole('button', { name: 'Nota' }))
+    fireEvent.change(jugadora('Ana').getByLabelText('Nota de Ana'), { target: { value: 'Llegó por tráfico' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Marcar como realizado' }))
+
+    expect(estadoGuardado()).toHaveTextContent('Guardado en este dispositivo')
+    expect(screen.getByText('Realizado')).toBeInTheDocument()
+    await waitFor(async () => {
+      const pendiente = await leerRegistroPendiente(1, 1)
+      expect(pendiente?.cuerpo.realizado).toBe(true)
+      expect(pendiente?.cuerpo.notaGeneral).toBe('Gran práctica')
+      expect(pendiente?.cuerpo.bloques[0]).toMatchObject({ bloqueId: 11, hecho: false, minutosReales: 18 })
+      expect(pendiente?.cuerpo.jugadoras).toEqual([
+        { jugadoraId: 1, asistencia: 'TARDE', nota: 'Llegó por tráfico' },
+      ])
+    })
+    expect(pedidos).toHaveLength(0)
+
+    // Cierra y vuelve a abrir en modo offline: recupera todos los cambios.
+    unmount()
+    montarConSesion({
+      estado: 'modo-offline',
+      usuarioId: 1,
+      actualizadoEn: '2026-12-19T10:00:00Z',
+    })
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Registro — Sub 16' })).toBeInTheDocument()
+    expect(estadoGuardado()).toHaveTextContent('Guardado en este dispositivo')
+    expect(screen.getByText('Realizado')).toBeInTheDocument()
+    expect(bloque('Bloque 1: Saque').getByRole('switch', { name: 'Hecho' })).not.toBeChecked()
+    expect(bloque('Bloque 1: Saque').getByLabelText('Minutos reales')).toHaveValue('18')
+    expect(screen.getByLabelText('Nota general')).toHaveValue('Gran práctica')
+    expect(jugadora('Ana').getByRole('button', { name: 'Tarde' })).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(jugadora('Ana').getByRole('button', { name: 'Con nota' }))
+    expect(jugadora('Ana').getByLabelText('Nota de Ana')).toHaveValue('Llegó por tráfico')
+    expect(pedidos).toHaveLength(0)
+  })
+
+  it('ante fallo de red en GET carga la copia local con sus pendientes, y ante fallo de red en PUT conserva el cambio en el dispositivo', async () => {
+    const fechaHoy = hoy()
+    const base = registro({ fecha: fechaHoy, version: 1 })
+    await guardarCopiaLocal(1, [entrenamientoCopia({ fecha: fechaHoy })], { registros: [base] })
+    await guardarRegistroPendiente(1, 1, {
+      notaGeneral: 'Previa offline',
+      realizado: false,
+      version: 1,
+      bloques: [
+        { bloqueId: 11, hecho: true, minutosReales: 12 },
+        { bloqueId: 12, hecho: true, minutosReales: null },
+      ],
+      jugadoras: [],
+    })
+
+    apiFalsa({
+      [`GET ${RUTA}`]: new TypeError('sin red'),
+    })
+    const { unmount } = montarConSesion({
+      estado: 'con-sesion',
+      usuario: { id: 1, rol: 'COACH', debeCambiarPassword: false },
+    })
+    expect(await screen.findByLabelText('Nota general')).toHaveValue('Previa offline')
+    expect(estadoGuardado()).toHaveTextContent('Guardado en este dispositivo')
+    unmount()
+
+    // Ahora GET funciona, luego PUT falla por red: queda guardado en el dispositivo.
+    apiFalsa({
+      [`GET ${RUTA}`]: json(base),
+      [`PUT ${RUTA}`]: new TypeError('sin red'),
+    })
+    montarConSesion({
+      estado: 'con-sesion',
+      usuario: { id: 1, rol: 'COACH', debeCambiarPassword: false },
+    })
+    expect(await screen.findByLabelText('Nota general')).toHaveValue('Previa offline')
+    await waitFor(async () => expect(estadoGuardado()).toHaveTextContent('Guardado en este dispositivo'))
+    expect((await leerRegistroPendiente(1, 1))?.cuerpo.notaGeneral).toBe('Previa offline')
+  })
+
+  it('con sesión activa guarda primero en el dispositivo, limpia el pendiente al aceptar el servidor y lo marca en conflicto en 409', async () => {
+    const fechaHoy = hoy()
+    const base = registro({ fecha: fechaHoy, version: 1 })
+    const responder = ecoDe(base)
+    await guardarCopiaLocal(1, [entrenamientoCopia({ fecha: fechaHoy })], { registros: [base] })
+
+    let respuestaPut: 'ok' | '409' = 'ok'
+    let gets = 0
+    apiFalsa({
+      [`GET ${RUTA}`]: () =>
+        ++gets === 1 ? json(base) : json(registro({ fecha: fechaHoy, version: 9, notaGeneral: 'Servidor' })),
+      [`PUT ${RUTA}`]: (p) =>
+        respuestaPut === 'ok' ? responder(p) : problema(409, 'Conflict', 'Modificado en otro dispositivo'),
+    })
+
+    montarConSesion({
+      estado: 'con-sesion',
+      usuario: { id: 1, rol: 'COACH', debeCambiarPassword: false },
+    })
+    await screen.findByRole('heading', { level: 1, name: 'Registro — Sub 16' })
+
+    fireEvent.change(screen.getByLabelText('Nota general'), { target: { value: 'Guardado ok' } })
+    expect(estadoGuardado()).toHaveTextContent('Cambios sin guardar')
+    await waitFor(async () => expect((await leerRegistroPendiente(1, 1))?.cuerpo.notaGeneral).toBe('Guardado ok'))
+
+    await waitFor(async () => expect(await leerRegistroPendiente(1, 1)).toBeNull(), { timeout: 4000 })
+    expect(estadoGuardado()).toHaveTextContent('Guardado')
+    expect((await leerRegistroLocal(1, 1))?.notaGeneral).toBe('Guardado ok')
+
+    // Provoca 409: marca el pendiente en conflicto y "Cargar la versión guardada" lo limpia.
+    respuestaPut = '409'
+    fireEvent.change(screen.getByLabelText('Nota general'), { target: { value: 'En conflicto' } })
+    expect(await screen.findByText('Otro dispositivo guardó este registro', {}, { timeout: 4000 })).toBeInTheDocument()
+    await waitFor(async () => expect((await leerRegistroPendiente(1, 1))?.conflicto).toBe(true))
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cargar la versión guardada' }))
+    await waitFor(() => expect(screen.getByLabelText('Nota general')).toHaveValue('Servidor'))
+    await waitFor(async () => expect(await leerRegistroPendiente(1, 1)).toBeNull())
+  })
+
+  it('en modo sin conexión un entrenamiento CANCELADO sigue de solo lectura', async () => {
+    const fechaHoy = hoy()
+    const baseCancelado = registro({ fecha: fechaHoy, estado: 'CANCELADO', version: 1 })
+    await guardarRegistroPendiente(
+      1,
+      1,
+      { notaGeneral: 'Ignorar', realizado: true, version: 1, bloques: [], jugadoras: [] },
+      { registroBase: baseCancelado },
+    )
+    const pedidos = apiFalsa({})
+
+    montarConSesion({
+      estado: 'modo-offline',
+      usuarioId: 1,
+      actualizadoEn: '2026-12-19T10:00:00Z',
+    })
+
+    expect(await screen.findByText('Entrenamiento cancelado')).toBeInTheDocument()
+    expect(screen.getByLabelText('Nota general')).toBeDisabled()
+    expect(bloque('Bloque 1: Saque').getByRole('switch', { name: 'Hecho' })).toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'Marcar como realizado' })).not.toBeInTheDocument()
+    expect(pedidos).toHaveLength(0)
   })
 })

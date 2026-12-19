@@ -7,12 +7,18 @@ export interface EstadoCopiaOffline {
   sincronizando: boolean
   /** ISO timestamp de la última sincronización exitosa. */
   actualizadoEn: string | null
+  /** Cantidad de registros con cambios pendientes de envío. */
+  pendientes: number
+  /** Cantidad de registros pendientes marcados en conflicto (409). */
+  conflictos: number
 }
 
 export const ESTADO_OFFLINE_INICIAL: EstadoCopiaOffline = {
   listo: false,
   sincronizando: false,
   actualizadoEn: null,
+  pendientes: 0,
+  conflictos: 0,
 }
 
 export const ContextoOffline = createContext<EstadoCopiaOffline>(ESTADO_OFFLINE_INICIAL)

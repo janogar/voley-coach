@@ -12,20 +12,24 @@ import { pedir } from '../api/cliente'
 import { errorDeTiempoAgotado } from '../api/errores'
 import { obtenerToken } from '../api/sesion'
 import { hoy, sumarDias } from '../entrenamientos/fechas'
-import type { Bloque, EntrenamientoCompleto, EntrenamientoResumen } from '../entrenamientos/tipos'
+import type { Bloque, EntrenamientoCompleto, EntrenamientoResumen, RegistroResponse } from '../entrenamientos/tipos'
 import { Marco } from '../Marco'
 import {
   borrarCopiaLocal,
   cerrarBaseLocal,
   guardarCopiaLocal,
+  guardarRegistroPendiente,
   leerEntrenamientosLocales,
   leerEstadoCopiaLocal,
+  leerRegistroPendiente,
+  leerRegistrosPendientes,
   ocultarCopiaLocal,
 } from '../offline/copiaLocal'
 import { hayLogoutPendiente, limpiarLogoutPendiente, marcarLogoutPendiente } from '../offline/logoutPendiente'
 import { invalidarSincronizacion } from '../offline/sincronizar'
 import { Login } from '../paginas/Login'
 import { ModoCancha } from '../paginas/ModoCancha'
+import { Registro } from '../paginas/Registro'
 import { apiFalsa, json, jwt, NO_AUTORIZADO, problema, sesionCon } from '../test/apiFalsa'
 import { ProveedorSesion } from './ProveedorSesion'
 import { RequiereSesion } from './RequiereSesion'
@@ -60,6 +64,25 @@ function resumenPrueba(parcial: Partial<EntrenamientoResumen> & { id: number }):
 
 function completoPrueba(r: EntrenamientoResumen, bloques: Bloque[] = []): EntrenamientoCompleto {
   return { ...r, bloques }
+}
+
+function registroPrueba(r: EntrenamientoResumen, parcial: Partial<RegistroResponse> = {}): RegistroResponse {
+  return {
+    entrenamientoId: r.id,
+    equipoId: r.equipoId,
+    equipoNombre: r.equipoNombre,
+    fecha: r.fecha,
+    hora: r.hora,
+    objetivo: r.objetivo,
+    estado: r.estado,
+    notaGeneral: null,
+    version: 1,
+    creadoEn: r.creadoEn,
+    actualizadoEn: r.actualizadoEn,
+    bloques: [],
+    jugadoras: [],
+    ...parcial,
+  }
 }
 
 function bloqueLibrePrueba(id: number, titulo: string): Bloque {
@@ -106,6 +129,7 @@ function montar(inicial = '/', conMarco = false) {
               { path: '/equipos/:id', element: <p>Página equipo</p> },
               { path: '/entrenamientos/:id', element: <p>Página entrenamiento</p> },
               { path: '/entrenamientos/:id/cancha', element: <ModoCancha /> },
+              { path: '/entrenamientos/:id/registro', element: <Registro /> },
               { path: '/cambiar-password', element: <p>Pantalla de cambio</p> },
             ],
           },
@@ -226,6 +250,7 @@ describe('ProveedorSesion', () => {
       'POST /api/auth/refresh': sesionCon(jwt({ sub: '1' })),
       [RUTA_VENTANA()]: json([e1]),
       'GET /api/entrenamientos/10': json(completoPrueba(e1)),
+      'GET /api/entrenamientos/10/registro': json(registroPrueba(e1)),
     })
 
     montar('/', true)
@@ -246,7 +271,9 @@ describe('ProveedorSesion', () => {
         return json(versionLista === 1 ? [e1] : [e2])
       },
       'GET /api/entrenamientos/10': json(completoPrueba(e1)),
+      'GET /api/entrenamientos/10/registro': json(registroPrueba(e1)),
       'GET /api/entrenamientos/11': json(completoPrueba(e2)),
+      'GET /api/entrenamientos/11/registro': json(registroPrueba(e2)),
     })
 
     montar('/', true)
@@ -280,12 +307,20 @@ describe('ProveedorSesion', () => {
       'POST /api/auth/refresh': sesionCon(jwt({ sub: '1' })),
       [RUTA_VENTANA()]: json([e1]),
       'GET /api/entrenamientos/10': json(completoPrueba(e1)),
+      'GET /api/entrenamientos/10/registro': json(registroPrueba(e1)),
       'POST /api/auth/logout': () =>
         redCaida ? new TypeError('sin red') : new Response(null, { status: 204 }),
     })
 
     const router = montar('/', true)
     await screen.findByText('Listo para usar sin internet')
+    await guardarRegistroPendiente(1, 10, {
+      notaGeneral: 'Sin enviar',
+      realizado: true,
+      version: 1,
+      bloques: [],
+      jugadoras: [],
+    })
 
     fireEvent.click(screen.getByRole('button', { name: 'Menú del usuario' }))
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Cerrar sesión' }))
@@ -294,6 +329,7 @@ describe('ProveedorSesion', () => {
     expect(router.state.location.pathname).toBe('/login')
     expect(await leerEstadoCopiaLocal()).toBeNull()
     expect(await leerEntrenamientosLocales()).toEqual([])
+    expect(await leerRegistrosPendientes()).toEqual([])
     expect(hayLogoutPendiente()).toBe(true)
 
     redCaida = false
@@ -346,18 +382,27 @@ describe('ProveedorSesion', () => {
       'GET /api/yo': NO_AUTORIZADO,
       [RUTA_VENTANA()]: json([e1]),
       'GET /api/entrenamientos/10': json(completoPrueba(e1)),
+      'GET /api/entrenamientos/10/registro': json(registroPrueba(e1)),
       'POST /api/auth/login': sesionCon(jwt({ sub: '2' })),
     })
 
     montar('/', true)
     await screen.findByText('Listo para usar sin internet')
+    await guardarRegistroPendiente(1, 10, {
+      notaGeneral: 'De usuario 1',
+      realizado: true,
+      version: 1,
+      bloques: [],
+      jugadoras: [],
+    })
 
     fireEvent.click(screen.getByRole('button', { name: 'Pedir datos' }))
     expect(await screen.findByText('Tu sesión terminó, volvé a entrar')).toBeInTheDocument()
     await waitFor(async () => expect(await leerEstadoCopiaLocal(1)).toBeNull())
     expect(await leerEntrenamientosLocales(1)).toEqual([])
+    expect(await leerRegistrosPendientes(1)).toEqual([])
 
-    // Entra otro usuario (id 2): la copia del usuario 1 se borra.
+    // Entra otro usuario (id 2): la copia y pendientes del usuario 1 se borran.
     apiFalsa({
       'POST /api/auth/login': sesionCon(jwt({ sub: '2' })),
       [RUTA_VENTANA()]: json([]),
@@ -371,6 +416,7 @@ describe('ProveedorSesion', () => {
     await screen.findByText('Página privada')
     await waitFor(async () => expect((await leerEstadoCopiaLocal())?.usuarioId).toBe(2))
     expect(await leerEntrenamientosLocales(1)).toEqual([])
+    expect(await leerRegistrosPendientes()).toEqual([])
   })
 
   it('con cambio de contraseña pendiente no descarga entrenamientos, pero sí borra la copia de otro usuario', async () => {
@@ -508,6 +554,7 @@ describe('ProveedorSesion', () => {
       'POST /api/auth/refresh': () => (redCaida ? new TypeError('sin red') : sesionCon(jwt({ sub: '1' }))),
       [RUTA_VENTANA()]: json([e1]),
       'GET /api/entrenamientos/10': json(completoPrueba(e1)),
+      'GET /api/entrenamientos/10/registro': json(registroPrueba(e1)),
     })
 
     montar('/', true)
@@ -549,6 +596,7 @@ describe('ProveedorSesion', () => {
       'POST /api/auth/refresh': () => (redCaida ? new TypeError('sin red') : sesionCon(jwt({ sub: '1' }))),
       [RUTA_VENTANA()]: json([e1]),
       'GET /api/entrenamientos/10': json(completoPrueba(e1)),
+      'GET /api/entrenamientos/10/registro': json(registroPrueba(e1)),
     })
 
     montar('/', true)
@@ -558,5 +606,42 @@ describe('ProveedorSesion', () => {
     window.dispatchEvent(new Event('online'))
 
     expect(await screen.findByText('Página privada')).toBeInTheDocument()
+  })
+
+  it('en modo sin conexión permite abrir /entrenamientos/:id/registro y envía los cambios pendientes al recuperar la red', async () => {
+    const e1 = resumenPrueba({ id: 10, equipoNombre: 'Sub 16', fecha: hoy(), hora: '19:00' })
+    await guardarCopiaLocal(1, [completoPrueba(e1)], { registros: [registroPrueba(e1)] })
+    let redCaida = true
+    const pedidos = apiFalsa({
+      'POST /api/auth/refresh': () => (redCaida ? new TypeError('sin red') : sesionCon(jwt({ sub: '1' }))),
+      'PUT /api/entrenamientos/10/registro': (p) => {
+        const cuerpo = p.cuerpo as { notaGeneral: string | null; realizado: boolean }
+        return json(
+          registroPrueba(e1, {
+            estado: cuerpo.realizado ? 'REALIZADO' : 'PLANIFICADO',
+            notaGeneral: cuerpo.notaGeneral,
+            version: 2,
+          }),
+        )
+      },
+      [RUTA_VENTANA()]: json([e1]),
+      'GET /api/entrenamientos/10': json(completoPrueba(e1)),
+      'GET /api/entrenamientos/10/registro': json(registroPrueba(e1, { version: 2, notaGeneral: 'Tomada offline' })),
+    })
+
+    const router = montar('/entrenamientos/10/registro')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Registro — Sub 16' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/entrenamientos/10/registro')
+
+    fireEvent.change(screen.getByLabelText('Nota general'), { target: { value: 'Tomada offline' } })
+    expect(await screen.findByRole('status')).toHaveTextContent('Guardado en este dispositivo')
+    await waitFor(async () => expect((await leerRegistroPendiente(10, 1))?.cuerpo.notaGeneral).toBe('Tomada offline'))
+
+    redCaida = false
+    window.dispatchEvent(new Event('online'))
+
+    await waitFor(() => expect(pedidos.some((p) => p.metodo === 'PUT' && p.ruta === '/api/entrenamientos/10/registro')).toBe(true))
+    await waitFor(async () => expect(await leerRegistroPendiente(10, 1)).toBeNull())
+    expect(await screen.findByRole('status')).toHaveTextContent('Guardado')
   })
 })

@@ -929,6 +929,7 @@ describe('ModoCancha', () => {
 
     expect(await screen.findByText('Bloque 1 de 3')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Salir' })).toHaveAttribute('href', '/')
+    expect(screen.getByRole('link', { name: 'Abrir registro' })).toHaveAttribute('href', '/entrenamientos/1/registro')
     expect(screen.getByText('Ana')).toBeInTheDocument()
     expect(pedidos).toHaveLength(0)
 
@@ -1023,5 +1024,23 @@ describe('ModoCancha', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('No se pudo conectar con el servidor')
     expect(screen.queryByText('Bloque 1 de 3')).not.toBeInTheDocument()
+  })
+
+  it('ofrece acceso directo a Abrir registro en modo normal y sin bloques sin mostrar notas individuales', async () => {
+    apiFalsa({
+      'GET /api/entrenamientos/1': json(entrenamiento()),
+      'GET /api/entrenamientos/2': json(entrenamiento({ id: 2, bloques: [] })),
+    })
+
+    const { unmount } = montar('/entrenamientos/1/cancha')
+    expect(await screen.findByText('Bloque 1 de 3')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Abrir registro' })).toHaveAttribute('href', '/entrenamientos/1/registro')
+    expect(screen.queryByLabelText(/Nota de /)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Asistencia/)).not.toBeInTheDocument()
+    unmount()
+
+    montar('/entrenamientos/2/cancha')
+    expect(await screen.findByText('Este entrenamiento no tiene bloques.')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Abrir registro' })).toHaveAttribute('href', '/entrenamientos/2/registro')
   })
 })

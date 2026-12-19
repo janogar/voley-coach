@@ -250,7 +250,10 @@ function VistaBloques({
             )}
           </Group>
 
-          <Group gap="xs" wrap="nowrap">
+          <Group gap="xs" wrap="wrap">
+            <Button component={Link} to={`/entrenamientos/${id}/registro`} variant="default" size="md">
+              Abrir registro
+            </Button>
             {puedePantallaCompleta && (
               <Button variant="default" size="md" onClick={() => void alternarPantallaCompleta()}>
                 {enPantallaCompleta ? 'Salir de pantalla completa' : 'Pantalla completa'}
@@ -665,9 +668,14 @@ function ModoCanchaActivo({ id }: { id: number }) {
         <Stack align="flex-start">
           <Title order={1}>{entrenamiento.equipoNombre}</Title>
           <Text>Este entrenamiento no tiene bloques.</Text>
-          <Anchor component={Link} to={rutaVolver}>
-            {textoVolver}
-          </Anchor>
+          <Group gap="md">
+            <Anchor component={Link} to={`/entrenamientos/${id}/registro`}>
+              Abrir registro
+            </Anchor>
+            <Anchor component={Link} to={rutaVolver}>
+              {textoVolver}
+            </Anchor>
+          </Group>
         </Stack>
       </Container>
     )
