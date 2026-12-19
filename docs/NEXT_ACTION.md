@@ -24,7 +24,7 @@ Sexta tarea del paso 3. La lista de tareas del paso está en `CURRENT_STATE.md` 
   - un bloque nuevo va sin id; al volver la respuesta hay que tomar su id, o el guardado siguiente lo crea de nuevo. Lo que se cambió mientras se guardaba no se pierde;
   - un ejercicio agregado sin duración toma la del ejercicio;
   - un dato inválido (fecha vacía, bloque libre sin título, duración fuera de rango) se marca en la pantalla y no se manda;
-  - al salir de la página hacia otra de la web con cambios válidos sin guardar, se guardan en ese momento. Esto no se copia del editor, que hoy cancela el guardado pendiente y pierde el último cambio.
+  - al salir de la página hacia otra de la web con cambios válidos sin guardar, se guardan en ese momento, como hace el editor.
 - Carga, error con "Reintentar" y "no encontrado", como en `Equipo`.
 - Tests de Vitest con `apiFalsa.ts`: carga y errores, editar los datos, agregar los dos tipos de bloque, ordenar, quitar, actualizar desde la biblioteca, guardado automático (también los ids de los bloques nuevos y los cambios durante un guardado), datos inválidos y 409. El tiempo total y los materiales, con sus propios tests.
 - Actualizar `PROJECT_MAP.md` con la ruta, la página y los archivos nuevos.

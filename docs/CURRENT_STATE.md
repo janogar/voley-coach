@@ -9,7 +9,7 @@ En qué punto está el proyecto. Se actualiza al cerrar cada tarea, en el mismo 
 - **Paso actual:** 3 (equipos, jugadoras, entrenamientos y calendario).
 - **Tarea actual:** T20, armado del entrenamiento (ver `NEXT_ACTION.md`).
 - **Rama de trabajo:** `desarrollo`. Repositorio privado `janogar/voley-coach` conectado como `origin`; todavía no se subió nada.
-- **Tests:** 137 del backend y 196 de Vitest en verde con `./mvnw clean verify`, y `npm run lint` sin errores (2026-12-19, T19).
+- **Tests:** 137 del backend y 201 de Vitest en verde con `./mvnw clean verify`, y `npm run lint` sin errores (2026-12-19, después de T19).
 
 ## Hoja de ruta
 
@@ -64,7 +64,7 @@ Aprobadas por el usuario el 2026-12-18, con las decisiones 37 a 44. Las de los p
 - En el editor con ventana de 980×985, al bajar por la barra lateral hasta las propiedades del elemento seleccionado scrollea toda la página y la cancha sale de pantalla.
 - En la prueba manual en Chromium, cerrar sesión y confirmar el borrado de un ejercicio registraron net::ERR_ABORTED puntuales en el monitor de red (aunque el servidor completó ambas operaciones).
 - La API permite crear un entrenamiento, o duplicarlo, para un equipo archivado; no está decidido si debe impedirlo.
-- En el editor, si se sale de la pantalla antes de los 2 segundos del guardado automático, el último cambio se pierde: el guardado pendiente se cancela.
+- En el editor, cerrar o recargar la pestaña antes del guardado automático pierde el último cambio, y si falla el guardado que se hace al salir hacia otra pantalla no hay aviso.
 - jsdom no trae `ResizeObserver`, que usa el `SegmentedControl` de Mantine: `Calendario.test.tsx` lo reemplaza por su cuenta; si otro test lo necesita, conviene pasarlo a `web/src/test/setup.ts`.
 
 ### Se dejan así
