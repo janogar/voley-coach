@@ -42,7 +42,7 @@ import {
 import { AnimacionBloque } from '../entrenamientos/AnimacionBloque'
 import { AsignarNombres } from '../entrenamientos/AsignarNombres'
 import { ElegirEjercicio } from '../entrenamientos/ElegirEjercicio'
-import { registrarGuardado } from '../entrenamientos/guardadoPendiente'
+import { registrarGuardado, trasGuardar } from '../entrenamientos/guardadoPendiente'
 import type { EntrenamientoCompleto, EstadoEntrenamiento } from '../entrenamientos/tipos'
 
 const ESPERA_GUARDADO_MS = 2000
@@ -104,6 +104,7 @@ function EntrenamientoActivo({ id }: { id: number }) {
   const sinGuardarRef = useRef(false)
   const conflictoRef = useRef(false)
   const actualizandoRef = useRef(false)
+  const soloLecturaRef = useRef(false)
   // Cola de escrituras: nunca hay dos pedidos a la vez; cada uno espera al anterior.
   const colaRef = useRef<Promise<void>>(Promise.resolve())
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -128,6 +129,7 @@ function EntrenamientoActivo({ id }: { id: number }) {
     versionRef.current = cargado.version
     conflictoRef.current = false
     sinGuardarRef.current = false
+    soloLecturaRef.current = cargado.estado === 'REALIZADO'
     setArmado(nuevo)
     setCabecera({ equipoNombre: cargado.equipoNombre, estado: cargado.estado })
     setEquipoId(cargado.equipoId)
@@ -138,7 +140,7 @@ function EntrenamientoActivo({ id }: { id: number }) {
 
   useEffect(() => {
     let vigente = true
-    pedir<EntrenamientoCompleto>(`/api/entrenamientos/${id}`).then(
+    trasGuardar(() => pedir<EntrenamientoCompleto>(`/api/entrenamientos/${id}`)).then(
       (cargado) => {
         if (!vigente) return
         cargar(cargado)
@@ -161,8 +163,9 @@ function EntrenamientoActivo({ id }: { id: number }) {
   }, [id, intento, cargar])
 
   // El plantel se pide una vez para toda la pantalla, y solo si algún bloque tiene jugadoras en su dibujo.
+  const soloLectura = cabecera?.estado === 'REALIZADO'
   const hayJugadoras = armado?.bloques.some((b) => jugadorasDelDibujo(b.ejercicio?.dibujo).length > 0) ?? false
-  const necesitaPlantel = hayJugadoras && equipoId !== null
+  const necesitaPlantel = hayJugadoras && equipoId !== null && !soloLectura
   useEffect(() => {
     if (!necesitaPlantel || equipoId === null) return
     let vigente = true
@@ -279,7 +282,7 @@ function EntrenamientoActivo({ id }: { id: number }) {
   const editar = useCallback(
     (cambio: (actual: Armado) => Armado) => {
       const actual = armadoRef.current
-      if (actual === null) return
+      if (actual === null || soloLecturaRef.current) return
       const siguiente = cambio(actual)
       armadoRef.current = siguiente
       setArmado(siguiente)
@@ -349,7 +352,7 @@ function EntrenamientoActivo({ id }: { id: number }) {
   // Primero guarda lo pendiente (el bloque nuevo recién ahí tiene id) y después pide la actualización.
   const actualizar = useCallback(
     async (clave: string) => {
-      if (actualizandoRef.current) return
+      if (actualizandoRef.current || soloLecturaRef.current) return
       actualizandoRef.current = true
       setActualizando(true)
       setErrorActualizar(null)
@@ -495,27 +498,58 @@ function EntrenamientoActivo({ id }: { id: number }) {
           <Group>
             <Title order={1}>{cabecera.equipoNombre}</Title>
             {cabecera.estado === 'CANCELADO' && <Badge color="gray">Cancelado</Badge>}
+            {soloLectura && <Badge color="green">Realizado</Badge>}
           </Group>
           <Group gap="xs">
-            <Text
-              size="sm"
-              c={estadoGuardado === 'error' || estadoGuardado === 'conflicto' ? 'red' : 'dimmed'}
-              role="status"
-            >
-              {TEXTO_ESTADO[estadoGuardado]}
-            </Text>
-            {estadoGuardado === 'error' && (
-              <Button size="xs" variant="default" onClick={() => void guardar()}>
-                Reintentar
-              </Button>
+            {!soloLectura && (
+              <>
+                <Text
+                  size="sm"
+                  c={estadoGuardado === 'error' || estadoGuardado === 'conflicto' ? 'red' : 'dimmed'}
+                  role="status"
+                >
+                  {TEXTO_ESTADO[estadoGuardado]}
+                </Text>
+                {estadoGuardado === 'error' && (
+                  <Button size="xs" variant="default" onClick={() => void guardar()}>
+                    Reintentar
+                  </Button>
+                )}
+              </>
             )}
+            <Button
+              component={Link}
+              to={`/entrenamientos/${id}/registro`}
+              variant={soloLectura ? 'filled' : 'default'}
+              size="sm"
+            >
+              Abrir registro
+            </Button>
             {cabecera.estado !== 'CANCELADO' && (
-              <Button component={Link} to={`/entrenamientos/${id}/cancha`} size="sm">
+              <Button
+                component={Link}
+                to={`/entrenamientos/${id}/cancha`}
+                variant={soloLectura ? 'default' : 'filled'}
+                size="sm"
+              >
                 Abrir en la cancha
               </Button>
             )}
           </Group>
         </Group>
+
+        {soloLectura && (
+          <Alert color="blue" title="Este entrenamiento está realizado">
+            <Group justify="space-between" align="center" wrap="wrap">
+              <Text size="sm">
+                El plan quedó de solo lectura. Para editarlo, primero volvelo a planificado desde el registro.
+              </Text>
+              <Anchor component={Link} to={`/entrenamientos/${id}/registro`} size="sm">
+                Ir al registro
+              </Anchor>
+            </Group>
+          </Alert>
+        )}
 
         {estadoGuardado === 'conflicto' && (
           <Alert color="red" role="alert" title="Otro dispositivo guardó este entrenamiento">
@@ -574,6 +608,7 @@ function EntrenamientoActivo({ id }: { id: number }) {
             type="date"
             required
             max="9999-12-31"
+            disabled={soloLectura}
             value={armado.fecha}
             error={errorDeFecha(armado.fecha)}
             onChange={(e) => {
@@ -584,6 +619,7 @@ function EntrenamientoActivo({ id }: { id: number }) {
           <TextInput
             label="Hora"
             type="time"
+            disabled={soloLectura}
             value={armado.hora}
             onChange={(e) => {
               const hora = e.currentTarget.value
@@ -596,6 +632,7 @@ function EntrenamientoActivo({ id }: { id: number }) {
           maxLength={500}
           autosize
           minRows={2}
+          disabled={soloLectura}
           value={armado.objetivo}
           onChange={(e) => {
             const objetivo = e.currentTarget.value
@@ -640,6 +677,7 @@ function EntrenamientoActivo({ id }: { id: number }) {
                   <TextInput
                     label="Título"
                     maxLength={100}
+                    disabled={soloLectura}
                     value={b.titulo}
                     error={errorDeTitulo(b)}
                     style={{ flex: 1 }}
@@ -661,6 +699,7 @@ function EntrenamientoActivo({ id }: { id: number }) {
                 allowDecimal={false}
                 allowNegative={false}
                 clampBehavior="none"
+                disabled={soloLectura}
                 value={b.duracion}
                 error={errorDeDuracion(b)}
                 onChange={(v) => editarBloque(b.clave, { duracion: v })}
@@ -670,13 +709,14 @@ function EntrenamientoActivo({ id }: { id: number }) {
                 maxLength={4000}
                 autosize
                 minRows={2}
+                disabled={soloLectura}
                 value={b.notas}
                 onChange={(e) => editarBloque(b.clave, { notas: e.currentTarget.value })}
               />
               {b.ejercicio !== null && (
                 <AsignarNombres
                   bloque={b}
-                  plantel={plantel}
+                  plantel={soloLectura ? null : plantel}
                   alAsignar={(elementoId, jugadora) =>
                     editar((a) => ({
                       ...a,
@@ -686,33 +726,37 @@ function EntrenamientoActivo({ id }: { id: number }) {
                 />
               )}
               <Group gap="xs">
-                <Button
-                  variant="default"
-                  size="xs"
-                  aria-label={`Subir ${b.titulo}`}
-                  disabled={i === 0}
-                  onClick={() => mover(b.clave, -1)}
-                >
-                  Subir
-                </Button>
-                <Button
-                  variant="default"
-                  size="xs"
-                  aria-label={`Bajar ${b.titulo}`}
-                  disabled={i === armado.bloques.length - 1}
-                  onClick={() => mover(b.clave, 1)}
-                >
-                  Bajar
-                </Button>
-                <Button
-                  variant="default"
-                  color="red"
-                  size="xs"
-                  aria-label={`Quitar ${b.titulo}`}
-                  onClick={() => editar((a) => ({ ...a, bloques: a.bloques.filter((x) => x.clave !== b.clave) }))}
-                >
-                  Quitar
-                </Button>
+                {!soloLectura && (
+                  <>
+                    <Button
+                      variant="default"
+                      size="xs"
+                      aria-label={`Subir ${b.titulo}`}
+                      disabled={i === 0}
+                      onClick={() => mover(b.clave, -1)}
+                    >
+                      Subir
+                    </Button>
+                    <Button
+                      variant="default"
+                      size="xs"
+                      aria-label={`Bajar ${b.titulo}`}
+                      disabled={i === armado.bloques.length - 1}
+                      onClick={() => mover(b.clave, 1)}
+                    >
+                      Bajar
+                    </Button>
+                    <Button
+                      variant="default"
+                      color="red"
+                      size="xs"
+                      aria-label={`Quitar ${b.titulo}`}
+                      onClick={() => editar((a) => ({ ...a, bloques: a.bloques.filter((x) => x.clave !== b.clave) }))}
+                    >
+                      Quitar
+                    </Button>
+                  </>
+                )}
                 {b.ejercicio !== null && (
                   <Button
                     variant="default"
@@ -723,7 +767,7 @@ function EntrenamientoActivo({ id }: { id: number }) {
                     Ver animación
                   </Button>
                 )}
-                {b.ejercicioId !== null && (
+                {!soloLectura && b.ejercicioId !== null && (
                   <Button
                     variant="default"
                     size="xs"
@@ -739,27 +783,31 @@ function EntrenamientoActivo({ id }: { id: number }) {
           </Card>
         ))}
 
-        <Group align="flex-start">
-          <Button onClick={() => setEligiendo(true)}>Agregar de la biblioteca</Button>
-        </Group>
+        {!soloLectura && (
+          <>
+            <Group align="flex-start">
+              <Button onClick={() => setEligiendo(true)}>Agregar de la biblioteca</Button>
+            </Group>
 
-        <form onSubmit={agregarLibre} noValidate>
-          <Group align="flex-end">
-            <TextInput
-              label="Título del bloque libre"
-              maxLength={100}
-              value={tituloLibre}
-              error={errorLibre}
-              onChange={(e) => {
-                setTituloLibre(e.currentTarget.value)
-                setErrorLibre(null)
-              }}
-            />
-            <Button type="submit" variant="default">
-              Agregar bloque libre
-            </Button>
-          </Group>
-        </form>
+            <form onSubmit={agregarLibre} noValidate>
+              <Group align="flex-end">
+                <TextInput
+                  label="Título del bloque libre"
+                  maxLength={100}
+                  value={tituloLibre}
+                  error={errorLibre}
+                  onChange={(e) => {
+                    setTituloLibre(e.currentTarget.value)
+                    setErrorLibre(null)
+                  }}
+                />
+                <Button type="submit" variant="default">
+                  Agregar bloque libre
+                </Button>
+              </Group>
+            </form>
+          </>
+        )}
       </Stack>
 
       {bloqueAnimado?.ejercicio != null && (

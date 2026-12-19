@@ -1,6 +1,7 @@
 import type { Nivel, Objetivo } from '../ejercicios/tipos'
+import type { Puesto } from '../equipos/tipos'
 
-export type EstadoEntrenamiento = 'PLANIFICADO' | 'CANCELADO'
+export type EstadoEntrenamiento = 'PLANIFICADO' | 'REALIZADO' | 'CANCELADO'
 
 /** Un entrenamiento como lo devuelve la lista de un rango de fechas (sin los bloques). */
 export interface EntrenamientoResumen {
@@ -88,4 +89,63 @@ export interface CuerpoGuardado {
   objetivo: string | null
   version: number
   bloques: BloqueGuardado[]
+}
+
+export type Asistencia = 'PRESENTE' | 'AUSENTE' | 'TARDE'
+
+export interface RegistroBloqueResponse {
+  bloqueId: number
+  tipo: TipoBloque
+  titulo: string
+  duracionMinutos: number | null
+  hecho: boolean
+  minutosReales: number | null
+}
+
+export interface RegistroJugadoraResponse {
+  jugadoraId: number
+  nombre: string
+  numero: number | null
+  puesto: Puesto | null
+  activa: boolean
+  asistencia: Asistencia | null
+  nota: string | null
+}
+
+export interface RegistroResponse {
+  entrenamientoId: number
+  equipoId: number
+  equipoNombre: string
+  /** AAAA-MM-DD */
+  fecha: string
+  /** HH:mm */
+  hora: string | null
+  objetivo: string | null
+  estado: EstadoEntrenamiento
+  notaGeneral: string | null
+  version: number | null
+  creadoEn: string | null
+  actualizadoEn: string | null
+  bloques: RegistroBloqueResponse[]
+  jugadoras: RegistroJugadoraResponse[]
+}
+
+export interface RegistroBloqueRequest {
+  bloqueId: number
+  hecho: boolean
+  minutosReales: number | null
+}
+
+export interface RegistroJugadoraRequest {
+  jugadoraId: number
+  asistencia: Asistencia | null
+  nota: string | null
+}
+
+export interface RegistroRequest {
+  notaGeneral: string | null
+  realizado: boolean
+  version: number | null
+  bloques: RegistroBloqueRequest[]
+  jugadoras: RegistroJugadoraRequest[]
 }

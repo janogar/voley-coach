@@ -1466,3 +1466,63 @@ describe('Entrenamiento: acceso al modo cancha', () => {
     expect(await screen.findByText('Bloque 1 de 1')).toBeInTheDocument()
   })
 })
+
+describe('Entrenamiento: registro y estado realizado', () => {
+  it('ofrece "Abrir registro" apuntando a /entrenamientos/1/registro', async () => {
+    apiFalsa({ [`GET ${RUTA}`]: json(entrenamiento()) })
+    montar()
+    await screen.findByRole('heading', { name: 'Sub 16' })
+    expect(screen.getByRole('link', { name: 'Abrir registro' })).toHaveAttribute('href', '/entrenamientos/1/registro')
+  })
+
+  it('cuando está realizado deja todo el plan de solo lectura con aviso y sin pedir el plantel', async () => {
+    const pedidos = apiFalsa({
+      [`GET ${RUTA}`]: json(
+        entrenamiento({
+          estado: 'REALIZADO',
+          bloques: [
+            bloqueConJugadoras({
+              asignaciones: [{ elementoId: 'j1', jugadoraId: 1, jugadoraNombre: 'Ana' }],
+            }),
+            bloqueLibre({ duracionMinutos: 10, notas: 'Cierre' }),
+          ],
+        }),
+      ),
+    })
+    montar()
+    await screen.findByRole('heading', { name: 'Sub 16' })
+
+    expect(screen.getByText('Realizado')).toBeInTheDocument()
+    expect(screen.getByText('Este entrenamiento está realizado')).toBeInTheDocument()
+    expect(screen.getByText(/volvelo a planificado desde el registro/i)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Ir al registro' })).toHaveAttribute('href', '/entrenamientos/1/registro')
+    expect(screen.getByRole('link', { name: 'Abrir registro' })).toHaveAttribute('href', '/entrenamientos/1/registro')
+    expect(screen.getByRole('link', { name: 'Abrir en la cancha' })).toHaveAttribute('href', '/entrenamientos/1/cancha')
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+
+    expect(screen.getByLabelText(/^Fecha/)).toBeDisabled()
+    expect(screen.getByLabelText('Hora')).toBeDisabled()
+    expect(screen.getByLabelText('Objetivo')).toBeDisabled()
+
+    const primero = bloque('Bloque 1: Saque')
+    expect(primero.getByLabelText('Duración (minutos)')).toBeDisabled()
+    expect(primero.getByLabelText('Notas')).toBeDisabled()
+    expect(primero.getByLabelText('Punta')).toBeDisabled()
+    expect(primero.getByLabelText('Punta')).toHaveValue('1')
+    expect(primero.getByRole('button', { name: 'Ver animación de Saque' })).toBeEnabled()
+    expect(primero.queryByRole('button', { name: /Subir/ })).not.toBeInTheDocument()
+    expect(primero.queryByRole('button', { name: /Bajar/ })).not.toBeInTheDocument()
+    expect(primero.queryByRole('button', { name: /Quitar/ })).not.toBeInTheDocument()
+    expect(primero.queryByRole('button', { name: /Actualizar/ })).not.toBeInTheDocument()
+
+    const segundo = bloque('Bloque 2: Charla')
+    expect(segundo.getByLabelText('Título')).toBeDisabled()
+    expect(segundo.getByLabelText('Duración (minutos)')).toBeDisabled()
+    expect(segundo.getByLabelText('Notas')).toBeDisabled()
+
+    expect(screen.queryByRole('button', { name: 'Agregar de la biblioteca' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Agregar bloque libre' })).not.toBeInTheDocument()
+    expect(pedidos.filter((p) => p.ruta === RUTA_EQUIPO)).toHaveLength(0)
+    expect(de(pedidos, 'PUT')).toHaveLength(0)
+  })
+})

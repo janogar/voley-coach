@@ -2,14 +2,14 @@
 
 En qué punto está el proyecto. Se actualiza al cerrar cada tarea, en el mismo commit.
 
-**Última actualización:** 2026-12-19, se cerró T33 (registro en la API). Siguiente: T34.
+**Última actualización:** 2026-12-19, se cerró T34 (pantalla de registro con conexión). Siguiente: T35.
 
 ## Resumen
 
 - **Paso actual:** 5 (registro: qué se hizo, asistencia y notas).
-- **Tarea actual:** T34, pantalla de registro con conexión (ver `NEXT_ACTION.md`).
+- **Tarea actual:** T35, asistencia y notas por jugadora en la pantalla de registro (ver `NEXT_ACTION.md`).
 - **Rama de trabajo:** `desarrollo`. Repositorio privado `janogar/voley-coach` conectado como `origin`; todavía no se subió nada.
-- **Tests:** 163 del backend en verde con `./mvnw clean test` (2026-12-19, T33); 404 de Vitest y `npm run lint` sin errores (2026-12-19, T31).
+- **Tests:** 163 del backend y 423 de Vitest en verde con `./mvnw clean verify`, y `npm run lint` sin errores (2026-12-19, T34).
 
 ## Hoja de ruta
 
@@ -28,7 +28,7 @@ Aprobadas por el usuario el 2026-12-19, con las decisiones 53 a 60. Las del paso
 
 - [x] **T32.** Definir las tareas del paso 5. Hecho: decisiones 53 a 60 y lista de tareas del paso 5 (T32 a T40) aprobadas el 2026-12-19.
 - [x] **T33.** Registro en la API: estado "realizado", bloques, asistencia, notas, número de versión propio y bloqueo del plan. Hecho: migración `V7__registro.sql`, `GET`/`PUT /api/entrenamientos/{id}/registro` con versión propia y 409, bloqueo del plan en `REALIZADO`, 409 al borrar jugadoras con asistencia o notas, y 13 tests nuevos de API.
-- [ ] **T34.** Pantalla de registro con conexión: bloques, nota general, marcar como realizado y volver a planificado. Se abre desde el armado y el calendario, que muestran el estado "realizado"; el armado queda de solo lectura.
+- [x] **T34.** Pantalla de registro con conexión: bloques, nota general, marcar como realizado y volver a planificado. Se abre desde el armado y el calendario, que muestran el estado "realizado"; el armado queda de solo lectura. Hecho: tipos de registro y `REALIZADO` en `web/src/entrenamientos/tipos.ts`, ruta `/entrenamientos/:id/registro` y pantalla `Registro.tsx` con guardado automático secuencial, 409 con recarga y solo lectura en `CANCELADO`, estado `Realizado` y acceso al registro en `Calendario.tsx` y `Entrenamiento.tsx` (con plan de solo lectura), y 19 tests nuevos de Vitest.
 - [ ] **T35.** Asistencia y notas por jugadora en la pantalla de registro.
 - [ ] **T36.** Registro sin conexión: descarga, cambios guardados en el dispositivo aparte de la copia local y envío al volver la red. Se abre también desde el modo cancha y la lista sin conexión.
 - [ ] **T37.** Avisos: cambios sin enviar, cierre de sesión con pendientes y choque entre dispositivos.
