@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest'
 import {
   type Armado,
   armadoDe,
+  asignar,
   type BloqueArmado,
+  conBiblioteca,
   cuerpoDe,
   DURACION_INVALIDA,
   errorDeDuracion,
@@ -12,10 +14,13 @@ import {
   esValido,
   fusionar,
   hayBloquesSinCopia,
+  jugadorasDelDibujo,
   leerDuracion,
   materialesDe,
+  opcionesDeJugadora,
   tiempoTotal,
 } from './armado'
+import type { Jugadora } from '../equipos/tipos'
 import type { Bloque, EjercicioCopia, EntrenamientoCompleto } from './tipos'
 
 function copia(dibujo: unknown): EjercicioCopia {
@@ -46,6 +51,7 @@ function bloque(datos: Partial<BloqueArmado> = {}): BloqueArmado {
     notas: '',
     ejercicioId: null,
     ejercicio: null,
+    asignaciones: [],
     ...datos,
   }
 }
@@ -63,6 +69,7 @@ function recibido(datos: Partial<Bloque>): Bloque {
     notas: null,
     ejercicioId: null,
     ejercicio: null,
+    asignaciones: [],
     ...datos,
   }
 }
@@ -100,9 +107,15 @@ describe('armadoDe', () => {
           notas: 'ojo',
           ejercicioId: null,
           ejercicio: null,
+          asignaciones: [],
         },
       ],
     })
+  })
+
+  it('copia las asignaciones del servidor', () => {
+    const asignaciones = [{ elementoId: 'j1', jugadoraId: 4, jugadoraNombre: 'Ana' }]
+    expect(armadoDe(respuesta([recibido({ asignaciones })])).bloques[0].asignaciones).toEqual(asignaciones)
   })
 })
 
@@ -165,10 +178,18 @@ describe('cuerpoDe', () => {
       objetivo: null,
       version: 4,
       bloques: [
-        { id: null, ejercicioId: null, titulo: 'Juego', duracionMinutos: null, notas: null },
-        { id: 2, ejercicioId: 9, titulo: 'Saque', duracionMinutos: 5, notas: 'ojo' },
+        { id: null, ejercicioId: null, titulo: 'Juego', duracionMinutos: null, notas: null, asignaciones: [] },
+        { id: 2, ejercicioId: 9, titulo: 'Saque', duracionMinutos: 5, notas: 'ojo', asignaciones: [] },
       ],
     })
+  })
+
+  it('manda las asignaciones sin el nombre', () => {
+    const cuerpo = cuerpoDe(
+      armado([bloque({ asignaciones: [{ elementoId: 'j1', jugadoraId: 4, jugadoraNombre: 'Ana' }] })]),
+      1,
+    )
+    expect(cuerpo.bloques[0].asignaciones).toEqual([{ elementoId: 'j1', jugadoraId: 4 }])
   })
 })
 
@@ -304,5 +325,156 @@ describe('fusionar', () => {
     const enviado = armado([bloque({ id: null, clave: 'nuevo1', tipo: 'EJERCICIO', titulo: 'Saque', ejercicioId: 9 })])
     const r = respuesta([recibido({ id: 5, tipo: 'EJERCICIO', titulo: 'Saque flotante', ejercicioId: 9 })])
     expect(fusionar(enviado, enviado, r).bloques[0].titulo).toBe('Saque flotante')
+  })
+
+  it('no pierde lo asignado durante el guardado', () => {
+    const enviado = armado([bloque({ clave: 'b1', id: 1 })])
+    const asignaciones = [{ elementoId: 'j1', jugadoraId: 4, jugadoraNombre: 'Ana' }]
+    const actual = armado([bloque({ clave: 'b1', id: 1, asignaciones })])
+    const f = fusionar(actual, enviado, respuesta([recibido({ id: 1 })]))
+    expect(f.bloques[0].asignaciones).toEqual(asignaciones)
+  })
+})
+
+function dibujoConJugadoras(...puestos: (string | undefined)[]) {
+  return {
+    version: 1,
+    elementos: puestos.map((puesto, i) => ({ id: `j${i + 1}`, tipo: 'jugadora', ...(puesto ? { puesto } : {}) })),
+    pasos: [],
+  }
+}
+
+function jugadora(datos: Partial<Jugadora> & { id: number; nombre: string }): Jugadora {
+  return { numero: null, puesto: null, activa: true, creadoEn: '', ...datos }
+}
+
+describe('jugadorasDelDibujo', () => {
+  it('lista las jugadoras en el orden del dibujo y deja fuera al coach y a los demás elementos', () => {
+    const dibujo = {
+      elementos: [
+        { id: 'p', tipo: 'pelota' },
+        { id: 'c', tipo: 'jugadora', puesto: 'coach' },
+        { id: 'l', tipo: 'jugadora', puesto: 'libero' },
+        { id: 'a', tipo: 'jugadora', puesto: 'armadora' },
+      ],
+    }
+    expect(jugadorasDelDibujo(dibujo)).toEqual([
+      { id: 'l', puesto: 'libero', etiqueta: 'Líbero' },
+      { id: 'a', puesto: 'armadora', etiqueta: 'Armadora' },
+    ])
+  })
+
+  it('numera la etiqueta solo si el puesto se repite', () => {
+    expect(jugadorasDelDibujo(dibujoConJugadoras('punta', 'libero', 'punta')).map((j) => j.etiqueta)).toEqual([
+      'Punta 1',
+      'Líbero',
+      'Punta 2',
+    ])
+  })
+
+  it('un puesto desconocido o faltante vale armadora', () => {
+    expect(jugadorasDelDibujo(dibujoConJugadoras(undefined, 'xyz')).map((j) => [j.puesto, j.etiqueta])).toEqual([
+      ['armadora', 'Armadora 1'],
+      ['armadora', 'Armadora 2'],
+    ])
+  })
+
+  it('tolera cualquier forma del dibujo', () => {
+    expect(jugadorasDelDibujo(null)).toEqual([])
+    expect(jugadorasDelDibujo('x')).toEqual([])
+    expect(jugadorasDelDibujo({ elementos: 3 })).toEqual([])
+    expect(jugadorasDelDibujo({ elementos: [null, 4, { tipo: 'jugadora' }, { id: 5, tipo: 'jugadora' }] })).toEqual([])
+  })
+})
+
+describe('opcionesDeJugadora', () => {
+  const elemento = { id: 'j1', puesto: 'punta' as const, etiqueta: 'Punta 1' }
+  const plantel = [
+    jugadora({ id: 1, nombre: 'Ana', numero: 7, puesto: 'PUNTA' }),
+    jugadora({ id: 2, nombre: 'Bea', puesto: 'LIBERO' }),
+    jugadora({ id: 3, nombre: 'Caro' }),
+    jugadora({ id: 4, nombre: 'Dani', numero: 9 }),
+    jugadora({ id: 5, nombre: 'Eli', puesto: 'PUNTA', numero: 3 }),
+    jugadora({ id: 6, nombre: 'Fer', puesto: 'PUNTA', activa: false }),
+  ]
+
+  it('primero las del mismo puesto y después el resto, en el orden del plantel, sin las inactivas', () => {
+    const o = opcionesDeJugadora(bloque(), elemento, plantel)
+    expect(o).toEqual([
+      { value: '1', label: 'Ana (n.º 7, Punta)' },
+      { value: '5', label: 'Eli (n.º 3, Punta)' },
+      { value: '2', label: 'Bea (Líbero)' },
+      { value: '3', label: 'Caro' },
+      { value: '4', label: 'Dani (n.º 9)' },
+    ])
+  })
+
+  it('deja fuera a las usadas en otro círculo pero no a la de este', () => {
+    const b = bloque({
+      asignaciones: [
+        { elementoId: 'j2', jugadoraId: 1, jugadoraNombre: 'Ana' },
+        { elementoId: 'j1', jugadoraId: 5, jugadoraNombre: 'Eli' },
+      ],
+    })
+    expect(opcionesDeJugadora(b, elemento, plantel).map((x) => x.value)).toEqual(['5', '2', '3', '4'])
+  })
+
+  it('pone primero a la asignada que está de baja, con la aclaración', () => {
+    const b = bloque({ asignaciones: [{ elementoId: 'j1', jugadoraId: 6, jugadoraNombre: 'Fer' }] })
+    expect(opcionesDeJugadora(b, elemento, plantel)[0]).toEqual({ value: '6', label: 'Fer (dada de baja)' })
+  })
+
+  it('pone primero a la asignada que ya no está en el plantel, con su nombre guardado', () => {
+    const b = bloque({ asignaciones: [{ elementoId: 'j1', jugadoraId: 99, jugadoraNombre: 'Gabi' }] })
+    expect(opcionesDeJugadora(b, elemento, plantel)[0]).toEqual({ value: '99', label: 'Gabi' })
+  })
+})
+
+describe('asignar', () => {
+  const ana = { id: 1, nombre: 'Ana' }
+
+  it('pone, cambia en su lugar y quita la asignación de un círculo', () => {
+    const puesta = asignar(bloque(), 'j1', ana)
+    expect(puesta.asignaciones).toEqual([{ elementoId: 'j1', jugadoraId: 1, jugadoraNombre: 'Ana' }])
+    const dos = asignar(puesta, 'j2', { id: 2, nombre: 'Bea' })
+    const cambiada = asignar(dos, 'j1', { id: 3, nombre: 'Caro' })
+    expect(cambiada.asignaciones).toEqual([
+      { elementoId: 'j1', jugadoraId: 3, jugadoraNombre: 'Caro' },
+      { elementoId: 'j2', jugadoraId: 2, jugadoraNombre: 'Bea' },
+    ])
+    expect(asignar(cambiada, 'j1', null).asignaciones).toEqual([
+      { elementoId: 'j2', jugadoraId: 2, jugadoraNombre: 'Bea' },
+    ])
+  })
+})
+
+describe('conBiblioteca', () => {
+  it('toma título, ejercicio y copia nuevos y filtra las asignaciones a las jugadoras del dibujo nuevo', () => {
+    const actual = bloque({
+      tipo: 'EJERCICIO',
+      titulo: 'Viejo',
+      ejercicioId: 9,
+      notas: 'ojo',
+      ejercicio: copia(dibujoConJugadoras('punta', 'punta')),
+      asignaciones: [
+        { elementoId: 'j1', jugadoraId: 1, jugadoraNombre: 'Ana' },
+        { elementoId: 'j2', jugadoraId: 2, jugadoraNombre: 'Bea' },
+        { elementoId: 'j9', jugadoraId: 3, jugadoraNombre: 'Caro' },
+      ],
+    })
+    const nueva = copia({ version: 1, elementos: [{ id: 'j1', tipo: 'jugadora' }, { id: 'j2', tipo: 'jugadora', puesto: 'coach' }], pasos: [] })
+    const b = conBiblioteca(actual, recibido({ tipo: 'EJERCICIO', titulo: 'Nuevo', ejercicioId: 9, ejercicio: nueva }))
+    expect(b).toMatchObject({ titulo: 'Nuevo', ejercicioId: 9, ejercicio: nueva, notas: 'ojo' })
+    expect(b.asignaciones).toEqual([{ elementoId: 'j1', jugadoraId: 1, jugadoraNombre: 'Ana' }])
+  })
+
+  it('conserva lo asignado en la pantalla aunque el servidor devuelva otras asignaciones', () => {
+    const actual = bloque({
+      tipo: 'EJERCICIO',
+      ejercicio: copia(dibujoConJugadoras('punta')),
+      asignaciones: [{ elementoId: 'j1', jugadoraId: 7, jugadoraNombre: 'Gabi' }],
+    })
+    const r = recibido({ tipo: 'EJERCICIO', ejercicio: copia(dibujoConJugadoras('punta')), asignaciones: [] })
+    expect(conBiblioteca(actual, r).asignaciones).toEqual([{ elementoId: 'j1', jugadoraId: 7, jugadoraNombre: 'Gabi' }])
   })
 })

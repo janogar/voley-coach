@@ -494,4 +494,94 @@ class EquipoControllerTest extends ApiTest {
             mvc.perform(endpoint).andExpect(status().isUnauthorized());
         }
     }
+
+    private static final String DIBUJO_CON_JUGADORA = """
+            { "version": 1,
+              "elementos": [ { "id": "j1", "tipo": "jugadora", "puesto": "armadora" } ],
+              "pasos": [ { "duracionMs": 1000, "posiciones": { "j1": { "x": 1.0, "y": 1.0 } } } ] }
+            """;
+
+    // Un entrenamiento del equipo con un bloque cuya jugadora j1 es la dada.
+    // Devuelve el id del entrenamiento y el del bloque.
+    private int[] entrenamientoConAsignada(Usuario usuario, int equipoId, int jugadoraId) throws Exception {
+        Map<String, Object> ejercicio = new LinkedHashMap<>();
+        ejercicio.put("nombre", "Con jugadora");
+        ejercicio.put("objetivo", "RECEPCION");
+        ejercicio.put("nivel", "INTERMEDIO");
+        ejercicio.put("dibujo", jsonMapper.readTree(DIBUJO_CON_JUGADORA));
+        int ejercicioId = leer(pedir(usuario, conCuerpo(post("/api/ejercicios"), ejercicio))
+                .andExpect(status().isCreated()), "$.id");
+        int id = leer(pedir(usuario, conCuerpo(post("/api/entrenamientos"),
+                Map.of("equipoId", equipoId, "fecha", "2026-03-10"))).andExpect(status().isCreated()), "$.id");
+        guardarBloque(usuario, id, 0, Map.of("ejercicioId", ejercicioId)).andExpect(status().isOk());
+        int bloque = leer(pedir(usuario, get("/api/entrenamientos/" + id)), "$.bloques[0].id");
+        guardarBloque(usuario, id, 1, Map.of("id", bloque,
+                "asignaciones", List.of(Map.of("elementoId", "j1", "jugadoraId", jugadoraId))))
+                .andExpect(status().isOk());
+        return new int[] {id, bloque};
+    }
+
+    private ResultActions guardarBloque(Usuario usuario, int id, int version, Map<String, Object> bloque)
+            throws Exception {
+        Map<String, Object> cambio = new LinkedHashMap<>();
+        cambio.put("fecha", "2026-03-10");
+        cambio.put("version", version == 0 ? 0 : leer(pedir(usuario, get("/api/entrenamientos/" + id)), "$.version"));
+        cambio.put("bloques", List.of(bloque));
+        return pedir(usuario, conCuerpo(put("/api/entrenamientos/" + id), cambio));
+    }
+
+    @Test
+    void unaJugadoraAsignadaEnUnEntrenamientoNoSePuedeBorrarYSigueIgual() throws Exception {
+        Usuario coach = usuario("coach-borrar-jug-asignada@test", Rol.COACH);
+        int planificado = equipoCreado(coach, datos("Con planificado"));
+        int cancelado = equipoCreado(coach, datos("Con cancelado"));
+        int ana = jugadoraCreada(coach, planificado, datos("Ana"));
+        int bea = jugadoraCreada(coach, cancelado, datos("Bea"));
+        int libre = jugadoraCreada(coach, planificado, datos("Libre"));
+        entrenamientoConAsignada(coach, planificado, ana);
+        int[] enCancelado = entrenamientoConAsignada(coach, cancelado, bea);
+        pedir(coach, post("/api/entrenamientos/" + enCancelado[0] + "/cancelar")).andExpect(status().isOk());
+
+        for (int[] par : List.of(new int[] {planificado, ana}, new int[] {cancelado, bea})) {
+            pedir(coach, delete(ruta(par[0], par[1])))
+                    .andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.detail").value(
+                            "Esta jugadora está asignada en un entrenamiento y no se puede borrar. Podés darla de baja."));
+            assertThat(jugadoras.existsById(par[1])).isTrue();
+        }
+        pedir(coach, get(ruta(planificado))).andExpect(jsonPath("$.jugadoras", hasSize(2)));
+
+        // Una que nunca se asignó, del mismo equipo, sí se borra.
+        pedir(coach, delete(ruta(planificado, libre))).andExpect(status().isNoContent());
+        assertThat(jugadoras.existsById(libre)).isFalse();
+        // Dada de baja sigue asignada y se ve.
+        pedir(coach, post(ruta(planificado, ana) + "/baja")).andExpect(status().isOk());
+        pedir(coach, delete(ruta(planificado, ana))).andExpect(status().isConflict());
+    }
+
+    @Test
+    void despuesDeQuitarlaDelBloqueLaJugadoraSePuedeBorrar() throws Exception {
+        Usuario coach = usuario("coach-borrar-jug-quitada@test", Rol.COACH);
+        int equipo = equipoCreado(coach, datos("Sub 16"));
+        int ana = jugadoraCreada(coach, equipo, datos("Ana"));
+        int[] ids = entrenamientoConAsignada(coach, equipo, ana);
+        pedir(coach, delete(ruta(equipo, ana))).andExpect(status().isConflict());
+
+        guardarBloque(coach, ids[0], 1, Map.of("id", ids[1], "asignaciones", List.of())).andExpect(status().isOk());
+
+        pedir(coach, delete(ruta(equipo, ana))).andExpect(status().isNoContent());
+        assertThat(jugadoras.existsById(ana)).isFalse();
+    }
+
+    @Test
+    void borrarLaJugadoraAsignadaDeOtroUsuarioSigueDando404() throws Exception {
+        Usuario duena = usuario("duena-borrar-jug-asignada@test", Rol.COACH);
+        Usuario otro = usuario("otro-borrar-jug-asignada@test", Rol.COACH);
+        int equipo = equipoCreado(duena, datos("Ajeno"));
+        int ana = jugadoraCreada(duena, equipo, datos("Ana"));
+        entrenamientoConAsignada(duena, equipo, ana);
+
+        pedir(otro, delete(ruta(equipo, ana))).andExpect(status().isNotFound());
+        assertThat(jugadoras.existsById(ana)).isTrue();
+    }
 }

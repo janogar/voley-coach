@@ -2,14 +2,14 @@
 
 En qué punto está el proyecto. Se actualiza al cerrar cada tarea, en el mismo commit.
 
-**Última actualización:** 2026-12-19, se cerró T20 (armado del entrenamiento). Siguiente: T21.
+**Última actualización:** 2026-12-19, se cerró T21 (nombres reales en los bloques y animación). Siguiente: T22.
 
 ## Resumen
 
 - **Paso actual:** 3 (equipos, jugadoras, entrenamientos y calendario).
-- **Tarea actual:** T21, nombres reales en los bloques y animación (ver `NEXT_ACTION.md`).
+- **Tarea actual:** T22, inicio con el próximo entrenamiento y accesos rápidos (ver `NEXT_ACTION.md`).
 - **Rama de trabajo:** `desarrollo`. Repositorio privado `janogar/voley-coach` conectado como `origin`; todavía no se subió nada.
-- **Tests:** 137 del backend y 263 de Vitest en verde con `./mvnw clean verify`, y `npm run lint` sin errores (2026-12-19, después de T20).
+- **Tests:** 148 del backend y 293 de Vitest en verde con `./mvnw clean verify`, y `npm run lint` sin errores (2026-12-19, después de T21).
 
 ## Hoja de ruta
 
@@ -32,7 +32,7 @@ Aprobadas por el usuario el 2026-12-18, con las decisiones 37 a 44. Las de los p
 - [x] **T18.** Entrenamientos en la API: datos, bloques ordenados con copia del ejercicio, control de versión, duplicar, cancelar y borrar. Desde acá, un equipo con entrenamientos no se puede borrar (decisión 37). Hecho: 2026-12-18.
 - [x] **T19.** Calendario en la web: semana y mes, filtro por equipo; crear, duplicar, cancelar y borrar entrenamientos. Hecho: 2026-12-19.
 - [x] **T20.** Armado del entrenamiento: agregar bloques desde la biblioteca o libres, ordenarlos, duración, tiempo total, materiales y guardado automático. Hecho: 2026-12-19.
-- [ ] **T21.** Nombres reales en los bloques (API y web) y ver la animación del bloque con esos nombres. Desde acá, una jugadora asignada en un bloque no se puede borrar (decisión 37).
+- [x] **T21.** Nombres reales en los bloques (API y web) y ver la animación del bloque con esos nombres. Desde acá, una jugadora asignada en un bloque no se puede borrar (decisión 37). Hecho: 2026-12-19.
 - [ ] **T22.** Inicio: próximo entrenamiento y accesos rápidos.
 - [ ] **T23.** Cierre del paso 3: revisión y prueba a mano.
 
@@ -66,6 +66,7 @@ Aprobadas por el usuario el 2026-12-18, con las decisiones 37 a 44. Las de los p
 - La API permite crear un entrenamiento, o duplicarlo, para un equipo archivado; no está decidido si debe impedirlo.
 - En el editor y en el armado del entrenamiento, cerrar o recargar la pestaña antes del guardado automático pierde el último cambio, y si al salir hacia otra pantalla falla el guardado (el que se hace al salir o el que estaba en curso) no hay aviso.
 - Al salir del armado hacia el calendario con cambios sin guardar, el guardado y la lista se piden casi a la vez: el calendario puede mostrar el dato anterior hasta recargar.
+- Si un puesto se repite en el dibujo, el selector de nombres dice "Punta 1" y "Punta 2", pero en la cancha los dos círculos muestran solo "P": hasta asignar un nombre no se ve cuál es cuál.
 - jsdom no trae `ResizeObserver`, que usa el `SegmentedControl` de Mantine: `Calendario.test.tsx` lo reemplaza por su cuenta; si otro test lo necesita, conviene pasarlo a `web/src/test/setup.ts`.
 
 ### Se dejan así

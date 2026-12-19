@@ -2,6 +2,13 @@
 
 Una entrada breve por sesión de trabajo, escrita con `/cierre`. La más nueva va primero.
 
+## 2026-12-19 — T21. Nombres reales en los bloques y animación
+
+- **Objetivo:** asignar jugadoras del equipo a los círculos del ejercicio de un bloque y ver su animación con esos nombres.
+- **Resultado:** migración `V6` con las asignaciones; el `PUT` del entrenamiento las guarda y las controla, "Actualizar desde la biblioteca" conserva las que siguen siendo válidas, y duplicar las copia solo al mismo equipo (también las de jugadoras dadas de baja). Borrar una jugadora asignada da 409. En la web, cada bloque con ejercicio tiene un selector por jugadora del dibujo y una ventana con la animación y los nombres debajo de los círculos. `PROJECT_MAP.md` actualizado y T22 preparada en `NEXT_ACTION.md`.
+- **Verificaciones:** `./mvnw clean verify` en verde: 148 tests del backend y 293 de Vitest; `npm run lint` sin errores. No se probó a mano en el navegador: los tests reemplazan el dibujo de la cancha, así que falta ver cómo quedan los nombres.
+- **Pendientes:** con un puesto repetido en el dibujo, la cancha no muestra cuál es "Punta 1" y cuál "Punta 2".
+
 ## 2026-12-19 — T20. Armado del entrenamiento
 
 - **Objetivo:** hacer la pantalla donde se arma un entrenamiento con sus bloques, sobre la API de T18.

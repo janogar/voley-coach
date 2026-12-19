@@ -1,5 +1,6 @@
 import { MantineProvider } from '@mantine/core'
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import type { ReactNode } from 'react'
 import { createMemoryRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -7,6 +8,21 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { CuerpoGuardado, EjercicioCopia } from '../entrenamientos/tipos'
 import { apiFalsa, json, type Pedido, problema } from '../test/apiFalsa'
 import { Entrenamiento } from './Entrenamiento'
+
+vi.mock('react-konva', () => ({
+  Stage: ({ children }: { children?: ReactNode }) => <div data-testid="konva-stage">{children}</div>,
+  Layer: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
+  Group: ({ name, x, children }: { name?: string; x?: number; children?: ReactNode }) => (
+    <div data-testid={name ? `grupo-${name}` : undefined} data-x={x}>
+      {children}
+    </div>
+  ),
+  Rect: () => <div />,
+  Circle: () => <div />,
+  Arrow: () => <div />,
+  Line: () => <div />,
+  Text: ({ text }: { text?: string }) => <span>{text}</span>,
+}))
 
 const RUTA = '/api/entrenamientos/1'
 
@@ -25,7 +41,6 @@ function copia(datos: Partial<EjercicioCopia> = {}): EjercicioCopia {
       elementos: [
         { id: 'c1', tipo: 'cono' },
         { id: 'c2', tipo: 'cono' },
-        { id: 'j1', tipo: 'jugadora' },
       ],
       pasos: [],
     },
@@ -42,6 +57,7 @@ function bloqueEjercicio(datos: Record<string, unknown> = {}) {
     notas: null,
     ejercicioId: 5,
     ejercicio: copia(),
+    asignaciones: [],
     ...datos,
   }
 }
@@ -55,6 +71,7 @@ function bloqueLibre(datos: Record<string, unknown> = {}) {
     notas: null,
     ejercicioId: null,
     ejercicio: null,
+    asignaciones: [],
     ...datos,
   }
 }
@@ -101,8 +118,10 @@ const BIBLIOTECA = [
 
 let siguienteId = 100
 
+const NOMBRES: Record<number, string> = { 1: 'Ana', 2: 'Bea', 3: 'Caro', 4: 'Dani' }
+
 /** El servidor falso: devuelve lo enviado con ids para los bloques nuevos y la versión siguiente. */
-function eco(pedido: Pedido) {
+function eco(pedido: Pedido, copiaDe: () => EjercicioCopia = copia) {
   const cuerpo = pedido.cuerpo as CuerpoGuardado
   return json(
     entrenamiento({
@@ -117,7 +136,8 @@ function eco(pedido: Pedido) {
         duracionMinutos: b.duracionMinutos ?? (b.ejercicioId === null ? null : 15),
         notas: b.notas,
         ejercicioId: b.ejercicioId,
-        ejercicio: b.ejercicioId === null ? null : copia(),
+        ejercicio: b.ejercicioId === null ? null : copiaDe(),
+        asignaciones: b.asignaciones.map((a) => ({ ...a, jugadoraNombre: NOMBRES[a.jugadoraId] })),
       })),
     }),
   )
@@ -344,7 +364,7 @@ describe('Entrenamiento', () => {
       hora: '18:30',
       objetivo: 'Mejorar el saque',
       version: 3,
-      bloques: [{ id: null, ejercicioId: 5, titulo: 'Saque', duracionMinutos: 15, notas: null }],
+      bloques: [{ id: null, ejercicioId: 5, titulo: 'Saque', duracionMinutos: 15, notas: null, asignaciones: [] }],
     })
     // Con la respuesta el bloque tiene copia: aparecen sus materiales y desaparece el aviso.
     expect(screen.getByText('Cono: 2')).toBeInTheDocument()
@@ -366,7 +386,7 @@ describe('Entrenamiento', () => {
     expect(screen.getByText('1 bloque sin duración')).toBeInTheDocument()
     await avanzar(2000)
     expect(de(pedidos, 'PUT')[0].cuerpo).toMatchObject({
-      bloques: [{ id: null, ejercicioId: 6, titulo: 'Recepción en W', duracionMinutos: null, notas: null }],
+      bloques: [{ id: null, ejercicioId: 6, titulo: 'Recepción en W', duracionMinutos: null, notas: null, asignaciones: [] }],
     })
     expect(bloque('Bloque 1: Recepción en W').getByLabelText('Duración (minutos)')).toHaveValue('15')
   })
@@ -405,7 +425,7 @@ describe('Entrenamiento', () => {
 
     await avanzar(2000)
     expect(de(pedidos, 'PUT')[0].cuerpo).toMatchObject({
-      bloques: [{ id: null, ejercicioId: null, titulo: 'Charla técnica', duracionMinutos: null, notas: null }],
+      bloques: [{ id: null, ejercicioId: null, titulo: 'Charla técnica', duracionMinutos: null, notas: null, asignaciones: [] }],
     })
   })
 
@@ -428,8 +448,8 @@ describe('Entrenamiento', () => {
       objetivo: 'Mejorar el saque',
       version: 3,
       bloques: [
-        { id: 11, ejercicioId: 5, titulo: 'Saque', duracionMinutos: 25, notas: 'Con red alta' },
-        { id: 12, ejercicioId: null, titulo: 'Charla larga', duracionMinutos: 5, notas: null },
+        { id: 11, ejercicioId: 5, titulo: 'Saque', duracionMinutos: 25, notas: 'Con red alta', asignaciones: [] },
+        { id: 12, ejercicioId: null, titulo: 'Charla larga', duracionMinutos: 5, notas: null, asignaciones: [] },
       ],
     })
   })
@@ -494,7 +514,7 @@ describe('Entrenamiento', () => {
       hora: '18:30',
       objetivo: 'Mejorar el saque',
       version: 4,
-      bloques: [{ id: idNuevo, ejercicioId: null, titulo: 'Charla', duracionMinutos: null, notas: 'Ojo' }],
+      bloques: [{ id: idNuevo, ejercicioId: null, titulo: 'Charla', duracionMinutos: null, notas: 'Ojo', asignaciones: [] }],
     })
     expect(screen.getAllByRole('group')).toHaveLength(1)
   })
@@ -531,7 +551,7 @@ describe('Entrenamiento', () => {
       hora: '18:30',
       objetivo: 'Nuevo objetivo',
       version: 4,
-      bloques: [{ id: 12, ejercicioId: null, titulo: 'Charla', duracionMinutos: null, notas: 'Escrito mientras guardaba' }],
+      bloques: [{ id: 12, ejercicioId: null, titulo: 'Charla', duracionMinutos: null, notas: 'Escrito mientras guardaba', asignaciones: [] }],
     })
     expect(estado()).toHaveTextContent('Guardado')
   })
@@ -1042,5 +1062,301 @@ describe('Entrenamiento: salir de la pantalla', () => {
     const lista = de(pedidos, 'PUT')
     expect(lista).toHaveLength(2)
     expect(lista[1].cuerpo).toMatchObject({ version: 4, bloques: [{ id: 201, titulo: 'Charla', notas: 'Antes de salir' }] })
+  })
+})
+
+const RUTA_EQUIPO = '/api/equipos/1'
+
+function jugadoraPlantel(datos: Record<string, unknown>) {
+  return { numero: null, puesto: null, activa: true, creadoEn: '', ...datos }
+}
+
+const PLANTEL = {
+  id: 1,
+  nombre: 'Sub 16',
+  categoria: null,
+  temporada: null,
+  archivado: false,
+  creadoEn: '',
+  jugadoras: [
+    jugadoraPlantel({ id: 1, nombre: 'Ana', numero: 7, puesto: 'PUNTA' }),
+    jugadoraPlantel({ id: 2, nombre: 'Bea', puesto: 'LIBERO' }),
+    jugadoraPlantel({ id: 3, nombre: 'Caro' }),
+    jugadoraPlantel({ id: 4, nombre: 'Dani', activa: false }),
+  ],
+}
+
+function copiaConJugadoras() {
+  return copia({
+    dibujo: {
+      version: 1,
+      elementos: [
+        { id: 'c', tipo: 'jugadora', puesto: 'coach' },
+        { id: 'j1', tipo: 'jugadora', puesto: 'punta' },
+        { id: 'j2', tipo: 'jugadora', puesto: 'libero' },
+      ],
+      pasos: [{ posiciones: { c: { x: 1, y: 1 }, j1: { x: 3, y: 3 }, j2: { x: 5, y: 5 } } }],
+    },
+  })
+}
+
+/** El servidor falso para los bloques que tienen jugadoras en el dibujo. */
+function ecoConJugadoras(pedido: Pedido) {
+  return eco(pedido, copiaConJugadoras)
+}
+
+function bloqueConJugadoras(datos: Record<string, unknown> = {}) {
+  return bloqueEjercicio({ ejercicio: copiaConJugadoras(), ...datos })
+}
+
+/** Monta y espera a que carguen la pantalla y el plantel; después activa los timers falsos. */
+async function abrirConPlantel() {
+  montar()
+  await screen.findByRole('heading', { name: 'Sub 16' })
+  await waitFor(() => expect(screen.getByLabelText('Punta')).toBeEnabled())
+  vi.useFakeTimers()
+}
+
+function elegir(etiqueta: string, valor: string) {
+  fireEvent.change(bloque('Bloque 1: Saque').getByLabelText(etiqueta), { target: { value: valor } })
+}
+
+describe('Entrenamiento: nombres de las jugadoras', () => {
+  it('pide el plantel una vez y muestra un selector por jugadora del dibujo, sin el coach', async () => {
+    const pedidos = apiFalsa({
+      [`GET ${RUTA}`]: json(entrenamiento({ bloques: [bloqueConJugadoras(), bloqueConJugadoras({ id: 13 })] })),
+      [`GET ${RUTA_EQUIPO}`]: json(PLANTEL),
+    })
+    montar()
+    await screen.findByRole('heading', { name: 'Sub 16' })
+    const primero = within(await screen.findByRole('group', { name: 'Bloque 1: Saque' }))
+    await waitFor(() => expect(primero.getByLabelText('Punta')).toBeEnabled())
+
+    expect(pedidos.filter((p) => p.ruta === RUTA_EQUIPO)).toHaveLength(1)
+    expect(primero.getByLabelText('Líbero')).toBeInTheDocument()
+    expect(primero.queryByLabelText('Coach')).not.toBeInTheDocument()
+    const opciones = within(primero.getByLabelText('Punta')).getAllByRole('option').map((o) => o.textContent)
+    expect(opciones).toEqual(['Sin nombre', 'Ana (n.º 7, Punta)', 'Bea (Líbero)', 'Caro'])
+  })
+
+  it('no pide el plantel si ningún bloque tiene jugadoras en el dibujo', async () => {
+    const pedidos = apiFalsa({ [`GET ${RUTA}`]: json(entrenamiento({ bloques: [bloqueEjercicio(), bloqueLibre()] })) })
+    montar()
+    await screen.findByRole('heading', { name: 'Sub 16' })
+    expect(pedidos).toHaveLength(1)
+    expect(screen.queryByText('Nombres en el dibujo')).not.toBeInTheDocument()
+  })
+
+  it('asigna, cambia y quita un nombre y se guarda solo con el cuerpo correcto', async () => {
+    const pedidos = apiFalsa({
+      [`GET ${RUTA}`]: json(entrenamiento({ bloques: [bloqueConJugadoras()] })),
+      [`GET ${RUTA_EQUIPO}`]: json(PLANTEL),
+      [`PUT ${RUTA}`]: ecoConJugadoras,
+    })
+    await abrirConPlantel()
+
+    elegir('Punta', '1')
+    expect(estado()).toHaveTextContent('Cambios sin guardar')
+    await avanzar(2000)
+    expect(de(pedidos, 'PUT')[0].cuerpo).toEqual({
+      fecha: '2026-03-18',
+      hora: '18:30',
+      objetivo: 'Mejorar el saque',
+      version: 3,
+      bloques: [
+        {
+          id: 11,
+          ejercicioId: 5,
+          titulo: 'Saque',
+          duracionMinutos: 15,
+          notas: null,
+          asignaciones: [{ elementoId: 'j1', jugadoraId: 1 }],
+        },
+      ],
+    })
+    expect(bloque('Bloque 1: Saque').getByLabelText('Punta')).toHaveValue('1')
+
+    // Ana ya no se ofrece en el otro círculo; se cambia por otra y después se quita.
+    const deLibero = within(bloque('Bloque 1: Saque').getByLabelText('Líbero')).getAllByRole('option')
+    expect(deLibero.map((o) => o.textContent)).toEqual(['Sin nombre', 'Bea (Líbero)', 'Caro'])
+    elegir('Punta', '3')
+    await avanzar(2000)
+    expect(de(pedidos, 'PUT')[1].cuerpo).toMatchObject({
+      version: 4,
+      bloques: [{ asignaciones: [{ elementoId: 'j1', jugadoraId: 3 }] }],
+    })
+    elegir('Punta', '')
+    await avanzar(2000)
+    expect(de(pedidos, 'PUT')[2].cuerpo).toMatchObject({ version: 5, bloques: [{ asignaciones: [] }] })
+    expect(bloque('Bloque 1: Saque').getByLabelText('Punta')).toHaveValue('')
+  })
+
+  it('lo asignado durante un guardado no se pierde y va en el PUT siguiente con la versión nueva', async () => {
+    const primero = pendiente<Response>()
+    let puts = 0
+    const pedidos = apiFalsa({
+      [`GET ${RUTA}`]: json(entrenamiento({ bloques: [bloqueConJugadoras()] })),
+      [`GET ${RUTA_EQUIPO}`]: json(PLANTEL),
+      [`PUT ${RUTA}`]: (p) => (++puts === 1 ? primero.promesa : ecoConJugadoras(p)),
+    })
+    await abrirConPlantel()
+
+    cambiar('Objetivo', 'Otro objetivo')
+    await avanzar(2000)
+    expect(estado()).toHaveTextContent('Guardando…')
+    elegir('Líbero', '2')
+
+    await act(async () => {
+      primero.resolver(ecoConJugadoras(pedidos.find((p) => p.metodo === 'PUT')!))
+    })
+    expect(bloque('Bloque 1: Saque').getByLabelText('Líbero')).toHaveValue('2')
+    expect(estado()).toHaveTextContent('Cambios sin guardar')
+
+    await avanzar(2000)
+    expect(de(pedidos, 'PUT')[1].cuerpo).toMatchObject({
+      version: 4,
+      bloques: [{ id: 11, asignaciones: [{ elementoId: 'j2', jugadoraId: 2 }] }],
+    })
+  })
+
+  it('una jugadora dada de baja sigue asignada y se aclara', async () => {
+    apiFalsa({
+      [`GET ${RUTA}`]: json(
+        entrenamiento({
+          bloques: [bloqueConJugadoras({ asignaciones: [{ elementoId: 'j1', jugadoraId: 4, jugadoraNombre: 'Dani' }] })],
+        }),
+      ),
+      [`GET ${RUTA_EQUIPO}`]: json(PLANTEL),
+    })
+    montar()
+    await screen.findByRole('heading', { name: 'Sub 16' })
+    const punta = await screen.findByLabelText('Punta')
+    await waitFor(() => expect(punta).toBeEnabled())
+    expect(punta).toHaveValue('4')
+    expect(within(punta).getByRole('option', { name: 'Dani (dada de baja)' })).toBeInTheDocument()
+  })
+
+  it('"Actualizar desde la biblioteca" quita las asignaciones que ya no están en el dibujo', async () => {
+    const nueva = copia({
+      dibujo: {
+        version: 1,
+        elementos: [
+          { id: 'j1', tipo: 'jugadora', puesto: 'punta' },
+          { id: 'p', tipo: 'pelota' },
+        ],
+        pasos: [],
+      },
+    })
+    const pedidos = apiFalsa({
+      [`GET ${RUTA}`]: json(
+        entrenamiento({
+          bloques: [
+            bloqueConJugadoras({
+              asignaciones: [
+                { elementoId: 'j1', jugadoraId: 1, jugadoraNombre: 'Ana' },
+                { elementoId: 'j2', jugadoraId: 2, jugadoraNombre: 'Bea' },
+              ],
+            }),
+          ],
+        }),
+      ),
+      [`GET ${RUTA_EQUIPO}`]: json(PLANTEL),
+      [`POST ${RUTA}/bloques/11/actualizar`]: json(
+        entrenamiento({
+          version: 4,
+          bloques: [
+            bloqueEjercicio({
+              ejercicio: nueva,
+              asignaciones: [{ elementoId: 'j1', jugadoraId: 1, jugadoraNombre: 'Ana' }],
+            }),
+          ],
+        }),
+      ),
+      [`PUT ${RUTA}`]: ecoConJugadoras,
+    })
+    await abrirConPlantel()
+    expect(bloque('Bloque 1: Saque').getByLabelText('Líbero')).toHaveValue('2')
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Actualizar Saque desde la biblioteca' }))
+    })
+    expect(bloque('Bloque 1: Saque').queryByLabelText('Líbero')).not.toBeInTheDocument()
+    expect(bloque('Bloque 1: Saque').getByLabelText('Punta')).toHaveValue('1')
+
+    cambiar('Objetivo', 'Otro')
+    await avanzar(2000)
+    expect(de(pedidos, 'PUT')[0].cuerpo).toMatchObject({
+      version: 4,
+      bloques: [{ asignaciones: [{ elementoId: 'j1', jugadoraId: 1 }] }],
+    })
+  })
+
+  it('un ejercicio recién agregado no muestra selectores ni animación hasta que se guarda', async () => {
+    apiFalsa({
+      [`GET ${RUTA}`]: json(entrenamiento({ bloques: [bloqueConJugadoras()] })),
+      [`GET ${RUTA_EQUIPO}`]: json(PLANTEL),
+      'GET /api/ejercicios': json(BIBLIOTECA),
+      [`PUT ${RUTA}`]: (p) => {
+        const cuerpo = p.cuerpo as CuerpoGuardado
+        return json(
+          entrenamiento({
+            version: 4,
+            bloques: [
+              bloqueConJugadoras(),
+              bloqueConJugadoras({ id: 31, titulo: 'Saque 2', ejercicioId: cuerpo.bloques[1].ejercicioId }),
+            ],
+          }),
+        )
+      },
+    })
+    await abrirConPlantel()
+    const ventana = await abrirBiblioteca()
+    fireEvent.click(ventana.getByRole('button', { name: 'Agregar Saque' }))
+
+    const nuevo = within(screen.getByRole('group', { name: 'Bloque 2: Saque' }))
+    expect(nuevo.queryByText('Nombres en el dibujo')).not.toBeInTheDocument()
+    expect(nuevo.queryByRole('button', { name: /^Ver animación/ })).not.toBeInTheDocument()
+
+    await avanzar(2000)
+    const guardado = within(screen.getByRole('group', { name: 'Bloque 2: Saque 2' }))
+    expect(guardado.getByText('Nombres en el dibujo')).toBeInTheDocument()
+    expect(guardado.getByRole('button', { name: 'Ver animación de Saque 2' })).toBeInTheDocument()
+  })
+
+  it('si falla la carga del plantel avisa, deja el resto funcionando y permite reintentar', async () => {
+    let intentos = 0
+    const pedidos = apiFalsa({
+      [`GET ${RUTA}`]: json(entrenamiento({ bloques: [bloqueConJugadoras()] })),
+      [`GET ${RUTA_EQUIPO}`]: () => (++intentos === 1 ? problema(500, 'Error', 'No se pudo leer el plantel') : json(PLANTEL)),
+      [`PUT ${RUTA}`]: ecoConJugadoras,
+    })
+    montar()
+    expect(await screen.findByText('No se pudo leer el plantel')).toBeInTheDocument()
+    expect(screen.getByLabelText('Punta')).toBeDisabled()
+    expect(screen.getByLabelText('Objetivo')).toBeEnabled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar cargar el plantel' }))
+    await waitFor(() => expect(screen.getByLabelText('Punta')).toBeEnabled())
+    expect(screen.queryByText('No se pudo leer el plantel')).not.toBeInTheDocument()
+    expect(pedidos.filter((p) => p.ruta === RUTA_EQUIPO)).toHaveLength(2)
+  })
+
+  it('el botón "Ver animación" abre la ventana con el nombre asignado', async () => {
+    apiFalsa({
+      [`GET ${RUTA}`]: json(
+        entrenamiento({
+          bloques: [bloqueConJugadoras({ asignaciones: [{ elementoId: 'j1', jugadoraId: 1, jugadoraNombre: 'Ana' }] })],
+        }),
+      ),
+      [`GET ${RUTA_EQUIPO}`]: json(PLANTEL),
+    })
+    montar()
+    await screen.findByRole('heading', { name: 'Sub 16' })
+    await act(async () => {
+      fireEvent.click(await screen.findByRole('button', { name: 'Ver animación de Saque' }))
+    })
+    const ventana = within(screen.getByRole('dialog', { name: 'Saque' }))
+    expect(ventana.getByText('Ana')).toBeInTheDocument()
+    expect(ventana.getByRole('button', { name: 'Reproducir' })).toBeInTheDocument()
   })
 })

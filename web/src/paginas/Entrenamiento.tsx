@@ -20,11 +20,14 @@ import { Link, useParams } from 'react-router'
 import { pedir } from '../api/cliente'
 import { detalleDe, ErrorApi } from '../api/errores'
 import { nombreDeMaterial } from '../ejercicios/textos'
+import type { Equipo, Jugadora } from '../equipos/tipos'
 import type { EjercicioResumen } from '../ejercicios/tipos'
 import {
   type Armado,
   armadoDe,
+  asignar,
   type BloqueArmado,
+  conBiblioteca,
   cuerpoDe,
   errorDeDuracion,
   errorDeFecha,
@@ -32,9 +35,12 @@ import {
   esValido,
   fusionar,
   hayBloquesSinCopia,
+  jugadorasDelDibujo,
   materialesDe,
   tiempoTotal,
 } from '../entrenamientos/armado'
+import { AnimacionBloque } from '../entrenamientos/AnimacionBloque'
+import { AsignarNombres } from '../entrenamientos/AsignarNombres'
 import { ElegirEjercicio } from '../entrenamientos/ElegirEjercicio'
 import type { EntrenamientoCompleto, EstadoEntrenamiento } from '../entrenamientos/tipos'
 
@@ -83,6 +89,11 @@ function EntrenamientoActivo({ id }: { id: number }) {
   const [eligiendo, setEligiendo] = useState(false)
   const [tituloLibre, setTituloLibre] = useState('')
   const [errorLibre, setErrorLibre] = useState<string | null>(null)
+  const [equipoId, setEquipoId] = useState<number | null>(null)
+  const [plantel, setPlantel] = useState<Jugadora[] | null>(null)
+  const [errorPlantel, setErrorPlantel] = useState<string | null>(null)
+  const [intentoPlantel, setIntentoPlantel] = useState(0)
+  const [animando, setAnimando] = useState<string | null>(null)
 
   const armadoRef = useRef<Armado | null>(null)
   const versionRef = useRef(0)
@@ -118,6 +129,7 @@ function EntrenamientoActivo({ id }: { id: number }) {
     sinGuardarRef.current = false
     setArmado(nuevo)
     setCabecera({ equipoNombre: cargado.equipoNombre, estado: cargado.estado })
+    setEquipoId(cargado.equipoId)
     setErrorGuardado(null)
     estadoRef.current = 'guardado'
     setEstadoGuardado('guardado')
@@ -146,6 +158,27 @@ function EntrenamientoActivo({ id }: { id: number }) {
       vigente = false
     }
   }, [id, intento, cargar])
+
+  // El plantel se pide una vez para toda la pantalla, y solo si algún bloque tiene jugadoras en su dibujo.
+  const hayJugadoras = armado?.bloques.some((b) => jugadorasDelDibujo(b.ejercicio?.dibujo).length > 0) ?? false
+  const necesitaPlantel = hayJugadoras && equipoId !== null
+  useEffect(() => {
+    if (!necesitaPlantel || equipoId === null) return
+    let vigente = true
+    pedir<Equipo>(`/api/equipos/${equipoId}`).then(
+      (equipo) => {
+        if (!vigente) return
+        setPlantel(equipo.jugadoras)
+        setErrorPlantel(null)
+      },
+      (e: unknown) => {
+        if (vigente) setErrorPlantel(detalleDe(e))
+      },
+    )
+    return () => {
+      vigente = false
+    }
+  }, [necesitaPlantel, equipoId, intentoPlantel])
 
   // Programa el guardado a los 2 s con la función que guarda. Con datos inválidos no programa nada.
   const programarCon = useCallback(
@@ -286,6 +319,7 @@ function EntrenamientoActivo({ id }: { id: number }) {
       notas: '',
       ejercicioId: ejercicio.id,
       ejercicio: null,
+      asignaciones: [],
     })
     setEligiendo(false)
   }
@@ -304,6 +338,7 @@ function EntrenamientoActivo({ id }: { id: number }) {
       notas: '',
       ejercicioId: null,
       ejercicio: null,
+      asignaciones: [],
     })
     setTituloLibre('')
     setErrorLibre(null)
@@ -351,11 +386,7 @@ function EntrenamientoActivo({ id }: { id: number }) {
               // Solo cambia lo que trae la biblioteca; lo editado mientras tanto queda como está.
               const nuevo: Armado = {
                 ...actual,
-                bloques: actual.bloques.map((b) =>
-                  b.clave === clave
-                    ? { ...b, titulo: recibido.titulo, ejercicioId: recibido.ejercicioId, ejercicio: recibido.ejercicio }
-                    : b,
-                ),
+                bloques: actual.bloques.map((b) => (b.clave === clave ? conBiblioteca(b, recibido) : b)),
               }
               armadoRef.current = nuevo
               setArmado(nuevo)
@@ -448,6 +479,7 @@ function EntrenamientoActivo({ id }: { id: number }) {
 
   const { minutos, sinDuracion } = tiempoTotal(armado.bloques)
   const materiales = materialesDe(armado.bloques)
+  const bloqueAnimado = animando === null ? null : (armado.bloques.find((b) => b.clave === animando) ?? null)
   const sinActualizar = actualizando || estadoGuardado === 'invalido' || estadoGuardado === 'conflicto'
 
   return (
@@ -501,6 +533,25 @@ function EntrenamientoActivo({ id }: { id: number }) {
         {errorGuardado !== null && (
           <Alert color="red" role="alert">
             {errorGuardado}
+          </Alert>
+        )}
+
+        {errorPlantel !== null && (
+          <Alert color="red" role="alert" title="No se pudo cargar el plantel">
+            <Group justify="space-between" align="center" wrap="wrap">
+              <Text size="sm">{errorPlantel}</Text>
+              <Button
+                color="red"
+                variant="outline"
+                size="xs"
+                onClick={() => {
+                  setErrorPlantel(null)
+                  setIntentoPlantel((n) => n + 1)
+                }}
+              >
+                Reintentar cargar el plantel
+              </Button>
+            </Group>
           </Alert>
         )}
 
@@ -615,6 +666,18 @@ function EntrenamientoActivo({ id }: { id: number }) {
                 value={b.notas}
                 onChange={(e) => editarBloque(b.clave, { notas: e.currentTarget.value })}
               />
+              {b.ejercicio !== null && (
+                <AsignarNombres
+                  bloque={b}
+                  plantel={plantel}
+                  alAsignar={(elementoId, jugadora) =>
+                    editar((a) => ({
+                      ...a,
+                      bloques: a.bloques.map((x) => (x.clave === b.clave ? asignar(x, elementoId, jugadora) : x)),
+                    }))
+                  }
+                />
+              )}
               <Group gap="xs">
                 <Button
                   variant="default"
@@ -643,6 +706,16 @@ function EntrenamientoActivo({ id }: { id: number }) {
                 >
                   Quitar
                 </Button>
+                {b.ejercicio !== null && (
+                  <Button
+                    variant="default"
+                    size="xs"
+                    aria-label={`Ver animación de ${b.titulo}`}
+                    onClick={() => setAnimando(b.clave)}
+                  >
+                    Ver animación
+                  </Button>
+                )}
                 {b.ejercicioId !== null && (
                   <Button
                     variant="default"
@@ -682,6 +755,14 @@ function EntrenamientoActivo({ id }: { id: number }) {
         </form>
       </Stack>
 
+      {bloqueAnimado?.ejercicio != null && (
+        <AnimacionBloque
+          titulo={bloqueAnimado.titulo}
+          dibujo={bloqueAnimado.ejercicio.dibujo}
+          nombres={Object.fromEntries(bloqueAnimado.asignaciones.map((a) => [a.elementoId, a.jugadoraNombre]))}
+          alCerrar={() => setAnimando(null)}
+        />
+      )}
       {eligiendo && <ElegirEjercicio alElegir={agregarDeBiblioteca} alCerrar={() => setEligiendo(false)} />}
     </Container>
   )

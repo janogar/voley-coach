@@ -129,6 +129,7 @@ function dibujarElemento(
   pos: Punto,
   escala: number,
   seleccionado: boolean,
+  nombre?: string,
 ) {
   if (el.tipo === 'jugadora') {
     const puesto = esPuesto(el.puesto) ? el.puesto : 'armadora'
@@ -207,6 +208,21 @@ function dibujarElemento(
           fontSize={Math.max(11, escala * 0.55)}
           listening={false}
         />
+        {nombre !== undefined && (
+          <Text
+            x={-escala * 1.5}
+            y={radio + 4}
+            width={escala * 3}
+            text={nombre}
+            align="center"
+            wrap="none"
+            ellipsis
+            fill="#0f172a"
+            fontStyle="bold"
+            fontSize={Math.max(11, escala * 0.45)}
+            listening={false}
+          />
+        )}
       </>
     )
   }
@@ -526,6 +542,8 @@ interface Props {
   alRedimensionarEsquina: (id: string, esquina: EsquinaRectangulo, posicion: Punto) => void
   alCambiarCurva: (id: string, curva: Punto) => void
   alSoltarNuevo: (item: ItemPaleta, posicion: Punto) => void
+  /** Nombre de cada jugadora (id del elemento -> nombre), que se ve debajo del círculo. */
+  nombres?: Record<string, string>
 }
 
 function dibujarMarcaSegmento(
@@ -676,6 +694,7 @@ export function Cancha({
   alRedimensionarEsquina,
   alCambiarCurva,
   alSoltarNuevo,
+  nombres,
 }: Props) {
   const contenedorRef = useRef<HTMLDivElement | null>(null)
   const [anchoDisponible, setAnchoDisponible] = useState(ANCHO_POR_DEFECTO)
@@ -1123,7 +1142,7 @@ export function Cancha({
                   alMover(el.id, ajustarPunto(metros))
                 }}
               >
-                {dibujarElemento(el, pos, escala, seleccionado)}
+                {dibujarElemento(el, pos, escala, seleccionado, nombres?.[el.id])}
               </Group>
             )
           })}

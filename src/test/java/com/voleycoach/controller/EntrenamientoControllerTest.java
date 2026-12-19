@@ -740,4 +740,373 @@ class EntrenamientoControllerTest extends ApiTest {
             mvc.perform(endpoint).andExpect(status().isUnauthorized());
         }
     }
+
+    // Tres jugadoras, un coach y una pelota: para asignar nombres reales.
+    private static final String DIBUJO_CON_JUGADORAS = """
+            {
+              "version": 1,
+              "elementos": [
+                { "id": "j1", "tipo": "jugadora", "puesto": "armadora" },
+                { "id": "j2", "tipo": "jugadora", "puesto": "central" },
+                { "id": "j3", "tipo": "jugadora" },
+                { "id": "c1", "tipo": "jugadora", "puesto": "coach" },
+                { "id": "p1", "tipo": "pelota" }
+              ],
+              "pasos": [
+                { "duracionMs": 1500, "posiciones": { "j1": { "x": 6.0, "y": 8.0 }, "p1": { "x": 4.5, "y": 2.0 } } }
+              ]
+            }
+            """;
+
+    private int ejercicioConJugadoras(Usuario usuario, String nombre) throws Exception {
+        Map<String, Object> datos = new LinkedHashMap<>();
+        datos.put("nombre", nombre);
+        datos.put("objetivo", "RECEPCION");
+        datos.put("nivel", "INTERMEDIO");
+        datos.put("dibujo", jsonMapper.readTree(DIBUJO_CON_JUGADORAS));
+        return leer(pedir(usuario, conCuerpo(post("/api/ejercicios"), datos)).andExpect(status().isCreated()), "$.id");
+    }
+
+    private int jugadoraCreada(Usuario usuario, int equipoId, String nombre) throws Exception {
+        return leer(pedir(usuario, conCuerpo(post("/api/equipos/" + equipoId + "/jugadoras"), Map.of("nombre", nombre)))
+                .andExpect(status().isCreated()), "$.id");
+    }
+
+    private void darDeBaja(Usuario usuario, int equipoId, int jugadoraId) throws Exception {
+        pedir(usuario, post("/api/equipos/" + equipoId + "/jugadoras/" + jugadoraId + "/baja"))
+                .andExpect(status().isOk());
+    }
+
+    private static Map<String, Object> asignacion(String elementoId, Integer jugadoraId) {
+        Map<String, Object> asignacion = new LinkedHashMap<>();
+        asignacion.put("elementoId", elementoId);
+        asignacion.put("jugadoraId", jugadoraId);
+        return asignacion;
+    }
+
+    @SafeVarargs
+    private static Map<String, Object> conAsignaciones(Map<String, Object> bloque, Map<String, Object>... asignaciones) {
+        bloque.put("asignaciones", Arrays.asList(asignaciones));
+        return bloque;
+    }
+
+    private long asignacionesEnLaBase(int bloqueId) {
+        entityManager.flush();
+        return jdbc.queryForObject("SELECT COUNT(*) FROM asignacion WHERE bloque_id = ?", Long.class, bloqueId);
+    }
+
+    // Un entrenamiento con un bloque del ejercicio de tres jugadoras; devuelve
+    // el id del entrenamiento y el del bloque.
+    private int[] conUnBloqueDeJugadoras(Usuario coach, int equipo, String ejercicioNombre) throws Exception {
+        int ejercicio = ejercicioConJugadoras(coach, ejercicioNombre);
+        int id = creado(coach, equipo, "2026-03-10");
+        guardar(coach, id, deEjercicio(ejercicio, 10)).andExpect(status().isOk());
+        return new int[] {id, idsDeBloques(coach, id).get(0)};
+    }
+
+    @Test
+    void asignarCambiarIntercambiarYQuitarJugadorasDeUnBloque() throws Exception {
+        Usuario coach = usuario("coach-asignar@test", Rol.COACH);
+        int equipo = equipoCreado(coach, "Sub 16");
+        int ana = jugadoraCreada(coach, equipo, "Ana");
+        int bea = jugadoraCreada(coach, equipo, "Bea");
+        int cris = jugadoraCreada(coach, equipo, "Cris");
+        int[] ids = conUnBloqueDeJugadoras(coach, equipo, "Recepción");
+        int id = ids[0];
+        int bloque = ids[1];
+        int version = versionDe(coach, id);
+
+        guardar(coach, id, conAsignaciones(existente(bloque, 10, null),
+                asignacion("j2", bea), asignacion("j1", ana)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.version").value(version + 1))
+                .andExpect(jsonPath("$.bloques[0].asignaciones", hasSize(2)))
+                .andExpect(jsonPath("$.bloques[0].asignaciones[0].elementoId").value("j1"))
+                .andExpect(jsonPath("$.bloques[0].asignaciones[0].jugadoraId").value(ana))
+                .andExpect(jsonPath("$.bloques[0].asignaciones[0].jugadoraNombre").value("Ana"))
+                .andExpect(jsonPath("$.bloques[0].asignaciones[1].elementoId").value("j2"))
+                .andExpect(jsonPath("$.bloques[0].asignaciones[1].jugadoraNombre").value("Bea"));
+        pedir(coach, get(ruta(id)))
+                .andExpect(jsonPath("$.version").value(version + 1))
+                .andExpect(jsonPath("$.bloques[0].asignaciones[0].jugadoraId").value(ana))
+                .andExpect(jsonPath("$.bloques[0].asignaciones[1].jugadoraId").value(bea));
+
+        // Cambiar una por otra, quitar una y asignar un círculo nuevo.
+        guardar(coach, id, conAsignaciones(existente(bloque, 10, null),
+                asignacion("j1", cris), asignacion("j3", ana)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.version").value(version + 2))
+                .andExpect(jsonPath("$.bloques[0].asignaciones[*].elementoId", contains("j1", "j3")))
+                .andExpect(jsonPath("$.bloques[0].asignaciones[*].jugadoraNombre", contains("Cris", "Ana")));
+
+        // Intercambiar dos jugadoras entre círculos.
+        guardar(coach, id, conAsignaciones(existente(bloque, 10, null),
+                asignacion("j1", ana), asignacion("j3", cris)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.version").value(version + 3));
+        pedir(coach, get(ruta(id)))
+                .andExpect(jsonPath("$.bloques[0].asignaciones[*].elementoId", contains("j1", "j3")))
+                .andExpect(jsonPath("$.bloques[0].asignaciones[*].jugadoraNombre", contains("Ana", "Cris")));
+        assertThat(asignacionesEnLaBase(bloque)).isEqualTo(2);
+
+        // Quitar una.
+        guardar(coach, id, conAsignaciones(existente(bloque, 10, null), asignacion("j3", cris)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.version").value(version + 4))
+                .andExpect(jsonPath("$.bloques[0].asignaciones", hasSize(1)));
+        pedir(coach, get(ruta(id)))
+                .andExpect(jsonPath("$.bloques[0].asignaciones[0].elementoId").value("j3"))
+                .andExpect(jsonPath("$.bloques[0].asignaciones[0].jugadoraNombre").value("Cris"));
+    }
+
+    @Test
+    void sinLaListaSeConservanConListaVaciaSeQuitanYAlQuitarElBloqueSeBorranSusFilas() throws Exception {
+        Usuario coach = usuario("coach-asignar-conservar@test", Rol.COACH);
+        int equipo = equipoCreado(coach, "Sub 16");
+        int ana = jugadoraCreada(coach, equipo, "Ana");
+        int[] ids = conUnBloqueDeJugadoras(coach, equipo, "Recepción");
+        int id = ids[0];
+        int bloque = ids[1];
+        guardar(coach, id, conAsignaciones(existente(bloque, 10, null), asignacion("j1", ana)))
+                .andExpect(status().isOk());
+
+        guardar(coach, id, existente(bloque, 25, "nuevas notas"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.bloques[0].duracionMinutos").value(25))
+                .andExpect(jsonPath("$.bloques[0].asignaciones", hasSize(1)));
+        pedir(coach, get(ruta(id))).andExpect(jsonPath("$.bloques[0].asignaciones[0].jugadoraNombre").value("Ana"));
+        assertThat(asignacionesEnLaBase(bloque)).isEqualTo(1);
+
+        guardar(coach, id, conAsignaciones(existente(bloque, 25, null)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.bloques[0].asignaciones", empty()));
+        assertThat(asignacionesEnLaBase(bloque)).isZero();
+
+        guardar(coach, id, conAsignaciones(existente(bloque, 25, null), asignacion("j2", ana)))
+                .andExpect(status().isOk());
+        assertThat(asignacionesEnLaBase(bloque)).isEqualTo(1);
+        guardar(coach, id, libre("Otro", 5, null)).andExpect(status().isOk());
+        assertThat(asignacionesEnLaBase(bloque)).isZero();
+        pedir(coach, get(ruta(id))).andExpect(jsonPath("$.bloques[0].asignaciones", empty()));
+    }
+
+    @Test
+    void asignacionesInvalidasDan400o404YNoCambianNada() throws Exception {
+        Usuario coach = usuario("coach-asignar-invalido@test", Rol.COACH);
+        Usuario otro = usuario("otro-asignar-invalido@test", Rol.COACH);
+        int equipo = equipoCreado(coach, "Sub 16");
+        int otroEquipo = equipoCreado(coach, "Sub 18");
+        int ana = jugadoraCreada(coach, equipo, "Ana");
+        int bea = jugadoraCreada(coach, equipo, "Bea");
+        int deOtroEquipo = jugadoraCreada(coach, otroEquipo, "Del otro equipo");
+        int deOtroUsuario = jugadoraCreada(otro, equipoCreado(otro, "Ajeno"), "De otro usuario");
+        int ejercicio = ejercicioConJugadoras(coach, "Recepción");
+        int id = creado(coach, equipo, "2026-03-10");
+        guardar(coach, id, deEjercicio(ejercicio, 10), libre("Libre", 5, null)).andExpect(status().isOk());
+        List<Integer> bloques = idsDeBloques(coach, id);
+        guardar(coach, id, conAsignaciones(existente(bloques.get(0), 10, null), asignacion("j1", ana)),
+                existenteLibre(bloques.get(1), "Libre", 5, null))
+                .andExpect(status().isOk());
+        int version = versionDe(coach, id);
+
+        List<Map<String, Object>> en400 = new ArrayList<>();
+        // Un elemento que no existe, la pelota y el coach no son jugadoras del dibujo.
+        for (String elemento : List.of("zzz", "p1", "c1")) {
+            en400.add(cambio(version, conAsignaciones(existente(bloques.get(0), 10, null), asignacion(elemento, bea)),
+                    existenteLibre(bloques.get(1), "Libre", 5, null)));
+        }
+        en400.add(cambio(version, conAsignaciones(existente(bloques.get(0), 10, null),
+                asignacion("j1", ana), asignacion("j1", bea)),
+                existenteLibre(bloques.get(1), "Libre", 5, null)));
+        en400.add(cambio(version, conAsignaciones(existente(bloques.get(0), 10, null),
+                asignacion("j1", ana), asignacion("j2", ana)),
+                existenteLibre(bloques.get(1), "Libre", 5, null)));
+        en400.add(cambio(version, existente(bloques.get(0), 10, null),
+                conAsignaciones(existenteLibre(bloques.get(1), "Libre", 5, null), asignacion("j1", bea))));
+        en400.add(cambio(version, existente(bloques.get(0), 10, null),
+                existenteLibre(bloques.get(1), "Libre", 5, null),
+                conAsignaciones(libre("Nuevo libre", 5, null), asignacion("j1", bea))));
+        en400.add(cambio(version, conAsignaciones(existente(bloques.get(0), 10, null), asignacion("  ", bea)),
+                existenteLibre(bloques.get(1), "Libre", 5, null)));
+        en400.add(cambio(version, conAsignaciones(existente(bloques.get(0), 10, null), asignacion("j2", null)),
+                existenteLibre(bloques.get(1), "Libre", 5, null)));
+        en400.add(cambio(version, conAsignaciones(existente(bloques.get(0), 10, null), asignacion("x".repeat(101), bea)),
+                existenteLibre(bloques.get(1), "Libre", 5, null)));
+        Map<String, Object> conNulo = existente(bloques.get(0), 10, null);
+        conNulo.put("asignaciones", Arrays.asList(asignacion("j2", bea), null));
+        en400.add(cambio(version, conNulo, existenteLibre(bloques.get(1), "Libre", 5, null)));
+        // Un bloque nuevo de la biblioteca también controla el dibujo.
+        en400.add(cambio(version, existente(bloques.get(0), 10, null), existenteLibre(bloques.get(1), "Libre", 5, null),
+                conAsignaciones(deEjercicio(ejercicio, 10), asignacion("p1", bea))));
+        for (Map<String, Object> cuerpo : en400) {
+            pedir(coach, conCuerpo(put(ruta(id)), cuerpo)).andExpect(status().isBadRequest());
+        }
+
+        // Una jugadora de otro equipo, de otro usuario o que no existe: 404.
+        for (int jugadora : List.of(deOtroEquipo, deOtroUsuario, 999_999)) {
+            pedir(coach, conCuerpo(put(ruta(id)), cambio(version,
+                    conAsignaciones(existente(bloques.get(0), 10, null), asignacion("j2", jugadora)),
+                    existenteLibre(bloques.get(1), "Libre", 5, null))))
+                    .andExpect(status().isNotFound());
+        }
+
+        pedir(coach, get(ruta(id)))
+                .andExpect(jsonPath("$.version").value(version))
+                .andExpect(jsonPath("$.bloques[0].asignaciones", hasSize(1)))
+                .andExpect(jsonPath("$.bloques[0].asignaciones[0].elementoId").value("j1"))
+                .andExpect(jsonPath("$.bloques[0].asignaciones[0].jugadoraId").value(ana))
+                .andExpect(jsonPath("$.bloques[1].asignaciones", empty()));
+        assertThat(asignacionesEnLaBase(bloques.get(0))).isEqualTo(1);
+        assertThat(asignacionesEnLaBase(bloques.get(1))).isZero();
+    }
+
+    @Test
+    void laMismaJugadoraPuedeEstarEnDosBloquesDistintos() throws Exception {
+        Usuario coach = usuario("coach-asignar-dos-bloques@test", Rol.COACH);
+        int equipo = equipoCreado(coach, "Sub 16");
+        int ana = jugadoraCreada(coach, equipo, "Ana");
+        int ejercicio = ejercicioConJugadoras(coach, "Recepción");
+        int id = creado(coach, equipo, "2026-03-10");
+
+        guardar(coach, id,
+                conAsignaciones(deEjercicio(ejercicio, 10), asignacion("j1", ana)),
+                conAsignaciones(deEjercicio(ejercicio, 10), asignacion("j2", ana)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.bloques[0].asignaciones[0].jugadoraNombre").value("Ana"))
+                .andExpect(jsonPath("$.bloques[1].asignaciones[0].jugadoraNombre").value("Ana"));
+        pedir(coach, get(ruta(id)))
+                .andExpect(jsonPath("$.bloques[0].asignaciones[0].elementoId").value("j1"))
+                .andExpect(jsonPath("$.bloques[1].asignaciones[0].elementoId").value("j2"));
+    }
+
+    @Test
+    void unaJugadoraDadaDeBajaSeSigueViendoPeroNoSePuedeAsignarDeNuevo() throws Exception {
+        Usuario coach = usuario("coach-asignar-baja@test", Rol.COACH);
+        int equipo = equipoCreado(coach, "Sub 16");
+        int ana = jugadoraCreada(coach, equipo, "Ana");
+        int[] ids = conUnBloqueDeJugadoras(coach, equipo, "Recepción");
+        int id = ids[0];
+        int bloque = ids[1];
+        guardar(coach, id, conAsignaciones(existente(bloque, 10, null), asignacion("j1", ana)))
+                .andExpect(status().isOk());
+        darDeBaja(coach, equipo, ana);
+        int version = versionDe(coach, id);
+
+        pedir(coach, get(ruta(id)))
+                .andExpect(jsonPath("$.bloques[0].asignaciones[0].jugadoraNombre").value("Ana"));
+        // Lo que ya tenía se puede volver a guardar.
+        guardar(coach, id, conAsignaciones(existente(bloque, 20, null), asignacion("j1", ana)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.version").value(version + 1))
+                .andExpect(jsonPath("$.bloques[0].asignaciones[0].jugadoraId").value(ana));
+        // Pasarla a otro círculo es asignarla de nuevo.
+        guardar(coach, id, conAsignaciones(existente(bloque, 20, null), asignacion("j2", ana)))
+                .andExpect(status().isBadRequest());
+        // En un bloque nuevo también.
+        int ejercicio = ejercicioConJugadoras(coach, "Otro");
+        guardar(coach, id, existente(bloque, 20, null), conAsignaciones(deEjercicio(ejercicio, 10), asignacion("j1", ana)))
+                .andExpect(status().isBadRequest());
+
+        pedir(coach, get(ruta(id)))
+                .andExpect(jsonPath("$.version").value(version + 1))
+                .andExpect(jsonPath("$.bloques", hasSize(1)))
+                .andExpect(jsonPath("$.bloques[0].asignaciones[0].elementoId").value("j1"))
+                .andExpect(jsonPath("$.bloques[0].asignaciones[0].jugadoraNombre").value("Ana"));
+    }
+
+    @Test
+    void actualizarDesdeLaBibliotecaConservaSoloLasAsignacionesDeElementosQueSiguenSiendoJugadoras() throws Exception {
+        Usuario coach = usuario("coach-asignar-actualizar@test", Rol.COACH);
+        int equipo = equipoCreado(coach, "Sub 16");
+        int ana = jugadoraCreada(coach, equipo, "Ana");
+        int bea = jugadoraCreada(coach, equipo, "Bea");
+        int cris = jugadoraCreada(coach, equipo, "Cris");
+        int ejercicio = ejercicioConJugadoras(coach, "Recepción");
+        int id = creado(coach, equipo, "2026-03-10");
+        guardar(coach, id, deEjercicio(ejercicio, 10)).andExpect(status().isOk());
+        int bloque = idsDeBloques(coach, id).get(0);
+        guardar(coach, id, conAsignaciones(existente(bloque, 10, null),
+                asignacion("j1", ana), asignacion("j2", bea), asignacion("j3", cris)))
+                .andExpect(status().isOk());
+        darDeBaja(coach, equipo, ana);
+        // j1 sigue (y su jugadora está de baja), j2 se borra y j3 pasa a coach.
+        Map<String, Object> editado = new LinkedHashMap<>();
+        editado.put("nombre", "Recepción");
+        editado.put("objetivo", "RECEPCION");
+        editado.put("nivel", "INTERMEDIO");
+        editado.put("version", 0);
+        editado.put("dibujo", jsonMapper.readTree("""
+                { "version": 1,
+                  "elementos": [ { "id": "j1", "tipo": "jugadora" }, { "id": "j3", "tipo": "jugadora", "puesto": "coach" } ],
+                  "pasos": [ { "duracionMs": 1000, "posiciones": { "j1": { "x": 1.0, "y": 1.0 } } } ] }
+                """));
+        pedir(coach, conCuerpo(put("/api/ejercicios/" + ejercicio), editado)).andExpect(status().isOk());
+        int version = versionDe(coach, id);
+
+        pedir(coach, conCuerpo(post(rutaBloque(id, bloque)), Map.of("version", version)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.version").value(version + 1))
+                .andExpect(jsonPath("$.bloques[0].asignaciones", hasSize(1)))
+                .andExpect(jsonPath("$.bloques[0].asignaciones[0].elementoId").value("j1"))
+                .andExpect(jsonPath("$.bloques[0].asignaciones[0].jugadoraNombre").value("Ana"));
+        pedir(coach, get(ruta(id)))
+                .andExpect(jsonPath("$.bloques[0].asignaciones", hasSize(1)))
+                .andExpect(jsonPath("$.bloques[0].asignaciones[0].jugadoraId").value(ana));
+        assertThat(asignacionesEnLaBase(bloque)).isEqualTo(1);
+    }
+
+    @Test
+    void duplicarConservaLasAsignacionesAlMismoEquipoYLasQuitaAOtroSinTocarElOriginal() throws Exception {
+        Usuario coach = usuario("coach-asignar-duplicar@test", Rol.COACH);
+        int equipo = equipoCreado(coach, "Sub 16");
+        int otroEquipo = equipoCreado(coach, "Sub 18");
+        int ana = jugadoraCreada(coach, equipo, "Ana");
+        int bea = jugadoraCreada(coach, equipo, "Bea");
+        int[] ids = conUnBloqueDeJugadoras(coach, equipo, "Recepción");
+        int id = ids[0];
+        guardar(coach, id, conAsignaciones(existente(ids[1], 10, null), asignacion("j1", ana), asignacion("j2", bea)))
+                .andExpect(status().isOk());
+        darDeBaja(coach, equipo, bea);
+        int version = versionDe(coach, id);
+
+        ResultActions mismo = pedir(coach, conCuerpo(post(ruta(id) + "/duplicar"),
+                Map.of("fecha", "2026-04-02", "equipoId", equipo)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.bloques[0].asignaciones[*].jugadoraNombre", contains("Ana", "Bea")));
+        int copia = leer(mismo, "$.bloques[0].id");
+        assertThat(copia).isNotEqualTo(ids[1]);
+        assertThat(asignacionesEnLaBase(copia)).isEqualTo(2);
+
+        ResultActions distinto = pedir(coach, conCuerpo(post(ruta(id) + "/duplicar"),
+                Map.of("fecha", "2026-04-02", "equipoId", otroEquipo)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.bloques[0].asignaciones", empty()));
+        assertThat(asignacionesEnLaBase(leer(distinto, "$.bloques[0].id"))).isZero();
+
+        pedir(coach, get(ruta(id)))
+                .andExpect(jsonPath("$.version").value(version))
+                .andExpect(jsonPath("$.bloques[0].asignaciones[*].jugadoraNombre", contains("Ana", "Bea")));
+        assertThat(asignacionesEnLaBase(ids[1])).isEqualTo(2);
+    }
+
+    @Test
+    void conUnaVersionViejaDa409YLasAsignacionesNoCambian() throws Exception {
+        Usuario coach = usuario("coach-asignar-409@test", Rol.COACH);
+        int equipo = equipoCreado(coach, "Sub 16");
+        int ana = jugadoraCreada(coach, equipo, "Ana");
+        int bea = jugadoraCreada(coach, equipo, "Bea");
+        int[] ids = conUnBloqueDeJugadoras(coach, equipo, "Recepción");
+        int id = ids[0];
+        guardar(coach, id, conAsignaciones(existente(ids[1], 10, null), asignacion("j1", ana)))
+                .andExpect(status().isOk());
+        int version = versionDe(coach, id);
+
+        guardarCambio(coach, id, cambio(version - 1,
+                conAsignaciones(existente(ids[1], 10, null), asignacion("j1", bea))))
+                .andExpect(status().isConflict());
+
+        pedir(coach, get(ruta(id)))
+                .andExpect(jsonPath("$.version").value(version))
+                .andExpect(jsonPath("$.bloques[0].asignaciones[0].jugadoraNombre").value("Ana"));
+    }
 }
