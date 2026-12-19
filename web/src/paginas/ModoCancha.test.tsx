@@ -146,8 +146,82 @@ async function avanzar(ms: number) {
   })
 }
 
+const restauradores: Array<() => void> = []
+
+function reemplazarPropiedad(objeto: object, propiedad: PropertyKey, descriptor: PropertyDescriptor) {
+  const original = Object.getOwnPropertyDescriptor(objeto, propiedad)
+  Object.defineProperty(objeto, propiedad, { configurable: true, ...descriptor })
+  restauradores.push(() => {
+    if (original) {
+      Object.defineProperty(objeto, propiedad, original)
+    } else {
+      delete (objeto as Record<PropertyKey, unknown>)[propiedad]
+    }
+  })
+}
+
+function configurarPantallaCompleta(opciones: { habilitada: boolean }) {
+  let actual: Element | null = null
+  const fijarElemento = (elemento: Element | null) => {
+    actual = elemento
+    document.dispatchEvent(new Event('fullscreenchange'))
+  }
+  reemplazarPropiedad(document, 'fullscreenEnabled', { get: () => opciones.habilitada })
+  reemplazarPropiedad(document, 'fullscreenElement', { get: () => actual })
+  const requestFullscreen = vi.fn(function (this: Element) {
+    fijarElemento(this)
+    return Promise.resolve()
+  })
+  const exitFullscreen = vi.fn(() => {
+    fijarElemento(null)
+    return Promise.resolve()
+  })
+  reemplazarPropiedad(HTMLElement.prototype, 'requestFullscreen', {
+    writable: true,
+    value: requestFullscreen,
+  })
+  reemplazarPropiedad(document, 'exitFullscreen', {
+    writable: true,
+    value: exitFullscreen,
+  })
+  return {
+    requestFullscreen,
+    exitFullscreen,
+    fijarElemento,
+  }
+}
+
+function crearCentinelaWakeLock() {
+  const listeners = new Set<() => void>()
+  let liberado = false
+  const release = vi.fn(() => {
+    liberado = true
+    for (const listener of listeners) listener()
+    return Promise.resolve()
+  })
+  const sentinel = {
+    get released() {
+      return liberado
+    },
+    type: 'screen' as const,
+    onrelease: null,
+    release,
+    addEventListener: vi.fn((evento: string, cb: () => void) => {
+      if (evento === 'release') listeners.add(cb)
+    }),
+    removeEventListener: vi.fn((evento: string, cb: () => void) => {
+      if (evento === 'release') listeners.delete(cb)
+    }),
+    dispatchEvent: vi.fn(() => true),
+  }
+  return { sentinel, release }
+}
+
 afterEach(() => {
   vi.useRealTimers()
+  while (restauradores.length > 0) {
+    restauradores.pop()?.()
+  }
 })
 
 describe('ModoCancha', () => {
@@ -378,5 +452,211 @@ describe('ModoCancha', () => {
 
     await waitFor(() => expect(pedidos).toHaveLength(1))
     expect(await screen.findByText('Bloque 1 de 3')).toBeInTheDocument()
+  })
+
+  it('en bloque con duración hace cuenta regresiva, muestra tiempo de más al pasarse, pausa y reinicia', async () => {
+    apiFalsa({
+      'GET /api/entrenamientos/1': json(
+        entrenamiento({
+          bloques: [bloqueEjercicio({ id: 1, duracionMinutos: 1 })],
+        }),
+      ),
+    })
+
+    montar()
+    await screen.findByRole('heading', { name: 'Saque flotado' })
+    vi.useFakeTimers()
+
+    const grupo = within(screen.getByRole('group', { name: 'Cronómetro' }))
+    const reloj = grupo.getByRole('timer', { name: 'Tiempo del bloque' })
+    expect(reloj).toHaveTextContent('01:00')
+    expect(reloj).toHaveAttribute('data-excedido', 'false')
+    expect(grupo.getByRole('button', { name: 'Reiniciar' })).toBeDisabled()
+
+    await avanzar(5_000)
+    expect(reloj).toHaveTextContent('01:00')
+
+    fireEvent.click(grupo.getByRole('button', { name: 'Iniciar' }))
+    expect(grupo.getByRole('button', { name: 'Pausar' })).toBeInTheDocument()
+    expect(grupo.getByRole('button', { name: 'Reiniciar' })).toBeEnabled()
+
+    await avanzar(15_000)
+    expect(reloj).toHaveTextContent('00:45')
+    expect(reloj).toHaveAttribute('data-excedido', 'false')
+
+    // Llega a 00:00 y sigue contando tiempo de más (+01:23).
+    await avanzar(45_000)
+    expect(reloj).toHaveTextContent('00:00')
+    expect(reloj).toHaveAttribute('data-excedido', 'false')
+
+    await avanzar(83_000)
+    expect(reloj).toHaveTextContent('+01:23')
+    expect(reloj).toHaveAttribute('data-excedido', 'true')
+
+    // Pausa y no avanza.
+    fireEvent.click(grupo.getByRole('button', { name: 'Pausar' }))
+    await avanzar(10_000)
+    expect(reloj).toHaveTextContent('+01:23')
+
+    // Reinicia al valor inicial.
+    fireEvent.click(grupo.getByRole('button', { name: 'Reiniciar' }))
+    expect(reloj).toHaveTextContent('01:00')
+    expect(reloj).toHaveAttribute('data-excedido', 'false')
+    expect(grupo.getByRole('button', { name: 'Iniciar' })).toBeInTheDocument()
+    expect(grupo.getByRole('button', { name: 'Reiniciar' })).toBeDisabled()
+  })
+
+  it('en bloque libre sin duración cuenta hacia arriba desde 00:00', async () => {
+    apiFalsa({ 'GET /api/entrenamientos/1': json(entrenamiento({ bloques: [bloqueLibre()] })) })
+
+    montar()
+    await screen.findByRole('heading', { name: 'Entrada en calor' })
+    vi.useFakeTimers()
+
+    const grupo = within(screen.getByRole('group', { name: 'Cronómetro' }))
+    const reloj = grupo.getByRole('timer', { name: 'Tiempo del bloque' })
+    expect(reloj).toHaveTextContent('00:00')
+    expect(reloj).toHaveAttribute('data-excedido', 'false')
+
+    fireEvent.click(grupo.getByRole('button', { name: 'Iniciar' }))
+    await avanzar(65_000)
+    expect(reloj).toHaveTextContent('01:05')
+    expect(reloj).toHaveAttribute('data-excedido', 'false')
+  })
+
+  it('conserva el tiempo por bloque y pausa el bloque anterior al cambiar', async () => {
+    apiFalsa({ 'GET /api/entrenamientos/1': json(entrenamiento()) })
+
+    montar()
+    await screen.findByRole('heading', { name: 'Saque flotado' })
+    vi.useFakeTimers()
+
+    const crono = () => within(screen.getByRole('group', { name: 'Cronómetro' }))
+    const reloj = () => crono().getByRole('timer', { name: 'Tiempo del bloque' })
+
+    expect(reloj()).toHaveTextContent('15:00')
+    fireEvent.click(crono().getByRole('button', { name: 'Iniciar' }))
+    await avanzar(5_000)
+    expect(reloj()).toHaveTextContent('14:55')
+
+    // Cambia a bloque 2 (libre, sin duración).
+    fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
+    expect(screen.getByRole('heading', { name: 'Charla técnica' })).toBeInTheDocument()
+    expect(reloj()).toHaveTextContent('00:00')
+    expect(crono().getByRole('button', { name: 'Iniciar' })).toBeInTheDocument()
+
+    fireEvent.click(crono().getByRole('button', { name: 'Iniciar' }))
+    await avanzar(3_000)
+    expect(reloj()).toHaveTextContent('00:03')
+
+    // Vuelve a bloque 1: quedó en pausa en 14:55 y retoma desde ahí.
+    fireEvent.click(screen.getByRole('button', { name: 'Anterior' }))
+    expect(screen.getByRole('heading', { name: 'Saque flotado' })).toBeInTheDocument()
+    expect(reloj()).toHaveTextContent('14:55')
+    expect(crono().getByRole('button', { name: 'Iniciar' })).toBeInTheDocument()
+
+    await avanzar(4_000)
+    expect(reloj()).toHaveTextContent('14:55')
+
+    fireEvent.click(crono().getByRole('button', { name: 'Iniciar' }))
+    await avanzar(2_000)
+    expect(reloj()).toHaveTextContent('14:53')
+
+    // Vuelve a bloque 2: conserva 00:03 en pausa.
+    fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
+    expect(reloj()).toHaveTextContent('00:03')
+    expect(crono().getByRole('button', { name: 'Iniciar' })).toBeInTheDocument()
+  })
+
+  it('entra y sale de pantalla completa, sincroniza fullscreenchange y degrada si falla el pedido', async () => {
+    const pantalla = configurarPantallaCompleta({ habilitada: true })
+    apiFalsa({ 'GET /api/entrenamientos/1': json(entrenamiento()) })
+
+    montar()
+    const boton = await screen.findByRole('button', { name: 'Pantalla completa' })
+    fireEvent.click(boton)
+
+    expect(pantalla.requestFullscreen).toHaveBeenCalledTimes(1)
+    const contenedor = pantalla.requestFullscreen.mock.instances[0] as HTMLElement
+    expect(contenedor).toContainElement(boton)
+    expect(await screen.findByRole('button', { name: 'Salir de pantalla completa' })).toBeInTheDocument()
+
+    // Salida mediante el botón.
+    fireEvent.click(screen.getByRole('button', { name: 'Salir de pantalla completa' }))
+    expect(pantalla.exitFullscreen).toHaveBeenCalledTimes(1)
+    expect(await screen.findByRole('button', { name: 'Pantalla completa' })).toBeInTheDocument()
+
+    // Sincronización ante salida externa (p. ej. tecla Escape).
+    await act(async () => {
+      pantalla.fijarElemento(contenedor)
+    })
+    expect(screen.getByRole('button', { name: 'Salir de pantalla completa' })).toBeInTheDocument()
+    await act(async () => {
+      pantalla.fijarElemento(null)
+    })
+    expect(screen.getByRole('button', { name: 'Pantalla completa' })).toBeInTheDocument()
+
+    // Rechazo silencioso de requestFullscreen no rompe la pantalla.
+    pantalla.requestFullscreen.mockRejectedValueOnce(new Error('Rechazado'))
+    fireEvent.click(screen.getByRole('button', { name: 'Pantalla completa' }))
+    await waitFor(() => expect(pantalla.requestFullscreen).toHaveBeenCalledTimes(2))
+    expect(screen.getByRole('button', { name: 'Pantalla completa' })).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('oculta el botón de pantalla completa cuando el navegador no la soporta', async () => {
+    configurarPantallaCompleta({ habilitada: false })
+    apiFalsa({ 'GET /api/entrenamientos/1': json(entrenamiento()) })
+
+    montar()
+    await screen.findByText('Bloque 1 de 3')
+    expect(screen.queryByRole('button', { name: /pantalla completa/i })).not.toBeInTheDocument()
+  })
+
+  it('pide mantener la pantalla encendida, libera al desmontar y readquiere al volver visible', async () => {
+    const primero = crearCentinelaWakeLock()
+    const segundo = crearCentinelaWakeLock()
+    const request = vi.fn().mockResolvedValueOnce(primero.sentinel).mockResolvedValueOnce(segundo.sentinel)
+    let visibilidad: DocumentVisibilityState = 'visible'
+    reemplazarPropiedad(navigator, 'wakeLock', { configurable: true, value: { request } })
+    reemplazarPropiedad(document, 'visibilityState', { get: () => visibilidad })
+    apiFalsa({ 'GET /api/entrenamientos/1': json(entrenamiento()) })
+
+    const { unmount } = montar()
+    await screen.findByText('Bloque 1 de 3')
+    await waitFor(() => expect(request).toHaveBeenCalledWith('screen'))
+    expect(request).toHaveBeenCalledTimes(1)
+
+    // Se oculta y vuelve visible: readquiere wake lock.
+    await act(async () => {
+      visibilidad = 'hidden'
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+    await act(async () => {
+      visibilidad = 'visible'
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+    await waitFor(() => expect(request).toHaveBeenCalledTimes(2))
+
+    // Al salir del modo cancha libera el bloqueo activo.
+    unmount()
+    expect(segundo.release).toHaveBeenCalledTimes(1)
+  })
+
+  it('degrada silenciosamente sin soporte de wakeLock o si el pedido es rechazado', async () => {
+    reemplazarPropiedad(navigator, 'wakeLock', { configurable: true, value: undefined })
+    apiFalsa({ 'GET /api/entrenamientos/1': json(entrenamiento()) })
+
+    const { unmount } = montar()
+    expect(await screen.findByText('Bloque 1 de 3')).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    unmount()
+
+    const request = vi.fn().mockRejectedValue(new Error('No permitido'))
+    reemplazarPropiedad(navigator, 'wakeLock', { configurable: true, value: { request } })
+    montar()
+    expect(await screen.findByText('Bloque 1 de 3')).toBeInTheDocument()
+    await waitFor(() => expect(request).toHaveBeenCalledWith('screen'))
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 })

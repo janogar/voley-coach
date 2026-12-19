@@ -12,7 +12,7 @@ import {
   Text,
   Title,
 } from '@mantine/core'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
 
 import { pedir } from '../api/cliente'
@@ -23,10 +23,19 @@ import { normalizarDibujo } from '../editor/modelo'
 import { jugadorasDelDibujo } from '../entrenamientos/armado'
 import { trasGuardar } from '../entrenamientos/guardadoPendiente'
 import type { EntrenamientoCompleto } from '../entrenamientos/tipos'
+import { useCronometroBloques } from '../entrenamientos/useCronometroBloques'
 import { useReproduccion } from '../entrenamientos/useReproduccion'
 
 const DIBUJO_VACIO = normalizarDibujo(null)
 const sinAccion = () => {}
+
+function soportaPantallaCompleta(): boolean {
+  return (
+    typeof document !== 'undefined' &&
+    Boolean(document.fullscreenEnabled) &&
+    typeof document.documentElement?.requestFullscreen === 'function'
+  )
+}
 
 function etiquetaVelocidad(v: VelocidadReproduccion): string {
   return `${String(v).replace('.', ',')}×`
@@ -46,8 +55,13 @@ function NoEncontrado() {
 }
 
 function VistaBloques({ id, entrenamiento }: { id: number; entrenamiento: EntrenamientoCompleto }) {
+  const contenedorRef = useRef<HTMLDivElement>(null)
   const [indice, setIndice] = useState(0)
   const [notasAbiertas, setNotasAbiertas] = useState(false)
+  const puedePantallaCompleta = soportaPantallaCompleta()
+  const [enPantallaCompleta, setEnPantallaCompleta] = useState(
+    () => typeof document !== 'undefined' && Boolean(document.fullscreenElement),
+  )
 
   const bloques = entrenamiento.bloques
   const bloque = bloques[indice]
@@ -71,9 +85,98 @@ function VistaBloques({ id, entrenamiento }: { id: number; entrenamiento: Entren
   const tieneNotas = bloque.notas !== null && bloque.notas.trim() !== ''
 
   const reproduccion = useReproduccion(dibujo)
+  const cronometro = useCronometroBloques(bloque.id, bloque.duracionMinutos)
   const unSoloPaso = reproduccion.cantidadPasos < 2
 
+  useEffect(() => {
+    if (!puedePantallaCompleta) return
+    const sincronizar = () => setEnPantallaCompleta(Boolean(document.fullscreenElement))
+    document.addEventListener('fullscreenchange', sincronizar)
+    return () => document.removeEventListener('fullscreenchange', sincronizar)
+  }, [puedePantallaCompleta])
+
+  useEffect(() => {
+    const contenedor = contenedorRef.current
+    return () => {
+      if (contenedor && document.fullscreenElement === contenedor) {
+        try {
+          void Promise.resolve(document.exitFullscreen?.()).catch(() => {})
+        } catch {
+          // Ignorar errores al salir de pantalla completa durante el desmontaje.
+        }
+      }
+    }
+  }, [])
+
+  useEffect(() => {
+    const wakeLock = typeof navigator !== 'undefined' ? navigator.wakeLock : undefined
+    if (!wakeLock || typeof wakeLock.request !== 'function') return
+
+    let activo = true
+    let bloqueo: WakeLockSentinel | null = null
+
+    const liberar = () => {
+      const actual = bloqueo
+      bloqueo = null
+      if (actual && !actual.released) {
+        try {
+          void Promise.resolve(actual.release()).catch(() => {})
+        } catch {
+          // Ignorar silenciosamente si falla la liberación.
+        }
+      }
+    }
+
+    const pedir = async () => {
+      if (!activo || document.visibilityState !== 'visible') return
+      if (bloqueo && !bloqueo.released) return
+      try {
+        const obtenido = await wakeLock.request('screen')
+        if (!activo) {
+          void Promise.resolve(obtenido.release()).catch(() => {})
+          return
+        }
+        bloqueo = obtenido
+        obtenido.addEventListener?.('release', () => {
+          if (bloqueo === obtenido) bloqueo = null
+        })
+      } catch {
+        // Degradar silenciosamente si el navegador o dispositivo rechaza Wake Lock.
+      }
+    }
+
+    const alCambiarVisibilidad = () => {
+      if (document.visibilityState === 'visible') {
+        void pedir()
+      } else {
+        bloqueo = null
+      }
+    }
+
+    void pedir()
+    document.addEventListener('visibilitychange', alCambiarVisibilidad)
+
+    return () => {
+      activo = false
+      document.removeEventListener('visibilitychange', alCambiarVisibilidad)
+      liberar()
+    }
+  }, [])
+
+  async function alternarPantallaCompleta() {
+    try {
+      if (document.fullscreenElement) {
+        await document.exitFullscreen?.()
+      } else {
+        await contenedorRef.current?.requestFullscreen?.()
+      }
+    } catch {
+      // Degradar silenciosamente si el navegador o dispositivo rechaza el pedido.
+    }
+  }
+
   function irABloque(nuevo: number) {
+    cronometro.pausar()
     setIndice(nuevo)
     setNotasAbiertas(false)
     reproduccion.reiniciar()
@@ -81,11 +184,13 @@ function VistaBloques({ id, entrenamiento }: { id: number; entrenamiento: Entren
 
   return (
     <Box
+      ref={contenedorRef}
       style={{
         height: '100dvh',
         display: 'flex',
         flexDirection: 'column',
         overflow: 'hidden',
+        backgroundColor: 'var(--mantine-color-body)',
       }}
     >
       <Box
@@ -118,6 +223,11 @@ function VistaBloques({ id, entrenamiento }: { id: number; entrenamiento: Entren
           </Group>
 
           <Group gap="xs" wrap="nowrap">
+            {puedePantallaCompleta && (
+              <Button variant="default" size="md" onClick={() => void alternarPantallaCompleta()}>
+                {enPantallaCompleta ? 'Salir de pantalla completa' : 'Pantalla completa'}
+              </Button>
+            )}
             <Button
               variant="default"
               size="md"
@@ -205,17 +315,17 @@ function VistaBloques({ id, entrenamiento }: { id: number; entrenamiento: Entren
         )}
       </Box>
 
-      {esEjercicio && (
-        <Box
-          component="footer"
-          px="md"
-          py="xs"
-          style={{
-            flexShrink: 0,
-            borderTop: '1px solid var(--mantine-color-default-border)',
-          }}
-        >
-          <Group justify="space-between" align="center" gap="sm" wrap="wrap">
+      <Box
+        component="footer"
+        px="md"
+        py="xs"
+        style={{
+          flexShrink: 0,
+          borderTop: '1px solid var(--mantine-color-default-border)',
+        }}
+      >
+        <Group justify={esEjercicio ? 'space-between' : 'center'} align="center" gap="sm" wrap="wrap">
+          {esEjercicio && (
             <Group gap="xs" wrap="wrap">
               <Button
                 size="md"
@@ -251,7 +361,45 @@ function VistaBloques({ id, entrenamiento }: { id: number; entrenamiento: Entren
                 Repetir
               </Button>
             </Group>
+          )}
 
+          <Group gap="xs" align="center" wrap="nowrap" role="group" aria-label="Cronómetro">
+            <Box
+              role="timer"
+              aria-label="Tiempo del bloque"
+              data-excedido={cronometro.excedido ? 'true' : 'false'}
+              px="xs"
+              py={2}
+              style={{
+                borderRadius: 'var(--mantine-radius-sm)',
+                backgroundColor: cronometro.excedido ? 'var(--mantine-color-red-light)' : undefined,
+                color: cronometro.excedido ? 'var(--mantine-color-red-light-color)' : undefined,
+                minWidth: '6.5ch',
+                textAlign: 'center',
+              }}
+            >
+              <Text component="span" fw={700} fz="xl" style={{ fontVariantNumeric: 'tabular-nums' }}>
+                {cronometro.texto}
+              </Text>
+            </Box>
+            <Button
+              size="md"
+              variant={cronometro.corriendo ? 'filled' : 'default'}
+              onClick={cronometro.alternar}
+            >
+              {cronometro.corriendo ? 'Pausar' : 'Iniciar'}
+            </Button>
+            <Button
+              size="md"
+              variant="default"
+              disabled={!cronometro.corriendo && cronometro.transcurridoMs === 0}
+              onClick={cronometro.reiniciar}
+            >
+              Reiniciar
+            </Button>
+          </Group>
+
+          {esEjercicio && (
             <Group gap="sm" align="center" wrap="wrap">
               <Group gap="xs" align="center" wrap="wrap">
                 <Text size="sm" fw={600}>
@@ -282,13 +430,14 @@ function VistaBloques({ id, entrenamiento }: { id: number; entrenamiento: Entren
                 </Button>
               )}
             </Group>
-          </Group>
-        </Box>
-      )}
+          )}
+        </Group>
+      </Box>
 
       {esEjercicio && tieneNotas && notasAbiertas && (
         <Modal
           opened
+          withinPortal={false}
           onClose={() => setNotasAbiertas(false)}
           title={`Notas — ${bloque.titulo}`}
           transitionProps={{ duration: 0 }}
