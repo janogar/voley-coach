@@ -2,6 +2,13 @@
 
 Una entrada breve por sesión de trabajo, escrita con `/cierre`. La más nueva va primero.
 
+## 2026-12-19 — T36. Registro sin conexión
+
+- **Objetivo:** descargar los registros junto con la copia local, guardar cambios del registro en un almacén aparte del dispositivo, enviarlos automáticamente en orden al volver la red y abrir el registro desde `ModoCancha`, `VistaOffline` y `modo-offline`.
+- **Resultado:** ampliada la base IndexedDB en `web/src/offline/copiaLocal.ts` (v2) con almacenes `registros` y `registrosPendientes` (retención de planificados `hoy..+14`, realizados de hoy y entrenamientos con pendientes de días anteriores; ocultado al vencer sesión y borrado al cerrar o cambiar de usuario) y conteos en `web/src/offline/contexto.ts`; ampliado `web/src/offline/sincronizar.ts` con envío ordenado de pendientes (conserva ante error de red y marca conflicto en `409` sin frenar los siguientes) y descarga conjunta de entrenamientos y registros; habilitada la ruta `/entrenamientos/:id/registro` en `modo-offline` en `RequiereSesion.tsx` y coordinado el envío automático en `ProveedorSesion.tsx`; adaptado `Registro.tsx` para guardado local-first, carga/edición offline y fallback de red; agregados accesos `Abrir registro` en `ModoCancha.tsx` y `VistaOffline.tsx`. Actualizados `PROJECT_MAP.md`, `CURRENT_STATE.md` y preparada T37 en `NEXT_ACTION.md`.
+- **Verificaciones:** `npm run lint` sin errores; `./mvnw clean verify` en verde (163 tests del backend y 437/437 de Vitest en 29 archivos; 600 tests en total). Sin prueba manual en navegador.
+- **Pendientes:** ninguno.
+
 ## 2026-12-19 — T35. Asistencia y notas por jugadora en la pantalla de registro
 
 - **Objetivo:** agregar la sección de asistencia y notas individuales por jugadora en la pantalla de registro con conexión (`/entrenamientos/:id/registro`).

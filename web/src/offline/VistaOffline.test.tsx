@@ -6,10 +6,15 @@ import { createMemoryRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { hoy } from '../entrenamientos/fechas'
-import type { EntrenamientoCompleto } from '../entrenamientos/tipos'
+import { hoy, sumarDias } from '../entrenamientos/fechas'
+import type { EntrenamientoCompleto, RegistroResponse } from '../entrenamientos/tipos'
 import { ContextoSesion, type Sesion } from '../sesion/contexto'
-import { borrarCopiaLocal, cerrarBaseLocal, guardarCopiaLocal } from './copiaLocal'
+import {
+  borrarCopiaLocal,
+  cerrarBaseLocal,
+  guardarCopiaLocal,
+  guardarRegistroPendiente,
+} from './copiaLocal'
 import { VistaOffline } from './VistaOffline'
 
 function entrenamientoPrueba(parcial: Partial<EntrenamientoCompleto> & { id: number }): EntrenamientoCompleto {
@@ -39,6 +44,33 @@ function entrenamientoPrueba(parcial: Partial<EntrenamientoCompleto> & { id: num
   }
 }
 
+function registroPrueba(parcial: Partial<RegistroResponse> & { entrenamientoId: number }): RegistroResponse {
+  return {
+    equipoId: 1,
+    equipoNombre: 'Sub 18',
+    fecha: sumarDias(hoy(), -2),
+    hora: '20:00',
+    objetivo: 'Bloqueo',
+    estado: 'PLANIFICADO',
+    notaGeneral: null,
+    version: 1,
+    creadoEn: '2026-12-01T10:00:00Z',
+    actualizadoEn: '2026-12-01T10:00:00Z',
+    bloques: [
+      {
+        bloqueId: 1,
+        tipo: 'LIBRE',
+        titulo: 'Entrada',
+        duracionMinutos: 10,
+        hecho: true,
+        minutosReales: null,
+      },
+    ],
+    jugadoras: [],
+    ...parcial,
+  }
+}
+
 function montar(overrides: Partial<Sesion> = {}) {
   const sesion: Sesion = {
     sesion: { estado: 'modo-offline', usuarioId: 1, actualizadoEn: '2026-12-19T10:00:00Z' },
@@ -52,6 +84,7 @@ function montar(overrides: Partial<Sesion> = {}) {
     [
       { path: '/', element: <VistaOffline /> },
       { path: '/entrenamientos/:id/cancha', element: <p>Cancha</p> },
+      { path: '/entrenamientos/:id/registro', element: <p>Registro</p> },
     ],
     { initialEntries: ['/'] },
   )
@@ -77,7 +110,7 @@ afterEach(async () => {
 })
 
 describe('VistaOffline', () => {
-  it('muestra los entrenamientos descargados con sus datos y enlace a modo cancha', async () => {
+  it('muestra los entrenamientos descargados con enlaces a modo cancha y registro', async () => {
     await guardarCopiaLocal(1, [
       entrenamientoPrueba({ id: 5, equipoNombre: 'Sub 14', hora: '17:30', objetivo: 'Saque' }),
       entrenamientoPrueba({ id: 8, equipoNombre: 'Primera', hora: null, objetivo: null, bloques: [] }),
@@ -92,9 +125,39 @@ describe('VistaOffline', () => {
     expect(screen.getByText('Primera')).toBeInTheDocument()
     expect(screen.getByText('0 bloques')).toBeInTheDocument()
 
-    const enlaces = screen.getAllByRole('link', { name: 'Abrir en la cancha' })
-    expect(enlaces[0]).toHaveAttribute('href', '/entrenamientos/5/cancha')
-    expect(enlaces[1]).toHaveAttribute('href', '/entrenamientos/8/cancha')
+    const enlacesCancha = screen.getAllByRole('link', { name: 'Abrir en la cancha' })
+    expect(enlacesCancha[0]).toHaveAttribute('href', '/entrenamientos/5/cancha')
+    expect(enlacesCancha[1]).toHaveAttribute('href', '/entrenamientos/8/cancha')
+
+    const enlacesRegistro = screen.getAllByRole('link', { name: 'Abrir registro' })
+    expect(enlacesRegistro[0]).toHaveAttribute('href', '/entrenamientos/5/registro')
+    expect(enlacesRegistro[1]).toHaveAttribute('href', '/entrenamientos/8/registro')
+  })
+
+  it('muestra realizados de hoy y entrenamientos de días anteriores con registro pendiente', async () => {
+    await guardarCopiaLocal(1, [
+      entrenamientoPrueba({ id: 12, equipoNombre: 'Sub 16', estado: 'REALIZADO' }),
+    ])
+    await guardarRegistroPendiente(
+      1,
+      20,
+      { notaGeneral: 'Pendiente', realizado: true, version: 1, bloques: [], jugadoras: [] },
+      { registroBase: registroPrueba({ entrenamientoId: 20, equipoNombre: 'Sub 18' }) },
+    )
+
+    montar()
+
+    expect(await screen.findByText('Sub 18')).toBeInTheDocument()
+    expect(screen.getByText('Sub 16')).toBeInTheDocument()
+    expect(screen.getAllByText('Realizado')).toHaveLength(2)
+
+    const enlacesRegistro = screen.getAllByRole('link', { name: 'Abrir registro' })
+    expect(enlacesRegistro.map((a) => a.getAttribute('href'))).toEqual([
+      '/entrenamientos/20/registro',
+      '/entrenamientos/12/registro',
+    ])
+    const enlacesCancha = screen.getAllByRole('link', { name: 'Abrir en la cancha' })
+    expect(enlacesCancha.map((a) => a.getAttribute('href'))).toEqual(['/entrenamientos/12/cancha'])
   })
 
   it('muestra un mensaje claro cuando no hay entrenamientos descargados', async () => {

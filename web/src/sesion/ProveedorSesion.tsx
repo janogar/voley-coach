@@ -9,8 +9,10 @@ import { ContextoOffline, ESTADO_OFFLINE_INICIAL, type EstadoCopiaOffline } from
 import {
   borrarCopiaLocal,
   leerEstadoCopiaLocal,
+  leerRegistrosPendientes,
   ocultarCopiaLocal,
   prepararUsuarioEnCopia,
+  suscribirCambiosPendientes,
 } from '../offline/copiaLocal'
 import {
   completarLogoutPendiente,
@@ -44,6 +46,11 @@ export function ProveedorSesion() {
   const [copiaOffline, setCopiaOffline] = useState<{ usuarioId: number; estado: EstadoCopiaOffline } | null>(
     null,
   )
+  const [resumenPendientes, setResumenPendientes] = useState<{
+    usuarioId: number
+    pendientes: number
+    conflictos: number
+  } | null>(null)
 
   useEffect(() => {
     // StrictMode monta dos veces: las dos llamadas esperan la misma promesa
@@ -98,6 +105,7 @@ export function ProveedorSesion() {
         invalidarSincronizacion()
         void ocultarCopiaLocal()
         setCopiaOffline(null)
+        setResumenPendientes(null)
         setSesion((anterior) =>
           anterior.estado === 'con-sesion' ? { estado: 'sin-sesion', motivo: 'terminada' } : anterior,
         )
@@ -142,7 +150,13 @@ export function ProveedorSesion() {
         if (!vigente || meta === null) return
         setCopiaOffline({
           usuarioId,
-          estado: { listo: true, sincronizando: false, actualizadoEn: meta.actualizadoEn },
+          estado: {
+            listo: true,
+            sincronizando: false,
+            actualizadoEn: meta.actualizadoEn,
+            pendientes: 0,
+            conflictos: 0,
+          },
         })
       })
     }
@@ -152,7 +166,13 @@ export function ProveedorSesion() {
       if (metaExistente !== null) {
         setCopiaOffline({
           usuarioId,
-          estado: { listo: true, sincronizando: false, actualizadoEn: metaExistente.actualizadoEn },
+          estado: {
+            listo: true,
+            sincronizando: false,
+            actualizadoEn: metaExistente.actualizadoEn,
+            pendientes: 0,
+            conflictos: 0,
+          },
         })
       }
       dispararSincronizacion()
@@ -176,6 +196,36 @@ export function ProveedorSesion() {
     }
   }, [sesion])
 
+  // Mantiene actualizados los conteos de registros pendientes y conflictos para el usuario visible.
+  useEffect(() => {
+    const usuarioId =
+      sesion.estado === 'con-sesion' && !sesion.usuario.debeCambiarPassword
+        ? sesion.usuario.id
+        : sesion.estado === 'modo-offline'
+          ? sesion.usuarioId
+          : null
+    if (usuarioId === null) {
+      return
+    }
+    let vigente = true
+    const actualizar = () => {
+      void leerRegistrosPendientes(usuarioId).then((lista) => {
+        if (!vigente) return
+        setResumenPendientes({
+          usuarioId,
+          pendientes: lista.length,
+          conflictos: lista.filter((p) => p.conflicto).length,
+        })
+      })
+    }
+    actualizar()
+    const desuscribir = suscribirCambiosPendientes(actualizar)
+    return () => {
+      vigente = false
+      desuscribir()
+    }
+  }, [sesion])
+
   const entrar = useCallback((accessToken: string) => {
     limpiarLogoutPendiente()
     invalidarSincronizacion()
@@ -186,6 +236,7 @@ export function ProveedorSesion() {
   const salir = useCallback(async () => {
     invalidarSincronizacion()
     setCopiaOffline(null)
+    setResumenPendientes(null)
     marcarLogoutPendiente()
     await borrarCopiaLocal()
     try {
@@ -249,11 +300,29 @@ export function ProveedorSesion() {
     [sesion, entrar, salir, reintentarConexion],
   )
   const valorOffline = useMemo<EstadoCopiaOffline>(() => {
+    if (sesion.estado === 'modo-offline') {
+      const conteos =
+        resumenPendientes?.usuarioId === sesion.usuarioId ? resumenPendientes : { pendientes: 0, conflictos: 0 }
+      return {
+        listo: false,
+        sincronizando: false,
+        actualizadoEn: sesion.actualizadoEn,
+        pendientes: conteos.pendientes,
+        conflictos: conteos.conflictos,
+      }
+    }
     if (sesion.estado !== 'con-sesion' || sesion.usuario.debeCambiarPassword) {
       return ESTADO_OFFLINE_INICIAL
     }
-    return copiaOffline?.usuarioId === sesion.usuario.id ? copiaOffline.estado : ESTADO_OFFLINE_INICIAL
-  }, [sesion, copiaOffline])
+    const base = copiaOffline?.usuarioId === sesion.usuario.id ? copiaOffline.estado : ESTADO_OFFLINE_INICIAL
+    const conteos =
+      resumenPendientes?.usuarioId === sesion.usuario.id ? resumenPendientes : { pendientes: 0, conflictos: 0 }
+    return {
+      ...base,
+      pendientes: conteos.pendientes,
+      conflictos: conteos.conflictos,
+    }
+  }, [sesion, copiaOffline, resumenPendientes])
 
   if (sesion.estado === 'sin-conexion') {
     return (

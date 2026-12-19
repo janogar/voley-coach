@@ -14,7 +14,7 @@ import {
   Textarea,
   Title,
 } from '@mantine/core'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
 
 import { pedir } from '../api/cliente'
@@ -30,6 +30,19 @@ import type {
 } from '../entrenamientos/tipos'
 import { NOMBRES_PUESTO } from '../equipos/textos'
 import type { Puesto } from '../equipos/tipos'
+import {
+  actualizarRegistroEnCopiaLocal,
+  aplicarPendienteARegistro,
+  confirmarEnvioRegistroPendiente,
+  eliminarRegistroPendiente,
+  guardarRegistroPendiente,
+  leerRegistroLocal,
+  leerRegistroPendiente,
+  marcarConflictoRegistroPendiente,
+  type RegistroPendienteLocal,
+} from '../offline/copiaLocal'
+import { suscribirSincronizacionRegistro } from '../offline/sincronizar'
+import { ContextoSesion } from '../sesion/contexto'
 
 const ESPERA_GUARDADO_MS = 2000
 const MINUTOS_MAXIMOS = 600
@@ -43,12 +56,13 @@ const OPCIONES_ASISTENCIA: { valor: Asistencia; etiqueta: string; color: string 
   { valor: 'TARDE', etiqueta: 'Tarde', color: 'yellow' },
 ]
 
-type EstadoGuardado = 'guardado' | 'pendiente' | 'guardando' | 'error' | 'conflicto' | 'invalido'
+type EstadoGuardado = 'guardado' | 'pendiente' | 'guardando' | 'local' | 'error' | 'conflicto' | 'invalido'
 
 const TEXTO_ESTADO_GUARDADO: Record<EstadoGuardado, string> = {
   guardado: 'Guardado',
   pendiente: 'Cambios sin guardar',
   guardando: 'Guardando…',
+  local: 'Guardado en este dispositivo',
   error: 'No se pudo guardar',
   conflicto: 'No se pudo guardar',
   invalido: 'Hay datos para corregir',
@@ -181,13 +195,15 @@ function cuerpoDe(borrador: Borrador, realizado: boolean, version: number | null
   }
 }
 
-function NoEncontrado() {
+function NoEncontrado({ esModoOffline = false }: { esModoOffline?: boolean }) {
   return (
     <Container size="sm" py="xl">
       <Stack align="flex-start">
-        <Title order={1}>Entrenamiento no encontrado</Title>
-        <Anchor component={Link} to="/calendario">
-          Volver al calendario
+        <Title order={1}>
+          {esModoOffline ? 'Entrenamiento no disponible sin conexión' : 'Entrenamiento no encontrado'}
+        </Title>
+        <Anchor component={Link} to={esModoOffline ? '/' : '/calendario'}>
+          {esModoOffline ? 'Volver a los entrenamientos descargados' : 'Volver al calendario'}
         </Anchor>
       </Stack>
     </Container>
@@ -195,6 +211,16 @@ function NoEncontrado() {
 }
 
 function RegistroActivo({ id }: { id: number }) {
+  const contextoSesion = useContext(ContextoSesion)
+  const sesion = contextoSesion?.sesion
+  const esModoOffline = sesion?.estado === 'modo-offline'
+  const usuarioId =
+    sesion?.estado === 'modo-offline'
+      ? sesion.usuarioId
+      : sesion?.estado === 'con-sesion'
+        ? sesion.usuario.id
+        : undefined
+
   const [cabecera, setCabecera] = useState<Cabecera | null>(null)
   const [borrador, setBorrador] = useState<Borrador | null>(null)
   const [noEncontrado, setNoEncontrado] = useState(false)
@@ -205,6 +231,14 @@ function RegistroActivo({ id }: { id: number }) {
   const [recargando, setRecargando] = useState(false)
   const [cambiandoEstado, setCambiandoEstado] = useState(false)
   const [notasAbiertas, setNotasAbiertas] = useState<Set<number>>(() => new Set())
+
+  const esModoOfflineRef = useRef(esModoOffline)
+  const usuarioIdRef = useRef(usuarioId)
+  const cargadoRef = useRef(false)
+  const registroBaseRef = useRef<RegistroResponse | null>(null)
+  const revisionPendienteRef = useRef<number | null>(null)
+  const estadoLocalActualizadoRef = useRef(false)
+  const colaLocalRef = useRef<Promise<void>>(Promise.resolve())
 
   const borradorRef = useRef<Borrador | null>(null)
   const versionRef = useRef<number | null>(null)
@@ -218,6 +252,11 @@ function RegistroActivo({ id }: { id: number }) {
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const vigenteRef = useRef(true)
 
+  useEffect(() => {
+    esModoOfflineRef.current = esModoOffline
+    usuarioIdRef.current = usuarioId
+  }, [esModoOffline, usuarioId])
+
   const cancelarTimer = useCallback(() => {
     if (timerRef.current !== null) {
       clearTimeout(timerRef.current)
@@ -225,8 +264,38 @@ function RegistroActivo({ id }: { id: number }) {
     }
   }, [])
 
+  const persistirLocalmente = useCallback(
+    (borradorActual: Borrador, realizado: boolean): Promise<number | null> => {
+      const uid = usuarioIdRef.current
+      if (uid === undefined) {
+        return Promise.resolve(null)
+      }
+      const cuerpo = cuerpoDe(borradorActual, realizado, versionRef.current)
+      const registroBase = registroBaseRef.current ?? undefined
+      let revisionGuardada: number | null = null
+      const tarea = colaLocalRef.current
+        .then(async () => {
+          const guardado = await guardarRegistroPendiente(uid, id, cuerpo, { registroBase })
+          if (guardado !== null) {
+            revisionGuardada = guardado.revision
+            revisionPendienteRef.current = guardado.revision
+          }
+        })
+        .catch(() => {
+          // Si IndexedDB falla en un entorno puntual, el guardado en memoria/API sigue su curso.
+        })
+      colaLocalRef.current = tarea
+      registrarGuardado(tarea)
+      return tarea.then(() => revisionGuardada)
+    },
+    [id],
+  )
+
   const cargar = useCallback((cargado: RegistroResponse) => {
     const nuevo = borradorDe(cargado)
+    registroBaseRef.current = cargado
+    revisionPendienteRef.current = null
+    estadoLocalActualizadoRef.current = false
     borradorRef.current = nuevo
     versionRef.current = cargado.version
     estadoServidorRef.current = cargado.estado
@@ -246,29 +315,34 @@ function RegistroActivo({ id }: { id: number }) {
     setEstadoGuardado('guardado')
   }, [])
 
-  useEffect(() => {
-    let vigente = true
-    trasGuardar(() => pedir<RegistroResponse>(`/api/entrenamientos/${id}/registro`)).then(
-      (cargado) => {
-        if (!vigente) return
-        cargar(cargado)
-        setNoEncontrado(false)
-        setErrorCarga(null)
-      },
-      (e: unknown) => {
-        if (!vigente) return
-        if (e instanceof ErrorApi && e.status === 404) {
-          setNoEncontrado(true)
-          setErrorCarga(null)
-        } else {
-          setErrorCarga(detalleDe(e))
-        }
-      },
-    )
-    return () => {
-      vigente = false
-    }
-  }, [id, intento, cargar])
+  const cargarConPendiente = useCallback(
+    (base: RegistroResponse, pendiente: RegistroPendienteLocal, forzarConflicto: boolean) => {
+      const aplicado = aplicarPendienteARegistro(base, pendiente)
+      const nuevo = borradorDe(aplicado)
+      const hayConflicto = forzarConflicto || pendiente.conflicto
+      registroBaseRef.current = base
+      revisionPendienteRef.current = pendiente.revision
+      estadoLocalActualizadoRef.current = true
+      borradorRef.current = nuevo
+      versionRef.current = pendiente.cuerpo.version
+      estadoServidorRef.current = base.estado
+      realizadoObjetivoRef.current = pendiente.cuerpo.realizado
+      conflictoRef.current = hayConflicto
+      sinGuardarRef.current = !hayConflicto
+      setNotasAbiertas(new Set())
+      setBorrador(nuevo)
+      setCabecera({
+        equipoNombre: aplicado.equipoNombre,
+        fecha: aplicado.fecha,
+        hora: aplicado.hora,
+        objetivo: aplicado.objetivo,
+        estado: aplicado.estado,
+      })
+      setErrorGuardado(null)
+      setEstadoGuardado(hayConflicto ? 'conflicto' : 'local')
+    },
+    [],
+  )
 
   // Programa el guardado a los 2 s con la función que guarda. Con datos inválidos no programa nada.
   const programarCon = useCallback(
@@ -301,7 +375,8 @@ function RegistroActivo({ id }: { id: number }) {
           enviado === null ||
           conflictoRef.current ||
           !sinGuardarRef.current ||
-          estadoServidorRef.current === 'CANCELADO'
+          estadoServidorRef.current === 'CANCELADO' ||
+          esModoOfflineRef.current
         ) {
           return
         }
@@ -313,6 +388,24 @@ function RegistroActivo({ id }: { id: number }) {
         const realizado = realizadoObjetivoRef.current ?? estadoServidorRef.current === 'REALIZADO'
         guardandoRef.current = true
         sinGuardarRef.current = false
+
+        const uid = usuarioIdRef.current
+        let revisionEnviada: number | null = revisionPendienteRef.current
+        if (uid !== undefined) {
+          if (revisionPendienteRef.current === null) {
+            await persistirLocalmente(enviado, realizado)
+          } else {
+            await colaLocalRef.current
+          }
+          if (conflictoRef.current || esModoOfflineRef.current) {
+            guardandoRef.current = false
+            sinGuardarRef.current = true
+            if (vigenteRef.current) setCambiandoEstado(false)
+            return
+          }
+          revisionEnviada = revisionPendienteRef.current
+        }
+
         setEstadoGuardado('guardando')
         setErrorGuardado(null)
         try {
@@ -323,7 +416,26 @@ function RegistroActivo({ id }: { id: number }) {
           guardandoRef.current = false
           versionRef.current = respuesta.version
           estadoServidorRef.current = respuesta.estado
+          registroBaseRef.current = respuesta
+          estadoLocalActualizadoRef.current = false
           realizadoObjetivoRef.current = null
+
+          if (uid !== undefined) {
+            if (revisionEnviada !== null) {
+              const eliminado = await confirmarEnvioRegistroPendiente(
+                uid,
+                id,
+                revisionEnviada,
+                respuesta,
+              )
+              if (eliminado && revisionPendienteRef.current === revisionEnviada) {
+                revisionPendienteRef.current = null
+              }
+            } else {
+              await actualizarRegistroEnCopiaLocal(uid, respuesta)
+            }
+          }
+
           if (vigenteRef.current) {
             setCabecera({
               equipoNombre: respuesta.equipoNombre,
@@ -348,9 +460,22 @@ function RegistroActivo({ id }: { id: number }) {
             cancelarTimer()
             conflictoRef.current = true
             realizadoObjetivoRef.current = null
+            if (uid !== undefined) {
+              void marcarConflictoRegistroPendiente(uid, id, revisionEnviada ?? undefined)
+            }
             if (vigenteRef.current) {
               setEstadoGuardado('conflicto')
               setErrorGuardado(null)
+            }
+          } else if (e instanceof ErrorApi && e.status === 0 && uid !== undefined) {
+            sinGuardarRef.current = true
+            estadoLocalActualizadoRef.current = true
+            if (vigenteRef.current) {
+              setCabecera((prev) =>
+                prev === null ? null : { ...prev, estado: realizado ? 'REALIZADO' : 'PLANIFICADO' },
+              )
+              setErrorGuardado(null)
+              setEstadoGuardado('local')
             }
           } else {
             sinGuardarRef.current = true
@@ -367,7 +492,138 @@ function RegistroActivo({ id }: { id: number }) {
       return siguiente
     }
     return encolar()
-  }, [id, cancelarTimer, programarCon])
+  }, [id, cancelarTimer, persistirLocalmente, programarCon])
+
+  useEffect(() => {
+    if (cargadoRef.current) {
+      return
+    }
+    let vigente = true
+
+    const cargarDesdeLocal = async (errorOriginal?: unknown) => {
+      if (usuarioId === undefined) {
+        if (!vigente) return
+        if (errorOriginal !== undefined) {
+          setErrorCarga(detalleDe(errorOriginal))
+        } else {
+          setNoEncontrado(true)
+          setErrorCarga(null)
+        }
+        return
+      }
+      try {
+        const [copia, pendiente] = await Promise.all([
+          leerRegistroLocal(id, usuarioId),
+          leerRegistroPendiente(id, usuarioId),
+        ])
+        if (!vigente) return
+        const base = copia ?? pendiente?.registroBase ?? null
+        if (base === null) {
+          if (errorOriginal !== undefined) {
+            setErrorCarga(detalleDe(errorOriginal))
+          } else {
+            setNoEncontrado(true)
+            setErrorCarga(null)
+          }
+          return
+        }
+        cargadoRef.current = true
+        if (pendiente !== null && base.estado !== 'CANCELADO') {
+          cargarConPendiente(base, pendiente, false)
+        } else {
+          cargar(base)
+        }
+        setNoEncontrado(false)
+        setErrorCarga(null)
+      } catch (e: unknown) {
+        if (!vigente) return
+        setErrorCarga(detalleDe(errorOriginal ?? e))
+      }
+    }
+
+    if (esModoOffline) {
+      void cargarDesdeLocal()
+      return () => {
+        vigente = false
+      }
+    }
+
+    trasGuardar(() => pedir<RegistroResponse>(`/api/entrenamientos/${id}/registro`)).then(
+      async (cargado) => {
+        if (!vigente) return
+        let pendiente: RegistroPendienteLocal | null = null
+        if (usuarioId !== undefined) {
+          void actualizarRegistroEnCopiaLocal(usuarioId, cargado)
+          pendiente = await leerRegistroPendiente(id, usuarioId)
+          if (!vigente) return
+        }
+        cargadoRef.current = true
+        if (pendiente !== null && cargado.estado !== 'CANCELADO') {
+          const versionDesfasada = cargado.version !== pendiente.cuerpo.version
+          cargarConPendiente(cargado, pendiente, versionDesfasada)
+          setNoEncontrado(false)
+          setErrorCarga(null)
+          if (!pendiente.conflicto && !versionDesfasada) {
+            void guardar()
+          }
+        } else {
+          cargar(cargado)
+          setNoEncontrado(false)
+          setErrorCarga(null)
+        }
+      },
+      (e: unknown) => {
+        if (!vigente) return
+        if (e instanceof ErrorApi && e.status === 404) {
+          setNoEncontrado(true)
+          setErrorCarga(null)
+        } else if (e instanceof ErrorApi && e.status === 0 && usuarioId !== undefined) {
+          void cargarDesdeLocal(e)
+        } else {
+          setErrorCarga(detalleDe(e))
+        }
+      },
+    )
+    return () => {
+      vigente = false
+    }
+  }, [id, intento, esModoOffline, usuarioId, cargar, cargarConPendiente, guardar])
+
+  // Refleja en pantalla si el sincronizador en segundo plano envió o marcó 409 sobre este registro.
+  useEffect(() => {
+    return suscribirSincronizacionRegistro((evento) => {
+      if (evento.entrenamientoId !== id) return
+      if (evento.tipo === 'enviado') {
+        versionRef.current = evento.respuesta.version
+        estadoServidorRef.current = evento.respuesta.estado
+        registroBaseRef.current = evento.respuesta
+        if (revisionPendienteRef.current === evento.revision) {
+          revisionPendienteRef.current = null
+          sinGuardarRef.current = false
+          estadoLocalActualizadoRef.current = false
+          realizadoObjetivoRef.current = null
+          setCabecera({
+            equipoNombre: evento.respuesta.equipoNombre,
+            fecha: evento.respuesta.fecha,
+            hora: evento.respuesta.hora,
+            objetivo: evento.respuesta.objetivo,
+            estado: evento.respuesta.estado,
+          })
+          setCambiandoEstado(false)
+          setErrorGuardado(null)
+          setEstadoGuardado('guardado')
+        }
+      } else if (evento.tipo === 'conflicto') {
+        if (revisionPendienteRef.current === evento.revision) {
+          cancelarTimer()
+          conflictoRef.current = true
+          setCambiandoEstado(false)
+          setErrorGuardado(null)
+          setEstadoGuardado('conflicto')
+        }
+      }
+    })
+  }, [id, cancelarTimer])
 
   // Al salir de la página no se espera el guardado automático: lo pendiente válido se manda en el momento.
   useEffect(() => {
@@ -376,6 +632,7 @@ function RegistroActivo({ id }: { id: number }) {
       vigenteRef.current = false
       cancelarTimer()
       if (
+        !esModoOfflineRef.current &&
         sinGuardarRef.current &&
         !conflictoRef.current &&
         estadoServidorRef.current !== 'CANCELADO' &&
@@ -391,14 +648,29 @@ function RegistroActivo({ id }: { id: number }) {
     (cambio: (actual: Borrador) => Borrador) => {
       const actual = borradorRef.current
       if (actual === null || estadoServidorRef.current === 'CANCELADO') return
-      if (!guardandoRef.current) realizadoObjetivoRef.current = null
+      if (!guardandoRef.current && !estadoLocalActualizadoRef.current && !esModoOfflineRef.current) {
+        realizadoObjetivoRef.current = null
+      }
       const siguiente = cambio(actual)
       borradorRef.current = siguiente
       setBorrador(siguiente)
       sinGuardarRef.current = true
+      const valido = esValido(siguiente)
+      if (!conflictoRef.current && valido) {
+        const realizado = realizadoObjetivoRef.current ?? estadoServidorRef.current === 'REALIZADO'
+        void persistirLocalmente(siguiente, realizado)
+      }
+      if (esModoOfflineRef.current) {
+        cancelarTimer()
+        setErrorGuardado(null)
+        if (!conflictoRef.current) {
+          setEstadoGuardado(valido ? 'local' : 'invalido')
+        }
+        return
+      }
       programarCon(guardar)
     },
-    [programarCon, guardar],
+    [cancelarTimer, persistirLocalmente, programarCon, guardar],
   )
 
   const editarBloque = useCallback(
@@ -453,6 +725,16 @@ function RegistroActivo({ id }: { id: number }) {
     cancelarTimer()
     realizadoObjetivoRef.current = realizado
     sinGuardarRef.current = true
+    void persistirLocalmente(borradorRef.current, realizado)
+    if (esModoOfflineRef.current) {
+      estadoLocalActualizadoRef.current = true
+      setCabecera((prev) =>
+        prev === null ? null : { ...prev, estado: realizado ? 'REALIZADO' : 'PLANIFICADO' },
+      )
+      setErrorGuardado(null)
+      setEstadoGuardado('local')
+      return
+    }
     setCambiandoEstado(true)
     void guardar()
   }
@@ -463,6 +745,11 @@ function RegistroActivo({ id }: { id: number }) {
     try {
       const actual = await pedir<RegistroResponse>(`/api/entrenamientos/${id}/registro`)
       if (!vigenteRef.current) return
+      const uid = usuarioIdRef.current
+      if (uid !== undefined) {
+        await eliminarRegistroPendiente(id, uid)
+        await actualizarRegistroEnCopiaLocal(uid, actual)
+      }
       cargar(actual)
     } catch (e) {
       if (!vigenteRef.current) return
@@ -473,7 +760,7 @@ function RegistroActivo({ id }: { id: number }) {
   }
 
   if (noEncontrado) {
-    return <NoEncontrado />
+    return <NoEncontrado esModoOffline={esModoOffline} />
   }
 
   if (errorCarga !== null) {
@@ -492,8 +779,8 @@ function RegistroActivo({ id }: { id: number }) {
             >
               Reintentar
             </Button>
-            <Anchor component={Link} to="/calendario">
-              Volver al calendario
+            <Anchor component={Link} to={esModoOffline ? '/' : '/calendario'}>
+              {esModoOffline ? 'Volver a los entrenamientos descargados' : 'Volver al calendario'}
             </Anchor>
           </Group>
         </Stack>
@@ -517,12 +804,25 @@ function RegistroActivo({ id }: { id: number }) {
     <Container size="lg" py="md">
       <Stack>
         <Group gap="md">
-          <Anchor component={Link} to={`/entrenamientos/${id}`}>
-            Volver al armado
-          </Anchor>
-          <Anchor component={Link} to="/calendario">
-            Volver al calendario
-          </Anchor>
+          {esModoOffline ? (
+            <>
+              <Anchor component={Link} to="/">
+                Volver a los entrenamientos descargados
+              </Anchor>
+              <Anchor component={Link} to={`/entrenamientos/${id}/cancha`}>
+                Abrir en la cancha
+              </Anchor>
+            </>
+          ) : (
+            <>
+              <Anchor component={Link} to={`/entrenamientos/${id}`}>
+                Volver al armado
+              </Anchor>
+              <Anchor component={Link} to="/calendario">
+                Volver al calendario
+              </Anchor>
+            </>
+          )}
         </Group>
 
         <Group justify="space-between" align="flex-start" wrap="wrap">
