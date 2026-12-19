@@ -2,6 +2,13 @@
 
 Una entrada breve por sesión de trabajo, escrita con `/cierre`. La más nueva va primero.
 
+## 2026-12-19 — T31. Cierre del paso 4: revisión y prueba a mano en modo avión
+
+- **Objetivo:** revisar en conjunto el paso 4 (T25–T30) y validar a mano la app con red y en modo avión para cerrar el paso 4.
+- **Resultado:** revisión completa de T25–T30 contra decisiones 45–52 sin fallos en código; prueba en celular por Tailscale HTTPS (instalación PWA y uso en modo avión) y prueba end-to-end de modo avión real apagando y volviendo a prender el servidor local en `:8082` (recarga desde Service Worker, `VistaOffline`, redirección de rutas, modo cancha completo con cronómetro y dibujo libre, cierre de sesión sin red y revocación del refresh token en PostgreSQL al reconectar). Cerrado el paso 4 en `CURRENT_STATE.md` (tareas T24–T31 movidas a `HISTORIAL.md`) y preparada T32 en `NEXT_ACTION.md`.
+- **Verificaciones:** `./mvnw clean verify` en verde (150 tests del backend y 404 de Vitest en 28 archivos) y `npm run lint` sin errores.
+- **Pendientes:** chequeo menor en tablet física (pantalla completa en Android, Wake Lock prolongado y dibujo táctil con dedo/lápiz), ya que la prueba en dispositivo se realizó en celular.
+
 ## 2026-12-19 — T30. Uso sin conexión: entrar sin red, ver los entrenamientos descargados y abrir el modo cancha desde la copia
 
 - **Objetivo:** permitir entrar sin red sin contraseña cuando existe una copia local visible, mostrar la lista de entrenamientos descargados sin opciones de creación/edición y abrir el modo cancha desde IndexedDB.
