@@ -2,34 +2,33 @@
 
 La próxima sesión empieza acá.
 
-## T38. Tiempos del cronómetro en el registro
+## T39. Últimos realizados en el inicio
 
-Séptima tarea del paso 5. La lista de tareas del paso está en `CURRENT_STATE.md` ("Paso 5: tareas"). Completa la decisión 55: guarda los tiempos medidos con el cronómetro por bloque en modo cancha para prellenar los minutos reales de esos bloques en el registro (redondeados o convertidos coherentemente), sin pisar lo que ya se escribió a mano ni cambiar bloques donde no se usó el cronómetro.
+Octava tarea del paso 5. La lista de tareas del paso está en `CURRENT_STATE.md` ("Paso 5: tareas"). Implementa la decisión 58: mostrar en el inicio los últimos 5 entrenamientos realizados (con fecha, equipo y objetivo), abriendo su registro al tocar cualquiera de ellos.
 
 ### Qué hacer
 
-- Leer las decisiones 2, 55 y 59.
-- Guardar localmente por usuario y entrenamiento los tiempos medidos con el cronómetro de bloques (`useCronometroBloques.ts` / `ModoCancha.tsx`, por ejemplo en `copiaLocal.ts` o almacenamiento local por usuario que se limpie al cerrar sesión o cambiar de usuario, respetando la decisión 51).
-- En `web/src/paginas/Registro.tsx`: al cargar un registro no cancelado, para cada bloque que todavía no tenga `minutosReales` guardados ni editados a mano y tenga tiempo medido en el cronómetro, prellenar sus minutos reales con el tiempo del cronómetro (y persistir/guardar normalmente, online u offline), permitiendo corregirlos a mano; nunca pisar valores ya guardados o editados manualmente, y dejar vacíos los bloques donde no se usó el cronómetro.
-- Tests de Vitest cubriendo: medición en modo cancha y prellenado automático de minutos reales al abrir el registro (online y en `modo-offline`), no pisar minutos ya cargados o editados a mano, bloques sin cronómetro quedan vacíos, y limpieza al cerrar sesión / cambiar de usuario.
+- Leer las decisiones 2 y 58.
+- Revisar `web/src/Inicio.tsx` y `web/src/entrenamientos/ProximoEntrenamiento.tsx` para seguir el mismo patrón de sección, carga, estado vacío, reintento y espera a `trasGuardar`.
+- Mostrar en el inicio una sección "Últimos realizados" con los últimos 5 entrenamientos en estado `REALIZADO` (ordenados del más reciente al más antiguo), indicando fecha, equipo y objetivo (si tiene), cada uno como enlace directo a `/entrenamientos/:id/registro`. Si no hace falta cambiar la API, reutilizar `GET /api/entrenamientos?desde=&hasta=` (o evaluar si conviene consultar un rango razonable o agregar filtro/consulta acotada sin romper compatibilidad).
+- Tests de Vitest cubriendo: listado de hasta 5 realizados en orden descendente (excluyendo planificados y cancelados), datos visibles (fecha, equipo, objetivo opcional), navegación al registro al tocar uno, estado vacío y reintento ante error.
 
 ### Archivos
 
-- `web/src/entrenamientos/useCronometroBloques.ts`, `web/src/paginas/ModoCancha.tsx`, `web/src/offline/copiaLocal.ts`, `web/src/paginas/Registro.tsx` (y sus tests).
+- `web/src/Inicio.tsx`, `web/src/entrenamientos/ProximoEntrenamiento.tsx` (referencia) y nuevo componente (p. ej. `web/src/entrenamientos/UltimosRealizados.tsx`), más sus tests (`web/src/Inicio.test.tsx` y test del componente).
 - `docs/PROJECT_MAP.md` y `docs/CURRENT_STATE.md` (al cerrar).
 
 ### Terminado cuando
 
-- Los bloques cronometrados en modo cancha aparecen con sus minutos reales prellenados al abrir el registro (con y sin conexión) y se pueden corregir.
-- Lo ya guardado o escrito a mano en minutos reales nunca se pisa por el cronómetro; los bloques sin cronómetro quedan vacíos.
-- Los tiempos guardados se limpian al cerrar sesión o cambiar de usuario.
+- El inicio muestra los últimos 5 entrenamientos realizados con fecha, equipo y objetivo, del más reciente al más antiguo.
+- Tocar uno abre `/entrenamientos/:id/registro`.
+- Sin entrenamientos realizados muestra un estado vacío claro, y ante fallo de red ofrece reintentar.
 - Los tests nuevos y existentes pasan con `./mvnw clean verify` y `npm run lint` sin errores.
 
 ### Fuera de alcance
 
-- Últimos realizados en el inicio (T39).
+- Historial y porcentaje de asistencia por jugadora o filtros avanzados en el inicio.
 - Cierre del paso 5 / prueba a mano (T40).
-- Cambios en el backend.
 
 ### Verificación pendiente
 

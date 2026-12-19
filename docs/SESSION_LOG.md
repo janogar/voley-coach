@@ -2,6 +2,13 @@
 
 Una entrada breve por sesión de trabajo, escrita con `/cierre`. La más nueva va primero.
 
+## 2026-12-19 — T38. Tiempos del cronómetro en el registro
+
+- **Objetivo:** guardar localmente por usuario y entrenamiento los tiempos medidos con el cronómetro por bloque en modo cancha y prellenar con ellos `minutosReales` al abrir el registro (online y `modo-offline`), sin pisar valores guardados o editados a mano y limpiándolos al cerrar sesión o cambiar de usuario.
+- **Resultado:** ampliada la base IndexedDB en `web/src/offline/copiaLocal.ts` (v3) con el almacén `tiemposCronometro` (por usuario y entrenamiento, marca `aplicados`, ocultado al vencer sesión y borrado al cerrar sesión o cambiar de usuario); agregados `milisegundosAMinutosReales`, `tiemposIniciales`, `alCambiarTiempos` y captura en vivo al desmontar/ocultar en `web/src/entrenamientos/useCronometroBloques.ts`; conectada la carga y persistencia secuencial registrada con `registrarGuardado` en `web/src/paginas/ModoCancha.tsx`; agregado el prellenado de bloques vacíos (respetando valores guardados incluido `0`, editados o borrados a mano, cancelados y conflictos 409) en `web/src/paginas/Registro.tsx`, tanto online como en `modo-offline`, más tests en Vitest. Actualizados `PROJECT_MAP.md`, `CURRENT_STATE.md` y preparada T39 en `NEXT_ACTION.md`.
+- **Verificaciones:** `npm run lint` sin errores; `./mvnw clean verify` en verde (`BUILD SUCCESS`: 163 tests del backend y 454/454 de Vitest en 29 archivos; 617 tests en total). Sin prueba manual en navegador/tablet.
+- **Pendientes:** ninguno.
+
 ## 2026-12-19 — T37. Avisos: cambios sin enviar, cierre de sesión con pendientes y choque entre dispositivos
 
 - **Objetivo:** mostrar el aviso visible "Cambios sin enviar" cuando hay registros pendientes (online y en `modo-offline`), pedir confirmación antes de cerrar sesión con pendientes y ofrecer la resolución completa ante choque `409` entre dispositivos (sin combinar versiones).

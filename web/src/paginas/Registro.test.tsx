@@ -14,8 +14,10 @@ import {
   cerrarBaseLocal,
   guardarCopiaLocal,
   guardarRegistroPendiente,
+  guardarTiemposCronometro,
   leerRegistroLocal,
   leerRegistroPendiente,
+  prepararUsuarioEnCopia,
 } from '../offline/copiaLocal'
 import { invalidarSincronizacion } from '../offline/sincronizar'
 import { ContextoSesion, type EstadoSesion, type Sesion } from '../sesion/contexto'
@@ -24,6 +26,7 @@ import { RequiereSesion } from '../sesion/RequiereSesion'
 import { apiFalsa, json, jwt, type Pedido, problema, sesionCon } from '../test/apiFalsa'
 import { Calendario } from './Calendario'
 import { Entrenamiento } from './Entrenamiento'
+import { ModoCancha } from './ModoCancha'
 import { Registro } from './Registro'
 
 const RUTA = '/api/entrenamientos/1/registro'
@@ -1339,5 +1342,307 @@ describe('Registro', () => {
     expect(screen.getByText('Planificado')).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     expect(estadoGuardado()).toHaveTextContent('Guardado')
+  })
+
+  it('prellena minutos reales desde el cronómetro de modo cancha al abrir el registro online (incluso corriendo), permite corregir y guarda', async () => {
+    const fechaHoy = hoy()
+    const ent: EntrenamientoCompleto = entrenamientoCopia({
+      fecha: fechaHoy,
+      bloques: [
+        {
+          id: 11,
+          tipo: 'LIBRE',
+          titulo: 'Saque',
+          duracionMinutos: 15,
+          notas: null,
+          ejercicioId: null,
+          ejercicio: null,
+          asignaciones: [],
+        },
+        {
+          id: 12,
+          tipo: 'LIBRE',
+          titulo: 'Charla',
+          duracionMinutos: null,
+          notas: null,
+          ejercicioId: null,
+          ejercicio: null,
+          asignaciones: [],
+        },
+      ],
+    })
+    const base = registro({ fecha: fechaHoy, version: 1 })
+    const responder = ecoDe(base)
+    const pedidos = apiFalsa({
+      [`GET ${RUTA_ENTRENAMIENTO}`]: json(ent),
+      [`GET ${RUTA}`]: json(base),
+      [`PUT ${RUTA}`]: responder,
+    })
+
+    const sesion: Sesion = {
+      sesion: {
+        estado: 'con-sesion',
+        usuario: { id: 1, rol: 'COACH', debeCambiarPassword: false },
+      },
+      entrar: vi.fn(),
+      salir: vi.fn(async () => {}),
+      reintentarConexion: vi.fn(async () => null),
+    }
+    const router = createMemoryRouter(
+      [
+        { path: '/entrenamientos/:id/cancha', element: <ModoCancha /> },
+        { path: '/entrenamientos/:id/registro', element: <Registro /> },
+      ],
+      { initialEntries: ['/entrenamientos/1/cancha'] },
+    )
+    render(
+      <MantineProvider env="test">
+        <ContextoSesion value={sesion}>
+          <RouterProvider router={router} />
+        </ContextoSesion>
+      </MantineProvider>,
+    )
+
+    expect(await screen.findByText('Bloque 1 de 2')).toBeInTheDocument()
+    vi.useFakeTimers()
+    const crono = within(screen.getByRole('group', { name: 'Cronómetro' }))
+    fireEvent.click(crono.getByRole('button', { name: 'Iniciar' }))
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(14 * 60_000 + 35_000)
+    })
+    // Navega con el cronómetro todavía corriendo: bloque 1 se redondea a 15 min y bloque 2 queda vacío.
+    fireEvent.click(screen.getByRole('link', { name: 'Abrir registro' }))
+    vi.useRealTimers()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Registro — Sub 16' })).toBeInTheDocument()
+    expect(bloque('Bloque 1: Saque').getByLabelText('Minutos reales')).toHaveValue('15')
+    expect(bloque('Bloque 2: Charla').getByLabelText('Minutos reales')).toHaveValue('')
+
+    // El usuario corrige manualmente a 18 min y el PUT guarda 18 para bloque 1 y null para bloque 2.
+    fireEvent.change(bloque('Bloque 1: Saque').getByLabelText('Minutos reales'), { target: { value: '18' } })
+    await waitFor(() => expect(de(pedidos, 'PUT')).toHaveLength(1), { timeout: 4000 })
+    const cuerpo = de(pedidos, 'PUT')[0].cuerpo as RegistroRequest
+    expect(cuerpo.bloques).toEqual([
+      { bloqueId: 11, hecho: true, minutosReales: 18 },
+      { bloqueId: 12, hecho: true, minutosReales: null },
+    ])
+  })
+
+  it('en modo-offline prellena desde el cronómetro de modo cancha y guarda localmente sin tocar la red', async () => {
+    const fechaHoy = hoy()
+    const ent: EntrenamientoCompleto = entrenamientoCopia({
+      fecha: fechaHoy,
+      bloques: [
+        {
+          id: 11,
+          tipo: 'LIBRE',
+          titulo: 'Saque',
+          duracionMinutos: 15,
+          notas: null,
+          ejercicioId: null,
+          ejercicio: null,
+          asignaciones: [],
+        },
+        {
+          id: 12,
+          tipo: 'LIBRE',
+          titulo: 'Charla',
+          duracionMinutos: null,
+          notas: null,
+          ejercicioId: null,
+          ejercicio: null,
+          asignaciones: [],
+        },
+      ],
+    })
+    await guardarCopiaLocal(1, [ent], { registros: [registro({ fecha: fechaHoy, version: 1 })] })
+    const pedidos = apiFalsa({})
+
+    const sesion: Sesion = {
+      sesion: {
+        estado: 'modo-offline',
+        usuarioId: 1,
+        actualizadoEn: '2026-12-19T10:00:00Z',
+      },
+      entrar: vi.fn(),
+      salir: vi.fn(async () => {}),
+      reintentarConexion: vi.fn(async () => null),
+    }
+    const router = createMemoryRouter(
+      [
+        { path: '/entrenamientos/:id/cancha', element: <ModoCancha /> },
+        { path: '/entrenamientos/:id/registro', element: <Registro /> },
+      ],
+      { initialEntries: ['/entrenamientos/1/cancha'] },
+    )
+    render(
+      <MantineProvider env="test">
+        <ContextoSesion value={sesion}>
+          <RouterProvider router={router} />
+        </ContextoSesion>
+      </MantineProvider>,
+    )
+
+    expect(await screen.findByText('Bloque 1 de 2')).toBeInTheDocument()
+    vi.useFakeTimers()
+    const crono = within(screen.getByRole('group', { name: 'Cronómetro' }))
+    fireEvent.click(crono.getByRole('button', { name: 'Iniciar' }))
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(11 * 60_000 + 20_000)
+    })
+    fireEvent.click(crono.getByRole('button', { name: 'Pausar' }))
+    vi.useRealTimers()
+
+    fireEvent.click(screen.getByRole('link', { name: 'Abrir registro' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Registro — Sub 16' })).toBeInTheDocument()
+    expect(bloque('Bloque 1: Saque').getByLabelText('Minutos reales')).toHaveValue('11')
+    expect(bloque('Bloque 2: Charla').getByLabelText('Minutos reales')).toHaveValue('')
+    expect(estadoGuardado()).toHaveTextContent('Guardado en este dispositivo')
+    await waitFor(async () => {
+      const p = await leerRegistroPendiente(1, 1)
+      expect(p?.cuerpo.bloques).toEqual([
+        { bloqueId: 11, hecho: true, minutosReales: 11 },
+        { bloqueId: 12, hecho: true, minutosReales: null },
+      ])
+    })
+    expect(pedidos).toHaveLength(0)
+  })
+
+  it('no pisa minutos reales guardados (incluido 0) ni editados a mano, y no vuelve a prellenar si el usuario los borra', async () => {
+    const fechaHoy = hoy()
+    await guardarCopiaLocal(1, [entrenamientoCopia({ fecha: fechaHoy })], {
+      registros: [registro({ fecha: fechaHoy, version: 1 })],
+    })
+    await guardarTiemposCronometro(1, 1, { 11: 10 * 60_000, 12: 7 * 60_000 })
+
+    // Bloque 1 ya tenía 0 guardado; bloque 2 estaba vacío y sí se prellena con 7.
+    const baseGuardado = registro({
+      fecha: fechaHoy,
+      version: 2,
+      bloques: [bloqueEjercicio({ minutosReales: 0 }), bloqueLibre({ minutosReales: null })],
+    })
+    const responder = ecoDe(baseGuardado)
+    let ultimoServidor = baseGuardado
+    apiFalsa({
+      [`GET ${RUTA}`]: () => json(ultimoServidor),
+      [`PUT ${RUTA}`]: async (p) => {
+        const res = responder(p)
+        ultimoServidor = (await res.clone().json()) as RegistroResponse
+        return res
+      },
+    })
+
+    const primera = montarConSesion({
+      estado: 'con-sesion',
+      usuario: { id: 1, rol: 'COACH', debeCambiarPassword: false },
+    })
+    expect(await screen.findByRole('heading', { level: 1, name: 'Registro — Sub 16' })).toBeInTheDocument()
+    expect(bloque('Bloque 1: Saque').getByLabelText('Minutos reales')).toHaveValue('0')
+    expect(bloque('Bloque 2: Charla').getByLabelText('Minutos reales')).toHaveValue('7')
+
+    // El usuario borra manualmente el bloque 2 y espera a que se guarde en el servidor (limpiando el pendiente).
+    fireEvent.change(bloque('Bloque 2: Charla').getByLabelText('Minutos reales'), { target: { value: '' } })
+    await waitFor(async () => expect(await leerRegistroPendiente(1, 1)).toBeNull(), { timeout: 4000 })
+    expect(ultimoServidor.bloques[1].minutosReales).toBeNull()
+    primera.unmount()
+
+    // Al reabrir con el registro del servidor trayendo bloque 2 vacío:
+    // como ya fue marcado como aplicado por la app, no debe re-prellenarse.
+    const segunda = montarConSesion({
+      estado: 'con-sesion',
+      usuario: { id: 1, rol: 'COACH', debeCambiarPassword: false },
+    })
+    expect(await screen.findByRole('heading', { level: 1, name: 'Registro — Sub 16' })).toBeInTheDocument()
+    expect(bloque('Bloque 1: Saque').getByLabelText('Minutos reales')).toHaveValue('0')
+    expect(bloque('Bloque 2: Charla').getByLabelText('Minutos reales')).toHaveValue('')
+    segunda.unmount()
+
+    // Tampoco pisa un valor escrito en un borrador pendiente offline.
+    await guardarTiemposCronometro(1, 1, { 11: 12 * 60_000 })
+    await guardarRegistroPendiente(
+      1,
+      1,
+      {
+        notaGeneral: null,
+        realizado: false,
+        version: 3,
+        bloques: [
+          { bloqueId: 11, hecho: true, minutosReales: 22 },
+          { bloqueId: 12, hecho: true, minutosReales: null },
+        ],
+        jugadoras: [],
+      },
+      { registroBase: registro({ fecha: fechaHoy, version: 3 }) },
+    )
+    montarConSesion({
+      estado: 'modo-offline',
+      usuarioId: 1,
+      actualizadoEn: '2026-12-19T10:00:00Z',
+    })
+    expect(await screen.findByRole('heading', { level: 1, name: 'Registro — Sub 16' })).toBeInTheDocument()
+    expect(bloque('Bloque 1: Saque').getByLabelText('Minutos reales')).toHaveValue('22')
+    expect(bloque('Bloque 2: Charla').getByLabelText('Minutos reales')).toHaveValue('')
+  })
+
+  it('no prellena entrenamientos cancelados ni registros en conflicto, y deja vacío tras cerrar sesión o cambiar de usuario', async () => {
+    const fechaHoy = hoy()
+    await guardarTiemposCronometro(1, 1, { 11: 8 * 60_000 })
+
+    // Cancelado: no se prellena.
+    apiFalsa({ [`GET ${RUTA}`]: json(registro({ fecha: fechaHoy, estado: 'CANCELADO', version: 1 })) })
+    const cancelado = montarConSesion({
+      estado: 'con-sesion',
+      usuario: { id: 1, rol: 'COACH', debeCambiarPassword: false },
+    })
+    expect(await screen.findByText('Entrenamiento cancelado')).toBeInTheDocument()
+    expect(bloque('Bloque 1: Saque').getByLabelText('Minutos reales')).toHaveValue('')
+    cancelado.unmount()
+
+    // Conflicto 409: no se prellena.
+    const baseConflicto = registro({ fecha: fechaHoy, version: 4 })
+    await guardarRegistroPendiente(
+      1,
+      1,
+      {
+        notaGeneral: 'Local',
+        realizado: false,
+        version: 1,
+        bloques: [
+          { bloqueId: 11, hecho: true, minutosReales: null },
+          { bloqueId: 12, hecho: true, minutosReales: null },
+        ],
+        jugadoras: [],
+      },
+      { registroBase: baseConflicto, conflicto: true },
+    )
+    apiFalsa({ [`GET ${RUTA}`]: json(baseConflicto) })
+    const conflicto = montarConSesion({
+      estado: 'con-sesion',
+      usuario: { id: 1, rol: 'COACH', debeCambiarPassword: false },
+    })
+    expect(await screen.findByText('Otro dispositivo guardó este registro')).toBeInTheDocument()
+    expect(bloque('Bloque 1: Saque').getByLabelText('Minutos reales')).toHaveValue('')
+    conflicto.unmount()
+
+    // Al cerrar sesión se limpian los tiempos.
+    await borrarCopiaLocal()
+    apiFalsa({ [`GET ${RUTA}`]: json(registro({ fecha: fechaHoy, version: 1 })) })
+    const trasLogout = montarConSesion({
+      estado: 'con-sesion',
+      usuario: { id: 1, rol: 'COACH', debeCambiarPassword: false },
+    })
+    expect(await screen.findByRole('heading', { level: 1, name: 'Registro — Sub 16' })).toBeInTheDocument()
+    expect(bloque('Bloque 1: Saque').getByLabelText('Minutos reales')).toHaveValue('')
+    trasLogout.unmount()
+
+    // Al cambiar de usuario se limpian los tiempos del usuario anterior.
+    await guardarTiemposCronometro(1, 1, { 11: 9 * 60_000 })
+    await prepararUsuarioEnCopia(2)
+    const otroUsuario = montarConSesion({
+      estado: 'con-sesion',
+      usuario: { id: 2, rol: 'COACH', debeCambiarPassword: false },
+    })
+    expect(await screen.findByRole('heading', { level: 1, name: 'Registro — Sub 16' })).toBeInTheDocument()
+    expect(bloque('Bloque 1: Saque').getByLabelText('Minutos reales')).toHaveValue('')
+    otroUsuario.unmount()
   })
 })

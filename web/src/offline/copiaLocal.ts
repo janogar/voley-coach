@@ -9,7 +9,7 @@ import type {
 } from '../entrenamientos/tipos'
 
 const NOMBRE_BASE = 'voley-coach-offline'
-const VERSION_BASE = 2
+const VERSION_BASE = 3
 const CLAVE_META = 'copia'
 
 export const VENTANA_DIAS_OFFLINE = 14
@@ -52,6 +52,17 @@ export interface RegistroPendienteLocal {
   oculta?: boolean
 }
 
+export interface TiemposCronometroLocal {
+  entrenamientoId: number
+  usuarioId: number
+  /** Tiempo medido por bloqueId, en milisegundos (> 0). */
+  bloquesMs: Record<number, number>
+  /** Bloques cuyo tiempo ya se aplicó o se descartó en el registro. */
+  aplicados?: Record<number, true>
+  actualizadoEn: string
+  oculta?: boolean
+}
+
 interface EsquemaOffline extends DBSchema {
   estado: {
     key: string
@@ -68,6 +79,10 @@ interface EsquemaOffline extends DBSchema {
   registrosPendientes: {
     key: number
     value: RegistroPendienteLocal
+  }
+  tiemposCronometro: {
+    key: number
+    value: TiemposCronometroLocal
   }
 }
 
@@ -163,6 +178,9 @@ async function abrirBase(): Promise<IDBPDatabase<EsquemaOffline> | null> {
         if (!db.objectStoreNames.contains('registrosPendientes')) {
           db.createObjectStore('registrosPendientes', { keyPath: 'entrenamientoId' })
         }
+        if (!db.objectStoreNames.contains('tiemposCronometro')) {
+          db.createObjectStore('tiemposCronometro', { keyPath: 'entrenamientoId' })
+        }
       },
     })
   }
@@ -196,24 +214,37 @@ export async function guardarCopiaLocal(
   }
 
   let cambioPendientes = false
-  const tx = db.transaction(['estado', 'entrenamientos', 'registros', 'registrosPendientes'], 'readwrite')
+  const tx = db.transaction(
+    ['estado', 'entrenamientos', 'registros', 'registrosPendientes', 'tiemposCronometro'],
+    'readwrite',
+  )
   const storeEstado = tx.objectStore('estado')
   const storeEntrenamientos = tx.objectStore('entrenamientos')
   const storeRegistros = tx.objectStore('registros')
   const storePendientes = tx.objectStore('registrosPendientes')
+  const storeTiempos = tx.objectStore('tiemposCronometro')
 
   const metaPrevia = await storeEstado.get(CLAVE_META)
   const todosPendientes = await storePendientes.getAll()
+  const todosTiempos = await storeTiempos.getAll()
   if (metaPrevia !== undefined && metaPrevia.usuarioId !== usuarioId) {
     if (todosPendientes.length > 0) {
       await storePendientes.clear()
       cambioPendientes = true
+    }
+    if (todosTiempos.length > 0) {
+      await storeTiempos.clear()
     }
   } else {
     for (const p of todosPendientes) {
       if (p.usuarioId !== usuarioId) {
         await storePendientes.delete(p.entrenamientoId)
         cambioPendientes = true
+      }
+    }
+    for (const t of todosTiempos) {
+      if (t.usuarioId !== usuarioId) {
+        await storeTiempos.delete(t.entrenamientoId)
       }
     }
   }
@@ -300,11 +331,16 @@ export async function prepararUsuarioEnCopia(usuarioId: number): Promise<MetaCop
   }
 
   let cambioPendientes = false
-  const tx = db.transaction(['estado', 'entrenamientos', 'registros', 'registrosPendientes'], 'readwrite')
+  const tx = db.transaction(
+    ['estado', 'entrenamientos', 'registros', 'registrosPendientes', 'tiemposCronometro'],
+    'readwrite',
+  )
   const storeEstado = tx.objectStore('estado')
   const storePendientes = tx.objectStore('registrosPendientes')
+  const storeTiempos = tx.objectStore('tiemposCronometro')
   const meta = await storeEstado.get(CLAVE_META)
   const pendientes = await storePendientes.getAll()
+  const tiempos = await storeTiempos.getAll()
 
   if (meta === undefined) {
     for (const p of pendientes) {
@@ -314,6 +350,13 @@ export async function prepararUsuarioEnCopia(usuarioId: number): Promise<MetaCop
       } else if (p.oculta) {
         await storePendientes.put({ ...p, oculta: false })
         cambioPendientes = true
+      }
+    }
+    for (const t of tiempos) {
+      if (t.usuarioId !== usuarioId) {
+        await storeTiempos.delete(t.entrenamientoId)
+      } else if (t.oculta) {
+        await storeTiempos.put({ ...t, oculta: false })
       }
     }
     await tx.done
@@ -327,6 +370,7 @@ export async function prepararUsuarioEnCopia(usuarioId: number): Promise<MetaCop
     await tx.objectStore('entrenamientos').clear()
     await tx.objectStore('registros').clear()
     await storePendientes.clear()
+    await storeTiempos.clear()
     await storeEstado.delete(CLAVE_META)
     await tx.done
     if (pendientes.length > 0) {
@@ -342,6 +386,13 @@ export async function prepararUsuarioEnCopia(usuarioId: number): Promise<MetaCop
     } else if (p.oculta) {
       await storePendientes.put({ ...p, oculta: false })
       cambioPendientes = true
+    }
+  }
+  for (const t of tiempos) {
+    if (t.usuarioId !== usuarioId) {
+      await storeTiempos.delete(t.entrenamientoId)
+    } else if (t.oculta) {
+      await storeTiempos.put({ ...t, oculta: false })
     }
   }
 
@@ -362,7 +413,7 @@ export async function prepararUsuarioEnCopia(usuarioId: number): Promise<MetaCop
   return meta
 }
 
-/** Oculta la copia local y los pendientes sin borrarlos (cuando la sesión vence sola). */
+/** Oculta la copia local, los pendientes y los tiempos sin borrarlos (cuando la sesión vence sola). */
 export async function ocultarCopiaLocal(): Promise<void> {
   const db = await abrirBase()
   if (db === null) {
@@ -370,9 +421,10 @@ export async function ocultarCopiaLocal(): Promise<void> {
   }
 
   let cambioPendientes = false
-  const tx = db.transaction(['estado', 'registrosPendientes'], 'readwrite')
+  const tx = db.transaction(['estado', 'registrosPendientes', 'tiemposCronometro'], 'readwrite')
   const storeEstado = tx.objectStore('estado')
   const storePendientes = tx.objectStore('registrosPendientes')
+  const storeTiempos = tx.objectStore('tiemposCronometro')
   const meta = await storeEstado.get(CLAVE_META)
   if (meta !== undefined && !meta.oculta) {
     await storeEstado.put({ ...meta, oculta: true }, CLAVE_META)
@@ -384,23 +436,33 @@ export async function ocultarCopiaLocal(): Promise<void> {
       cambioPendientes = true
     }
   }
+  const tiempos = await storeTiempos.getAll()
+  for (const t of tiempos) {
+    if (!t.oculta) {
+      await storeTiempos.put({ ...t, oculta: true })
+    }
+  }
   await tx.done
   if (cambioPendientes) {
     notificarCambiosPendientes()
   }
 }
 
-/** Borra por completo la copia local, los registros pendientes y su metadata. */
+/** Borra por completo la copia local, los registros pendientes, los tiempos del cronómetro y su metadata. */
 export async function borrarCopiaLocal(): Promise<void> {
   const db = await abrirBase()
   if (db === null) {
     return
   }
 
-  const tx = db.transaction(['estado', 'entrenamientos', 'registros', 'registrosPendientes'], 'readwrite')
+  const tx = db.transaction(
+    ['estado', 'entrenamientos', 'registros', 'registrosPendientes', 'tiemposCronometro'],
+    'readwrite',
+  )
   await tx.objectStore('entrenamientos').clear()
   await tx.objectStore('registros').clear()
   await tx.objectStore('registrosPendientes').clear()
+  await tx.objectStore('tiemposCronometro').clear()
   await tx.objectStore('estado').delete(CLAVE_META)
   await tx.done
   notificarCambiosPendientes()
@@ -843,6 +905,128 @@ export async function marcarConflictoRegistroPendiente(
   if (cambio) {
     notificarCambiosPendientes()
   }
+}
+
+/**
+ * Guarda los tiempos medidos por bloque en el cronómetro de modo cancha para un usuario y entrenamiento.
+ * Conserva la marca `aplicados` solo en los bloques cuyo tiempo no cambió desde la última vez.
+ */
+export async function guardarTiemposCronometro(
+  usuarioId: number,
+  entrenamientoId: number,
+  bloquesMs: Record<number, number>,
+): Promise<void> {
+  const db = await abrirBase()
+  if (db === null) {
+    return
+  }
+
+  const limpios: Record<number, number> = {}
+  for (const [k, ms] of Object.entries(bloquesMs)) {
+    const bloqueId = Number(k)
+    if (Number.isInteger(bloqueId) && Number.isFinite(ms) && ms > 0) {
+      limpios[bloqueId] = ms
+    }
+  }
+
+  const tx = db.transaction(['estado', 'tiemposCronometro'], 'readwrite')
+  const meta = await tx.objectStore('estado').get(CLAVE_META)
+  if (meta !== undefined && meta.usuarioId !== usuarioId) {
+    await tx.done
+    return
+  }
+
+  const storeTiempos = tx.objectStore('tiemposCronometro')
+  const existente = await storeTiempos.get(entrenamientoId)
+  const entradas = Object.entries(limpios)
+  if (entradas.length === 0) {
+    if (existente !== undefined && existente.usuarioId === usuarioId) {
+      await storeTiempos.delete(entrenamientoId)
+    }
+    await tx.done
+    return
+  }
+
+  const aplicados: Record<number, true> = {}
+  if (existente !== undefined && existente.usuarioId === usuarioId && existente.aplicados !== undefined) {
+    for (const [k, ms] of entradas) {
+      const bloqueId = Number(k)
+      if (existente.aplicados[bloqueId] === true && existente.bloquesMs[bloqueId] === ms) {
+        aplicados[bloqueId] = true
+      }
+    }
+  }
+
+  await storeTiempos.put({
+    entrenamientoId,
+    usuarioId,
+    bloquesMs: limpios,
+    aplicados,
+    actualizadoEn: new Date().toISOString(),
+    oculta: false,
+  })
+  await tx.done
+}
+
+/** Lee los tiempos visibles del cronómetro guardados para un entrenamiento y usuario. */
+export async function leerTiemposCronometro(
+  entrenamientoId: number,
+  usuarioId?: number,
+): Promise<TiemposCronometroLocal | null> {
+  const db = await abrirBase()
+  if (db === null) {
+    return null
+  }
+
+  const tx = db.transaction(['estado', 'tiemposCronometro'], 'readonly')
+  const meta = await tx.objectStore('estado').get(CLAVE_META)
+  if (meta !== undefined && (meta.oculta || (usuarioId !== undefined && meta.usuarioId !== usuarioId))) {
+    await tx.done
+    return null
+  }
+
+  const item = await tx.objectStore('tiemposCronometro').get(entrenamientoId)
+  await tx.done
+
+  if (item === undefined || item.oculta) {
+    return null
+  }
+  if (usuarioId !== undefined && item.usuarioId !== usuarioId) {
+    return null
+  }
+  return item
+}
+
+/** Marca bloques cuyos tiempos del cronómetro ya se consideraron (aplicados o respetados) en el registro. */
+export async function marcarTiemposCronometroAplicados(
+  usuarioId: number,
+  entrenamientoId: number,
+  bloqueIds: number[],
+): Promise<void> {
+  if (bloqueIds.length === 0) {
+    return
+  }
+  const db = await abrirBase()
+  if (db === null) {
+    return
+  }
+
+  const tx = db.transaction('tiemposCronometro', 'readwrite')
+  const store = tx.objectStore('tiemposCronometro')
+  const item = await store.get(entrenamientoId)
+  if (item === undefined || item.usuarioId !== usuarioId) {
+    await tx.done
+    return
+  }
+
+  const aplicados: Record<number, true> = { ...(item.aplicados ?? {}) }
+  for (const bloqueId of bloqueIds) {
+    if (item.bloquesMs[bloqueId] !== undefined) {
+      aplicados[bloqueId] = true
+    }
+  }
+  await store.put({ ...item, aplicados })
+  await tx.done
 }
 
 /** Cierra la conexión cacheada con IndexedDB (usado en tests para reiniciar la base). */

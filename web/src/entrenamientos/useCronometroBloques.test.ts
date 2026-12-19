@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   calcularVistaCronometro,
   formatearMinutosSegundos,
+  milisegundosAMinutosReales,
   useCronometroBloques,
 } from './useCronometroBloques'
 
@@ -192,5 +193,59 @@ describe('useCronometroBloques', () => {
     rerender({ id: 2, duracion: null })
     expect(result.current.corriendo).toBe(false)
     expect(result.current.texto).toBe('00:03')
+  })
+
+  it('inicializa desde tiemposIniciales y avisa al pausar, cambiar, reiniciar o desmontar corriendo', async () => {
+    vi.useFakeTimers()
+    const alCambiarTiempos = vi.fn()
+    const { result, rerender, unmount } = renderHook(
+      ({ id, duracion }: { id: number; duracion: number | null }) =>
+        useCronometroBloques(id, duracion, {
+          tiemposIniciales: { 1: 60_000 },
+          alCambiarTiempos,
+        }),
+      { initialProps: { id: 1, duracion: 10 as number | null } },
+    )
+
+    expect(result.current.texto).toBe('09:00')
+    expect(result.current.transcurridoMs).toBe(60_000)
+    expect(alCambiarTiempos).not.toHaveBeenCalled()
+
+    act(() => result.current.iniciar())
+    await avanzar(3_000)
+    act(() => result.current.pausar())
+    expect(alCambiarTiempos).toHaveBeenLastCalledWith({ 1: 63_000 })
+
+    // Reinicia el bloque 1 y lo avisa.
+    act(() => result.current.reiniciar())
+    expect(alCambiarTiempos).toHaveBeenLastCalledWith({ 1: 0 })
+
+    // Vuelve a correr, cambia de bloque y guarda el tiempo acumulado.
+    act(() => result.current.iniciar())
+    await avanzar(4_000)
+    rerender({ id: 2, duracion: null })
+    expect(alCambiarTiempos).toHaveBeenLastCalledWith({ 1: 4_000 })
+
+    // Si se desmonta con el cronómetro corriendo, informa el tiempo en vivo.
+    act(() => result.current.iniciar())
+    await avanzar(2_500)
+    unmount()
+    expect(alCambiarTiempos).toHaveBeenLastCalledWith({ 1: 4_000, 2: 2_500 })
+  })
+})
+
+describe('milisegundosAMinutosReales', () => {
+  it('redondea milisegundos a minutos enteros con mínimo 1 desde 1 segundo y tope en 600', () => {
+    expect(milisegundosAMinutosReales(0)).toBeNull()
+    expect(milisegundosAMinutosReales(999)).toBeNull()
+    expect(milisegundosAMinutosReales(-5_000)).toBeNull()
+    expect(milisegundosAMinutosReales(Number.NaN)).toBeNull()
+    expect(milisegundosAMinutosReales(1_000)).toBe(1)
+    expect(milisegundosAMinutosReales(29_999)).toBe(1)
+    expect(milisegundosAMinutosReales(89_999)).toBe(1)
+    expect(milisegundosAMinutosReales(90_000)).toBe(2)
+    expect(milisegundosAMinutosReales(14 * 60_000 + 29_000)).toBe(14)
+    expect(milisegundosAMinutosReales(14 * 60_000 + 30_000)).toBe(15)
+    expect(milisegundosAMinutosReales(700 * 60_000)).toBe(600)
   })
 })
