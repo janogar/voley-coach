@@ -2,6 +2,13 @@
 
 Una entrada breve por sesión de trabajo, escrita con `/cierre`. La más nueva va primero.
 
+## 2026-12-19 — T30. Uso sin conexión: entrar sin red, ver los entrenamientos descargados y abrir el modo cancha desde la copia
+
+- **Objetivo:** permitir entrar sin red sin contraseña cuando existe una copia local visible, mostrar la lista de entrenamientos descargados sin opciones de creación/edición y abrir el modo cancha desde IndexedDB.
+- **Resultado:** extendidos `contexto.ts` y `ProveedorSesion.tsx` con estado `modo-offline` (al fallar `renovar()` con `status === 0` y copia visible sin logout pendiente), reintento manual y recuperación automática con `online`; creada `VistaOffline.tsx` en `web/src/offline/`; actualizada la guardia `RequiereSesion.tsx` para limitar el modo sin conexión a `/` y `/entrenamientos/:id/cancha`; adaptado `ModoCancha.tsx` para leer desde `leerEntrenamientoLocal` sin pedidos a la red (y como respaldo ante fallo de red en sesión normal); agregados tests con `fake-indexeddb` en `ProveedorSesion.test.tsx`, `VistaOffline.test.tsx` y `ModoCancha.test.tsx`; actualizados `PROJECT_MAP.md`, `CURRENT_STATE.md` y preparada T31 en `NEXT_ACTION.md`.
+- **Verificaciones:** `./mvnw clean verify` en verde (150 tests del backend y 404 de Vitest en 28 archivos, 21 nuevos); `npm run lint` sin errores. Sin probar a mano en tablet en modo avión (corresponde a T31).
+- **Pendientes:** ninguno.
+
 ## 2026-12-19 — T29. Descarga de los próximos entrenamientos, aviso sin internet y cierre de sesión sin red
 
 - **Objetivo:** descargar en IndexedDB los próximos entrenamientos planificados (`hoy` a `+14` días, de todos los equipos), mostrar el aviso "Listo para usar sin internet", sincronizar automáticamente y resolver el cierre de sesión sin red con revocación pendiente en el servidor.

@@ -6,7 +6,12 @@ import { cerrarSesion, renovar } from '../api/cliente'
 import { ErrorApi, detalleDe } from '../api/errores'
 import { alTerminarSesion, borrarToken, guardarToken, obtenerToken } from '../api/sesion'
 import { ContextoOffline, ESTADO_OFFLINE_INICIAL, type EstadoCopiaOffline } from '../offline/contexto'
-import { borrarCopiaLocal, ocultarCopiaLocal, prepararUsuarioEnCopia } from '../offline/copiaLocal'
+import {
+  borrarCopiaLocal,
+  leerEstadoCopiaLocal,
+  ocultarCopiaLocal,
+  prepararUsuarioEnCopia,
+} from '../offline/copiaLocal'
 import {
   completarLogoutPendiente,
   hayLogoutPendiente,
@@ -63,6 +68,19 @@ export function ProveedorSesion() {
           invalidarSincronizacion()
           void ocultarCopiaLocal()
           setSesion({ estado: 'sin-sesion' })
+        } else if (error instanceof ErrorApi && error.status === 0 && !hayLogoutPendiente()) {
+          void leerEstadoCopiaLocal().then((meta) => {
+            if (!vigente) return
+            if (meta !== null && !hayLogoutPendiente()) {
+              setSesion({
+                estado: 'modo-offline',
+                usuarioId: meta.usuarioId,
+                actualizadoEn: meta.actualizadoEn,
+              })
+            } else {
+              setSesion({ estado: 'sin-conexion', detalle: detalleDe(error) })
+            }
+          })
         } else {
           setSesion({ estado: 'sin-conexion', detalle: detalleDe(error) })
         }
@@ -182,7 +200,54 @@ export function ProveedorSesion() {
     navigate('/login', { replace: true })
   }, [navigate])
 
-  const valor = useMemo<Sesion>(() => ({ sesion, entrar, salir }), [sesion, entrar, salir])
+  const reintentarConexion = useCallback(async (): Promise<string | null> => {
+    if (hayLogoutPendiente()) {
+      await borrarCopiaLocal()
+      await completarLogoutPendiente()
+      setSesion({ estado: 'sin-sesion', motivo: 'salio' })
+      return null
+    }
+    try {
+      await renovar()
+      if (hayLogoutPendiente()) {
+        return null
+      }
+      setSesion((anterior) => (anterior.estado === 'modo-offline' ? estadoDelToken() : anterior))
+      return null
+    } catch (error: unknown) {
+      if (hayLogoutPendiente()) {
+        return null
+      }
+      if (error instanceof ErrorApi && error.status === 401) {
+        invalidarSincronizacion()
+        await ocultarCopiaLocal()
+        setSesion((anterior) =>
+          anterior.estado === 'modo-offline' ? { estado: 'sin-sesion', motivo: 'terminada' } : anterior,
+        )
+        return null
+      }
+      return detalleDe(error)
+    }
+  }, [])
+
+  // En modo sin conexión, al recuperar la red intenta renovar automáticamente la sesión.
+  useEffect(() => {
+    if (sesion.estado !== 'modo-offline') {
+      return
+    }
+    const alVolverLaRed = () => {
+      void reintentarConexion()
+    }
+    window.addEventListener('online', alVolverLaRed)
+    return () => {
+      window.removeEventListener('online', alVolverLaRed)
+    }
+  }, [sesion.estado, reintentarConexion])
+
+  const valor = useMemo<Sesion>(
+    () => ({ sesion, entrar, salir, reintentarConexion }),
+    [sesion, entrar, salir, reintentarConexion],
+  )
   const valorOffline = useMemo<EstadoCopiaOffline>(() => {
     if (sesion.estado !== 'con-sesion' || sesion.usuario.debeCambiarPassword) {
       return ESTADO_OFFLINE_INICIAL

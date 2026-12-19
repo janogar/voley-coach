@@ -1,8 +1,10 @@
 import { Navigate, Outlet, useLocation } from 'react-router'
 
+import { VistaOffline } from '../offline/VistaOffline'
 import { useSesion } from './contexto'
 
 export const RUTA_CAMBIAR_PASSWORD = '/cambiar-password'
+const RUTA_CANCHA = /^\/entrenamientos\/\d+\/cancha$/
 
 /** Lo que el login recibe en el state de la navegación. */
 export interface DesdeRuta {
@@ -11,12 +13,23 @@ export interface DesdeRuta {
 
 /**
  * Guardia de las rutas con sesión:
+ * - en modo sin conexión, solo permite la lista descargada en / y el modo cancha;
  * - sin sesión, va al login recordando la ruta pedida, salvo tras "Cerrar sesión";
  * - con debeCambiarPassword, toda ruta lleva a /cambiar-password.
  */
 export function RequiereSesion() {
   const { sesion } = useSesion()
   const location = useLocation()
+
+  if (sesion.estado === 'modo-offline') {
+    if (RUTA_CANCHA.test(location.pathname)) {
+      return <Outlet />
+    }
+    if (location.pathname !== '/') {
+      return <Navigate to="/" replace />
+    }
+    return <VistaOffline />
+  }
 
   if (sesion.estado !== 'con-sesion') {
     const state: DesdeRuta | undefined =
