@@ -2,36 +2,31 @@
 
 La próxima sesión empieza acá.
 
-## T30. Uso sin conexión: entrar sin red, ver los entrenamientos descargados y abrir el modo cancha desde la copia
+## T31. Cierre del paso 4: revisión y prueba a mano en la tablet, también en modo avión
 
-Séptima tarea del paso 4. La lista de tareas del paso está en `CURRENT_STATE.md` ("Paso 4: tareas"). Implementa la entrada sin red sin contraseña cuando ya existe una copia local visible en el dispositivo, la lista de entrenamientos descargados disponible sin conexión y la apertura del modo cancha desde IndexedDB. La prueba a mano en la tablet en modo avión llega en T31.
+Octava y última tarea del paso 4. La lista de tareas del paso está en `CURRENT_STATE.md` ("Paso 4: tareas"). Revisa en conjunto el paso 4 y guía la prueba a mano en la tablet con red y en modo avión.
 
 ### Qué hacer
 
-- Leer las decisiones 2, 49, 50 y 51, y en `diseno.md` la sección 7 (funcionamiento sin conexión).
-- Permitir entrar sin red sin contraseña en `ProveedorSesion.tsx` (decisión 50): si al cargar la app `renovar()` falla por red o tiempo límite (`status === 0`) y hay una copia local visible (`leerEstadoCopiaLocal()` devuelve metadata, sin logout pendiente), entrar en modo sin conexión en lugar de quedar bloqueado en "Reintentar". Si no hay copia local visible (nunca entró, cerró sesión o la sesión venció sola), no entrar sin red ni mostrar datos descargados.
-- En modo sin conexión, mostrar una vista clara de los entrenamientos descargados (`leerEntrenamientosLocales()`) con un aviso de que se está sin internet, enlace para abrir cada entrenamiento en modo cancha, botón para reintentar conexión (y recuperación automática al volver `online` con `renovar()`) y opción de cerrar sesión (borra la copia local y registra logout pendiente, decisión 51). No permitir crear ni editar ejercicios, equipos ni planes en modo sin conexión.
-- Hacer que `ModoCancha.tsx` funcione sin conexión leyendo el entrenamiento completo desde `leerEntrenamientoLocal(id)` cuando la app está en modo sin conexión (o si la red falla y existe copia local visible), manteniendo animación con nombres, cronómetro, pantalla completa, pantalla siempre encendida y dibujo a mano alzada.
-- Tests con `fake-indexeddb`: entrada sin red con copia visible, bloqueo sin copia o con copia oculta/borrada, lista de entrenamientos descargados sin red, restricciones en modo sin conexión, cierre de sesión sin red desde modo sin conexión, `ModoCancha` desde la copia local sin pedidos a la red, y vuelta al modo normal al recuperar la conexión.
+- Leer las decisiones 45 a 52 y la guía "Probar en la tablet" de `docs/PROJECT_MAP.md`.
+- Revisar en conjunto lo hecho en el paso 4 (T25 a T30): modo cancha, cronómetro, pantalla completa y pantalla siempre encendida, dibujo a mano alzada, PWA instalable, descarga automática de los próximos 14 días, aviso "Listo para usar sin internet", entrada sin red, lista descargada, modo cancha offline y cierre de sesión sin red.
+- Guiar y acompañar al usuario en la prueba a mano en la tablet (con red y en modo avión): instalar la app en la pantalla de inicio, verificar la descarga y el aviso "Listo para usar sin internet", activar modo avión, abrir la app instalada sin contraseña, abrir un entrenamiento en modo cancha y probar animación con nombres, cronómetro, pantalla completa, pantalla siempre encendida y dibujo a mano con dedo/lápiz; probar cierre de sesión sin red y recuperación al volver la conexión.
+- Corregir cualquier fallo concreto detectado en la revisión o prueba a mano, con sus tests correspondientes, y verificar `./mvnw clean verify` y `npm run lint`.
+- Al cerrar T31, cerrar el paso 4 en `docs/CURRENT_STATE.md` (mover su lista de tareas a `docs/HISTORIAL.md`) y pasar a definir las tareas del paso 5.
 
 ### Archivos
 
-- `web/src/sesion/contexto.ts`, `web/src/sesion/ProveedorSesion.tsx`, `web/src/sesion/ProveedorSesion.test.tsx`, `web/src/sesion/RequiereSesion.tsx`.
-- `web/src/offline/` (si hace falta ampliar helpers o vistas sin conexión y sus tests).
-- `web/src/Marco.tsx`, `web/src/main.tsx` (si corresponde).
-- `web/src/paginas/ModoCancha.tsx`, `web/src/paginas/ModoCancha.test.tsx`.
-- `docs/PROJECT_MAP.md` y `docs/CURRENT_STATE.md` (al cerrar).
+- `docs/PROJECT_MAP.md` (sección "Probar en la tablet"), `docs/CURRENT_STATE.md`, `docs/HISTORIAL.md` (al cerrar).
+- Los archivos de `web/src/` o backend que necesiten ajuste si aparece algún fallo en la revisión o prueba a mano.
 
 ### Terminado cuando
 
-- Sin red, si ya se entró antes en el dispositivo y la copia local no fue borrada ni ocultada por vencimiento, se entra sin contraseña y se ven los entrenamientos descargados.
-- Desde esa lista se puede abrir cualquier entrenamiento descargado en modo cancha y usar animación con nombres, cronómetro y dibujo a mano sin hacer pedidos a la red.
-- En modo sin conexión no se permite crear ni editar ejercicios, equipos ni planes; cerrar sesión borra la copia local y registra el logout pendiente.
-- Si no hay copia local visible (primera vez, cerró sesión o la sesión venció sola), no se muestran datos descargados sin red.
+- La prueba a mano en la tablet (con red y en modo avión) está validada por el usuario: instalación, apertura sin red sin contraseña, modo cancha completo desde la copia local y cierre de sesión sin red.
+- Cualquier fallo detectado quedó corregido (o acordado como problema conocido con el usuario).
 - `./mvnw clean verify` pasa en verde y `npm run lint` no da errores.
 
 ### Fuera de alcance
 
-- Prueba a mano en la tablet en modo avión (T31).
-- Registro de asistencia, notas y tiempos sin red y envío de cambios pendientes (paso 5).
+- Registro de asistencia, notas y tiempos reales sin red y envío de cambios pendientes (paso 5).
+- Publicación en el servidor (paso 6).
 - Crear o editar ejercicios, equipos o planes sin conexión.

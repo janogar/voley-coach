@@ -2,15 +2,17 @@ import 'fake-indexeddb/auto'
 
 import { MantineProvider } from '@mantine/core'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { StrictMode } from 'react'
+import { StrictMode, type ReactNode } from 'react'
 import { RouterProvider } from 'react-router/dom'
 import { createMemoryRouter } from 'react-router'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import * as cliente from '../api/cliente'
 import { pedir } from '../api/cliente'
+import { errorDeTiempoAgotado } from '../api/errores'
 import { obtenerToken } from '../api/sesion'
 import { hoy, sumarDias } from '../entrenamientos/fechas'
-import type { EntrenamientoCompleto, EntrenamientoResumen } from '../entrenamientos/tipos'
+import type { Bloque, EntrenamientoCompleto, EntrenamientoResumen } from '../entrenamientos/tipos'
 import { Marco } from '../Marco'
 import {
   borrarCopiaLocal,
@@ -18,13 +20,26 @@ import {
   guardarCopiaLocal,
   leerEntrenamientosLocales,
   leerEstadoCopiaLocal,
+  ocultarCopiaLocal,
 } from '../offline/copiaLocal'
 import { hayLogoutPendiente, limpiarLogoutPendiente, marcarLogoutPendiente } from '../offline/logoutPendiente'
 import { invalidarSincronizacion } from '../offline/sincronizar'
 import { Login } from '../paginas/Login'
+import { ModoCancha } from '../paginas/ModoCancha'
 import { apiFalsa, json, jwt, NO_AUTORIZADO, problema, sesionCon } from '../test/apiFalsa'
 import { ProveedorSesion } from './ProveedorSesion'
 import { RequiereSesion } from './RequiereSesion'
+
+vi.mock('react-konva', () => ({
+  Stage: ({ children }: { children?: ReactNode }) => <div data-testid="konva-stage">{children}</div>,
+  Layer: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
+  Group: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
+  Rect: () => <div />,
+  Circle: () => <div />,
+  Arrow: () => <div />,
+  Line: () => <div />,
+  Text: ({ text }: { text?: string }) => <span>{text}</span>,
+}))
 
 const RUTA_VENTANA = () => `GET /api/entrenamientos?desde=${hoy()}&hasta=${sumarDias(hoy(), 14)}`
 
@@ -43,8 +58,21 @@ function resumenPrueba(parcial: Partial<EntrenamientoResumen> & { id: number }):
   }
 }
 
-function completoPrueba(r: EntrenamientoResumen): EntrenamientoCompleto {
-  return { ...r, bloques: [] }
+function completoPrueba(r: EntrenamientoResumen, bloques: Bloque[] = []): EntrenamientoCompleto {
+  return { ...r, bloques }
+}
+
+function bloqueLibrePrueba(id: number, titulo: string): Bloque {
+  return {
+    id,
+    tipo: 'LIBRE',
+    titulo,
+    duracionMinutos: 15,
+    notas: 'Notas de prueba',
+    ejercicioId: null,
+    ejercicio: null,
+    asignaciones: [],
+  }
 }
 
 function Privada() {
@@ -69,7 +97,17 @@ function montar(inicial = '/', conMarco = false) {
           { path: '/login', element: <Login /> },
           {
             element: <RequiereSesion />,
-            children: [...privadas, { path: '/cambiar-password', element: <p>Pantalla de cambio</p> }],
+            children: [
+              ...privadas,
+              { path: '/calendario', element: <p>Página calendario</p> },
+              { path: '/ejercicios', element: <p>Página biblioteca</p> },
+              { path: '/ejercicios/:id', element: <p>Página editor</p> },
+              { path: '/equipos', element: <p>Página equipos</p> },
+              { path: '/equipos/:id', element: <p>Página equipo</p> },
+              { path: '/entrenamientos/:id', element: <p>Página entrenamiento</p> },
+              { path: '/entrenamientos/:id/cancha', element: <ModoCancha /> },
+              { path: '/cambiar-password', element: <p>Pantalla de cambio</p> },
+            ],
           },
         ],
       },
@@ -94,6 +132,7 @@ beforeEach(async () => {
 })
 
 afterEach(async () => {
+  vi.restoreAllMocks()
   localStorage.clear()
   limpiarLogoutPendiente()
   invalidarSincronizacion()
@@ -345,5 +384,179 @@ describe('ProveedorSesion', () => {
     expect(await screen.findByText('Pantalla de cambio')).toBeInTheDocument()
     await waitFor(async () => expect(await leerEstadoCopiaLocal(1)).toBeNull())
     expect(pedidos.some((p) => p.ruta.startsWith('/api/entrenamientos'))).toBe(false)
+  })
+
+  it('sin red con copia local visible entra sin contraseña a los entrenamientos descargados y permite abrir modo cancha sin pedidos extra', async () => {
+    const e1 = resumenPrueba({ id: 10, equipoNombre: 'Sub 16', fecha: hoy(), hora: '19:00', objetivo: 'Defensa' })
+    const e2 = resumenPrueba({ id: 11, equipoNombre: 'Primera', fecha: hoy(), hora: '17:00', objetivo: 'Saque' })
+    await guardarCopiaLocal(1, [
+      completoPrueba(e1, [bloqueLibrePrueba(1, 'Charla final')]),
+      completoPrueba(e2, [bloqueLibrePrueba(2, 'Entrada en calor')]),
+    ])
+    const pedidos = apiFalsa({ 'POST /api/auth/refresh': new TypeError('sin red') })
+
+    const router = montar('/')
+
+    expect(await screen.findByRole('heading', { name: 'Entrenamientos descargados' })).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('Sin conexión')
+    expect(screen.getByText('Estás sin conexión')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Entrar' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Reintentar' })).not.toBeInTheDocument()
+
+    // Ordenados por fecha y hora: Primera (17:00) antes que Sub 16 (19:00).
+    const botonesCancha = await screen.findAllByRole('link', { name: 'Abrir en la cancha' })
+    expect(botonesCancha).toHaveLength(2)
+    expect(botonesCancha[0]).toHaveAttribute('href', '/entrenamientos/11/cancha')
+    expect(botonesCancha[1]).toHaveAttribute('href', '/entrenamientos/10/cancha')
+
+    // Abre el modo cancha desde la copia sin hacer pedidos a la red.
+    fireEvent.click(botonesCancha[0])
+    expect(await screen.findByRole('heading', { name: 'Entrada en calor' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/entrenamientos/11/cancha')
+    expect(pedidos.map((p) => p.ruta)).toEqual(['/api/auth/refresh'])
+  })
+
+  it('por tiempo límite (status 0) con copia local visible también entra en modo sin conexión', async () => {
+    const e1 = resumenPrueba({ id: 10, equipoNombre: 'Sub 18' })
+    await guardarCopiaLocal(1, [completoPrueba(e1)])
+    vi.spyOn(cliente, 'renovar').mockRejectedValueOnce(errorDeTiempoAgotado())
+
+    montar('/')
+
+    expect(await screen.findByRole('heading', { name: 'Entrenamientos descargados' })).toBeInTheDocument()
+    expect(await screen.findByText('Sub 18')).toBeInTheDocument()
+  })
+
+  it('sin red con copia oculta tras vencimiento o con 503 no entra en modo sin conexión ni muestra datos', async () => {
+    const e1 = resumenPrueba({ id: 10, equipoNombre: 'Sub 16 Secreto' })
+    await guardarCopiaLocal(1, [completoPrueba(e1)])
+    await ocultarCopiaLocal()
+    apiFalsa({ 'POST /api/auth/refresh': new TypeError('sin red') })
+
+    montar('/')
+
+    expect(await screen.findByText('No se pudo conectar con el servidor')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Reintentar' })).toBeInTheDocument()
+    expect(screen.queryByText('Sub 16 Secreto')).not.toBeInTheDocument()
+    expect(screen.queryByText('Entrenamientos descargados')).not.toBeInTheDocument()
+  })
+
+  it('con error 503 del servidor aunque haya copia local visible no entra en modo sin conexión', async () => {
+    const e1 = resumenPrueba({ id: 10, equipoNombre: 'Sub 16' })
+    await guardarCopiaLocal(1, [completoPrueba(e1)])
+    apiFalsa({
+      'POST /api/auth/refresh': problema(503, 'Service Unavailable', 'Servidor en mantenimiento'),
+    })
+
+    montar('/')
+
+    expect(await screen.findByText('Servidor en mantenimiento')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Reintentar' })).toBeInTheDocument()
+    expect(screen.queryByText('Entrenamientos descargados')).not.toBeInTheDocument()
+  })
+
+  it.each(['/calendario', '/ejercicios', '/ejercicios/1', '/equipos', '/equipos/1', '/entrenamientos/10', '/cambiar-password'])(
+    'en modo sin conexión la ruta %s redirige a la vista de entrenamientos descargados',
+    async (ruta) => {
+      const e1 = resumenPrueba({ id: 10, equipoNombre: 'Sub 16' })
+      await guardarCopiaLocal(1, [completoPrueba(e1)])
+      apiFalsa({ 'POST /api/auth/refresh': new TypeError('sin red') })
+
+      const router = montar(ruta)
+
+      expect(await screen.findByRole('heading', { name: 'Entrenamientos descargados' })).toBeInTheDocument()
+      expect(router.state.location.pathname).toBe('/')
+      expect(screen.queryByText(/Página /)).not.toBeInTheDocument()
+      expect(screen.queryByText('Pantalla de cambio')).not.toBeInTheDocument()
+      expect(screen.queryByRole('link', { name: /Biblioteca|Equipos|Calendario/ })).not.toBeInTheDocument()
+    },
+  )
+
+  it('cerrar sesión desde modo sin conexión borra la copia local, marca logout pendiente y lo completa al volver la red', async () => {
+    const e1 = resumenPrueba({ id: 10, equipoNombre: 'Sub 16' })
+    await guardarCopiaLocal(1, [completoPrueba(e1)])
+    let redCaida = true
+    const pedidos = apiFalsa({
+      'POST /api/auth/refresh': new TypeError('sin red'),
+      'POST /api/auth/logout': () =>
+        redCaida ? new TypeError('sin red') : new Response(null, { status: 204 }),
+    })
+
+    const router = montar('/')
+    await screen.findByRole('heading', { name: 'Entrenamientos descargados' })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar sesión' }))
+
+    expect(await screen.findByRole('button', { name: 'Entrar' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/login')
+    expect(await leerEstadoCopiaLocal()).toBeNull()
+    expect(await leerEntrenamientosLocales()).toEqual([])
+    expect(hayLogoutPendiente()).toBe(true)
+
+    redCaida = false
+    window.dispatchEvent(new Event('online'))
+
+    await waitFor(() => expect(hayLogoutPendiente()).toBe(false))
+    expect(pedidos.filter((p) => p.ruta === '/api/auth/logout')).toHaveLength(2)
+  })
+
+  it('en modo sin conexión reintenta manualmente y vuelve al modo normal al recuperar la red', async () => {
+    const e1 = resumenPrueba({ id: 10, equipoNombre: 'Sub 16' })
+    await guardarCopiaLocal(1, [completoPrueba(e1)])
+    let redCaida = true
+    apiFalsa({
+      'POST /api/auth/refresh': () => (redCaida ? new TypeError('sin red') : sesionCon(jwt({ sub: '1' }))),
+      [RUTA_VENTANA()]: json([e1]),
+      'GET /api/entrenamientos/10': json(completoPrueba(e1)),
+    })
+
+    montar('/', true)
+    await screen.findByRole('heading', { name: 'Entrenamientos descargados' })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar conexión' }))
+    expect(await screen.findByText('No se pudo conectar con el servidor')).toBeInTheDocument()
+
+    redCaida = false
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar conexión' }))
+    expect(await screen.findByText('Página privada')).toBeInTheDocument()
+    expect(await screen.findByText('Listo para usar sin internet')).toBeInTheDocument()
+  })
+
+  it('en modo sin conexión recupera la sesión automáticamente con el evento online y ante 401 oculta la copia y va al login', async () => {
+    const e1 = resumenPrueba({ id: 10, equipoNombre: 'Sub 16' })
+    await guardarCopiaLocal(1, [completoPrueba(e1)])
+    let respuesta: 'red' | '401' = 'red'
+    apiFalsa({
+      'POST /api/auth/refresh': () => (respuesta === 'red' ? new TypeError('sin red') : NO_AUTORIZADO),
+    })
+
+    const router = montar('/')
+    await screen.findByRole('heading', { name: 'Entrenamientos descargados' })
+
+    respuesta = '401'
+    window.dispatchEvent(new Event('online'))
+
+    expect(await screen.findByText('Tu sesión terminó, volvé a entrar')).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/login')
+    await waitFor(async () => expect(await leerEstadoCopiaLocal(1)).toBeNull())
+  })
+
+  it('en modo sin conexión vuelve al modo normal automáticamente al dispararse online con renovación exitosa', async () => {
+    const e1 = resumenPrueba({ id: 10, equipoNombre: 'Sub 16' })
+    await guardarCopiaLocal(1, [completoPrueba(e1)])
+    let redCaida = true
+    apiFalsa({
+      'POST /api/auth/refresh': () => (redCaida ? new TypeError('sin red') : sesionCon(jwt({ sub: '1' }))),
+      [RUTA_VENTANA()]: json([e1]),
+      'GET /api/entrenamientos/10': json(completoPrueba(e1)),
+    })
+
+    montar('/', true)
+    await screen.findByRole('heading', { name: 'Entrenamientos descargados' })
+
+    redCaida = false
+    window.dispatchEvent(new Event('online'))
+
+    expect(await screen.findByText('Página privada')).toBeInTheDocument()
   })
 })

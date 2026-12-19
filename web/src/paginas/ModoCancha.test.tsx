@@ -1,3 +1,5 @@
+import 'fake-indexeddb/auto'
+
 import { MantineProvider } from '@mantine/core'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
@@ -5,8 +7,11 @@ import { createMemoryRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { hoy } from '../entrenamientos/fechas'
 import { registrarGuardado } from '../entrenamientos/guardadoPendiente'
 import type { Bloque, EjercicioCopia, EntrenamientoCompleto } from '../entrenamientos/tipos'
+import { borrarCopiaLocal, cerrarBaseLocal, guardarCopiaLocal, ocultarCopiaLocal } from '../offline/copiaLocal'
+import { ContextoSesion, type EstadoSesion, type Sesion } from '../sesion/contexto'
 import { apiFalsa, json, problema } from '../test/apiFalsa'
 import { ModoCancha } from './ModoCancha'
 
@@ -119,20 +124,29 @@ function entrenamiento(datos: Partial<EntrenamientoCompleto> = {}): Entrenamient
   }
 }
 
-function montar(ruta = '/entrenamientos/1/cancha') {
+function montar(ruta = '/entrenamientos/1/cancha', estadoSesion?: EstadoSesion) {
   const router = createMemoryRouter(
     [
+      { path: '/', element: <p>Entrenamientos descargados</p> },
       { path: '/entrenamientos/:id/cancha', element: <ModoCancha /> },
       { path: '/entrenamientos/:id', element: <p>Armado</p> },
       { path: '/calendario', element: <p>Calendario</p> },
     ],
     { initialEntries: [ruta] },
   )
-  return render(
-    <MantineProvider env="test">
-      <RouterProvider router={router} />
-    </MantineProvider>,
-  )
+  const arbol = <RouterProvider router={router} />
+  const conSesion = estadoSesion
+    ? (() => {
+        const valor: Sesion = {
+          sesion: estadoSesion,
+          entrar: vi.fn(),
+          salir: vi.fn(async () => {}),
+          reintentarConexion: vi.fn(async () => null),
+        }
+        return <ContextoSesion value={valor}>{arbol}</ContextoSesion>
+      })()
+    : arbol
+  return render(<MantineProvider env="test">{conSesion}</MantineProvider>)
 }
 
 function posicionJ1() {
@@ -217,11 +231,13 @@ function crearCentinelaWakeLock() {
   return { sentinel, release }
 }
 
-afterEach(() => {
+afterEach(async () => {
   vi.useRealTimers()
   while (restauradores.length > 0) {
     restauradores.pop()?.()
   }
+  await borrarCopiaLocal()
+  await cerrarBaseLocal()
 })
 
 describe('ModoCancha', () => {
@@ -898,5 +914,114 @@ describe('ModoCancha', () => {
     expect(screen.getByRole('heading', { name: 'Estático' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Reproducir' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Dibujar' })).toBeEnabled()
+  })
+
+  it('en modo sin conexión lee desde IndexedDB sin pedidos a la red y mantiene animación con nombres, cronómetro y dibujo', async () => {
+    const local = entrenamiento({ id: 1, fecha: hoy() })
+    await guardarCopiaLocal(1, [local])
+    const pedidos = apiFalsa({})
+
+    montar('/entrenamientos/1/cancha', {
+      estado: 'modo-offline',
+      usuarioId: 1,
+      actualizadoEn: '2026-12-19T10:00:00Z',
+    })
+
+    expect(await screen.findByText('Bloque 1 de 3')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Salir' })).toHaveAttribute('href', '/')
+    expect(screen.getByText('Ana')).toBeInTheDocument()
+    expect(pedidos).toHaveLength(0)
+
+    vi.useFakeTimers()
+    // Reproducción y cronómetro funcionan desde la copia local.
+    const inicioJ1 = posicionJ1()
+    const crono = within(screen.getByRole('group', { name: 'Cronómetro' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Reproducir' }))
+    fireEvent.click(crono.getByRole('button', { name: 'Iniciar' }))
+    await avanzar(2_000)
+
+    expect(posicionJ1()).not.toBe(inicioJ1)
+    expect(crono.getByRole('timer', { name: 'Tiempo del bloque' })).toHaveTextContent('14:58')
+
+    // Dibujo a mano alzada funciona en modo sin conexión.
+    fireEvent.click(screen.getByRole('button', { name: 'Dibujar' }))
+    const capa = screen.getByTestId('capa-dibujo-libre')
+    Object.defineProperty(capa, 'getBoundingClientRect', {
+      configurable: true,
+      value: () => ({
+        x: 0,
+        y: 0,
+        left: 0,
+        top: 0,
+        right: 280,
+        bottom: 150,
+        width: 280,
+        height: 150,
+        toJSON: () => {},
+      }),
+    })
+    fireEvent.pointerDown(capa, {
+      pointerType: 'pen',
+      pointerId: 1,
+      isPrimary: true,
+      button: 0,
+      clientX: 40,
+      clientY: 40,
+    })
+    fireEvent.pointerMove(capa, {
+      pointerType: 'pen',
+      pointerId: 1,
+      isPrimary: true,
+      button: 0,
+      clientX: 120,
+      clientY: 120,
+    })
+    fireEvent.pointerUp(capa, {
+      pointerType: 'pen',
+      pointerId: 1,
+      isPrimary: true,
+      clientX: 120,
+      clientY: 120,
+    })
+    expect(screen.getAllByTestId('trazo-libre')).toHaveLength(1)
+    expect(pedidos).toHaveLength(0)
+  })
+
+  it('en modo sin conexión si el entrenamiento no está descargado avisa y vuelve a la lista sin hacer pedidos', async () => {
+    await guardarCopiaLocal(1, [])
+    const pedidos = apiFalsa({})
+
+    montar('/entrenamientos/99/cancha', {
+      estado: 'modo-offline',
+      usuarioId: 1,
+      actualizadoEn: '2026-12-19T10:00:00Z',
+    })
+
+    expect(await screen.findByRole('heading', { name: 'Entrenamiento no disponible sin conexión' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Volver a los entrenamientos descargados' })).toHaveAttribute('href', '/')
+    expect(pedidos).toHaveLength(0)
+  })
+
+  it('si falla la red al abrir modo cancha con sesión normal usa la copia local visible, y no la usa si está oculta', async () => {
+    await guardarCopiaLocal(1, [entrenamiento({ id: 1, fecha: hoy() })])
+    apiFalsa({ 'GET /api/entrenamientos/1': new TypeError('sin red') })
+
+    const { unmount } = montar('/entrenamientos/1/cancha', {
+      estado: 'con-sesion',
+      usuario: { id: 1, rol: 'COACH', debeCambiarPassword: false },
+    })
+
+    expect(await screen.findByText('Bloque 1 de 3')).toBeInTheDocument()
+    expect(screen.getByText('Ana')).toBeInTheDocument()
+    unmount()
+
+    await ocultarCopiaLocal()
+    montar('/entrenamientos/1/cancha', {
+      estado: 'con-sesion',
+      usuario: { id: 1, rol: 'COACH', debeCambiarPassword: false },
+    })
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('No se pudo conectar con el servidor')
+    expect(screen.queryByText('Bloque 1 de 3')).not.toBeInTheDocument()
   })
 })

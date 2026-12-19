@@ -12,7 +12,7 @@ import {
   Text,
   Title,
 } from '@mantine/core'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
 
 import { pedir } from '../api/cliente'
@@ -31,6 +31,8 @@ import {
 } from '../entrenamientos/trazosLibres'
 import { useCronometroBloques } from '../entrenamientos/useCronometroBloques'
 import { useReproduccion } from '../entrenamientos/useReproduccion'
+import { leerEntrenamientoLocal } from '../offline/copiaLocal'
+import { ContextoSesion } from '../sesion/contexto'
 
 const DIBUJO_VACIO = normalizarDibujo(null)
 const sinAccion = () => {}
@@ -47,20 +49,30 @@ function etiquetaVelocidad(v: VelocidadReproduccion): string {
   return `${String(v).replace('.', ',')}×`
 }
 
-function NoEncontrado() {
+function NoEncontrado({ esModoOffline = false }: { esModoOffline?: boolean }) {
   return (
     <Container size="sm" py="xl">
       <Stack align="flex-start">
-        <Title order={1}>Entrenamiento no encontrado</Title>
-        <Anchor component={Link} to="/calendario">
-          Volver al calendario
+        <Title order={1}>
+          {esModoOffline ? 'Entrenamiento no disponible sin conexión' : 'Entrenamiento no encontrado'}
+        </Title>
+        <Anchor component={Link} to={esModoOffline ? '/' : '/calendario'}>
+          {esModoOffline ? 'Volver a los entrenamientos descargados' : 'Volver al calendario'}
         </Anchor>
       </Stack>
     </Container>
   )
 }
 
-function VistaBloques({ id, entrenamiento }: { id: number; entrenamiento: EntrenamientoCompleto }) {
+function VistaBloques({
+  id,
+  entrenamiento,
+  esModoOffline,
+}: {
+  id: number
+  entrenamiento: EntrenamientoCompleto
+  esModoOffline: boolean
+}) {
   const contenedorRef = useRef<HTMLDivElement>(null)
   const [indice, setIndice] = useState(0)
   const [notasAbiertas, setNotasAbiertas] = useState(false)
@@ -215,7 +227,12 @@ function VistaBloques({ id, entrenamiento }: { id: number; entrenamiento: Entren
       >
         <Group justify="space-between" align="center" gap="sm" wrap="wrap">
           <Group gap="sm" align="center" wrap="wrap" style={{ minWidth: 0 }}>
-            <Button component={Link} to={`/entrenamientos/${id}`} variant="default" size="md">
+            <Button
+              component={Link}
+              to={esModoOffline ? '/' : `/entrenamientos/${id}`}
+              variant="default"
+              size="md"
+            >
               Salir
             </Button>
             <Text size="sm" c="dimmed" fw={500}>
@@ -500,16 +517,55 @@ function VistaBloques({ id, entrenamiento }: { id: number; entrenamiento: Entren
 }
 
 function ModoCanchaActivo({ id }: { id: number }) {
+  const contextoSesion = useContext(ContextoSesion)
+  const sesion = contextoSesion?.sesion
+  const esModoOffline = sesion?.estado === 'modo-offline'
+  const usuarioId =
+    sesion?.estado === 'modo-offline'
+      ? sesion.usuarioId
+      : sesion?.estado === 'con-sesion'
+        ? sesion.usuario.id
+        : undefined
+
   const [entrenamiento, setEntrenamiento] = useState<EntrenamientoCompleto | null>(null)
   const [noEncontrado, setNoEncontrado] = useState(false)
   const [errorCarga, setErrorCarga] = useState<string | null>(null)
   const [intento, setIntento] = useState(0)
+  const cargadoRef = useRef(false)
 
   useEffect(() => {
+    if (cargadoRef.current) {
+      return
+    }
     let vigente = true
+    if (esModoOffline) {
+      void leerEntrenamientoLocal(id, usuarioId).then(
+        (local) => {
+          if (!vigente) return
+          if (local !== null) {
+            cargadoRef.current = true
+            setEntrenamiento(local)
+            setNoEncontrado(false)
+            setErrorCarga(null)
+          } else {
+            setNoEncontrado(true)
+            setErrorCarga(null)
+          }
+        },
+        (e: unknown) => {
+          if (!vigente) return
+          setErrorCarga(detalleDe(e))
+        },
+      )
+      return () => {
+        vigente = false
+      }
+    }
+
     trasGuardar(() => pedir<EntrenamientoCompleto>(`/api/entrenamientos/${id}`)).then(
       (cargado) => {
         if (!vigente) return
+        cargadoRef.current = true
         setEntrenamiento(cargado)
         setNoEncontrado(false)
         setErrorCarga(null)
@@ -519,6 +575,24 @@ function ModoCanchaActivo({ id }: { id: number }) {
         if (e instanceof ErrorApi && e.status === 404) {
           setNoEncontrado(true)
           setErrorCarga(null)
+        } else if (e instanceof ErrorApi && e.status === 0) {
+          void leerEntrenamientoLocal(id, usuarioId).then(
+            (local) => {
+              if (!vigente) return
+              if (local !== null) {
+                cargadoRef.current = true
+                setEntrenamiento(local)
+                setNoEncontrado(false)
+                setErrorCarga(null)
+              } else {
+                setErrorCarga(detalleDe(e))
+              }
+            },
+            () => {
+              if (!vigente) return
+              setErrorCarga(detalleDe(e))
+            },
+          )
         } else {
           setErrorCarga(detalleDe(e))
         }
@@ -527,11 +601,14 @@ function ModoCanchaActivo({ id }: { id: number }) {
     return () => {
       vigente = false
     }
-  }, [id, intento])
+  }, [id, intento, esModoOffline, usuarioId])
 
   if (noEncontrado) {
-    return <NoEncontrado />
+    return <NoEncontrado esModoOffline={esModoOffline} />
   }
+
+  const rutaVolver = esModoOffline ? '/' : `/entrenamientos/${id}`
+  const textoVolver = esModoOffline ? 'Volver a los entrenamientos descargados' : 'Volver al armado'
 
   if (errorCarga !== null) {
     return (
@@ -549,8 +626,8 @@ function ModoCanchaActivo({ id }: { id: number }) {
             >
               Reintentar
             </Button>
-            <Anchor component={Link} to="/calendario">
-              Volver al calendario
+            <Anchor component={Link} to={esModoOffline ? '/' : '/calendario'}>
+              {esModoOffline ? 'Volver a los entrenamientos descargados' : 'Volver al calendario'}
             </Anchor>
           </Group>
         </Stack>
@@ -574,8 +651,8 @@ function ModoCanchaActivo({ id }: { id: number }) {
           <Alert color="gray" role="alert">
             Este entrenamiento está cancelado.
           </Alert>
-          <Anchor component={Link} to={`/entrenamientos/${id}`}>
-            Volver al armado
+          <Anchor component={Link} to={rutaVolver}>
+            {textoVolver}
           </Anchor>
         </Stack>
       </Container>
@@ -588,15 +665,15 @@ function ModoCanchaActivo({ id }: { id: number }) {
         <Stack align="flex-start">
           <Title order={1}>{entrenamiento.equipoNombre}</Title>
           <Text>Este entrenamiento no tiene bloques.</Text>
-          <Anchor component={Link} to={`/entrenamientos/${id}`}>
-            Volver al armado
+          <Anchor component={Link} to={rutaVolver}>
+            {textoVolver}
           </Anchor>
         </Stack>
       </Container>
     )
   }
 
-  return <VistaBloques id={id} entrenamiento={entrenamiento} />
+  return <VistaBloques id={id} entrenamiento={entrenamiento} esModoOffline={esModoOffline} />
 }
 
 export function ModoCancha() {
