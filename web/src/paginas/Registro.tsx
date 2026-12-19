@@ -22,17 +22,26 @@ import { detalleDe, ErrorApi } from '../api/errores'
 import { fechaLarga } from '../entrenamientos/fechas'
 import { registrarGuardado, trasGuardar } from '../entrenamientos/guardadoPendiente'
 import type {
+  Asistencia,
   EstadoEntrenamiento,
-  RegistroJugadoraResponse,
   RegistroRequest,
   RegistroResponse,
   TipoBloque,
 } from '../entrenamientos/tipos'
+import { NOMBRES_PUESTO } from '../equipos/textos'
+import type { Puesto } from '../equipos/tipos'
 
 const ESPERA_GUARDADO_MS = 2000
 const MINUTOS_MAXIMOS = 600
 const MINUTOS_INVALIDOS = 'invalido'
 const NOTA_GENERAL_MAXIMA = 4000
+const NOTA_JUGADORA_MAXIMA = 2000
+
+const OPCIONES_ASISTENCIA: { valor: Asistencia; etiqueta: string; color: string }[] = [
+  { valor: 'PRESENTE', etiqueta: 'Presente', color: 'green' },
+  { valor: 'AUSENTE', etiqueta: 'Ausente', color: 'red' },
+  { valor: 'TARDE', etiqueta: 'Tarde', color: 'yellow' },
+]
 
 type EstadoGuardado = 'guardado' | 'pendiente' | 'guardando' | 'error' | 'conflicto' | 'invalido'
 
@@ -69,9 +78,20 @@ interface BloqueBorrador {
   minutosReales: number | string
 }
 
+interface JugadoraBorrador {
+  jugadoraId: number
+  nombre: string
+  numero: number | null
+  puesto: Puesto | null
+  activa: boolean
+  asistencia: Asistencia | null
+  nota: string
+}
+
 interface Borrador {
   notaGeneral: string
   bloques: BloqueBorrador[]
+  jugadoras: JugadoraBorrador[]
 }
 
 function leerMinutos(valor: number | string): number | null | typeof MINUTOS_INVALIDOS {
@@ -97,10 +117,17 @@ function errorDeNotaGeneral(nota: string): string | null {
     : null
 }
 
+function errorDeNotaJugadora(nota: string): string | null {
+  return nota.trim().length > NOTA_JUGADORA_MAXIMA
+    ? 'La nota no puede superar los 2000 caracteres'
+    : null
+}
+
 function esValido(borrador: Borrador): boolean {
   return (
     errorDeNotaGeneral(borrador.notaGeneral) === null &&
-    borrador.bloques.every((b) => errorDeMinutos(b.minutosReales) === null)
+    borrador.bloques.every((b) => errorDeMinutos(b.minutosReales) === null) &&
+    borrador.jugadoras.every((j) => errorDeNotaJugadora(j.nota) === null)
   )
 }
 
@@ -115,15 +142,19 @@ function borradorDe(registro: RegistroResponse): Borrador {
       hecho: b.hecho,
       minutosReales: b.minutosReales ?? '',
     })),
+    jugadoras: registro.jugadoras.map((j) => ({
+      jugadoraId: j.jugadoraId,
+      nombre: j.nombre,
+      numero: j.numero,
+      puesto: j.puesto,
+      activa: j.activa,
+      asistencia: j.asistencia,
+      nota: j.nota ?? '',
+    })),
   }
 }
 
-function cuerpoDe(
-  borrador: Borrador,
-  realizado: boolean,
-  version: number | null,
-  jugadoras: RegistroJugadoraResponse[],
-): RegistroRequest {
+function cuerpoDe(borrador: Borrador, realizado: boolean, version: number | null): RegistroRequest {
   const notaRecortada = borrador.notaGeneral.trim()
   return {
     notaGeneral: notaRecortada === '' ? null : notaRecortada,
@@ -137,13 +168,16 @@ function cuerpoDe(
         minutosReales: minutos === MINUTOS_INVALIDOS ? null : minutos,
       }
     }),
-    jugadoras: jugadoras
-      .filter((j) => j.asistencia !== null || (j.nota !== null && j.nota.trim() !== ''))
-      .map((j) => ({
-        jugadoraId: j.jugadoraId,
-        asistencia: j.asistencia,
-        nota: j.nota === null || j.nota.trim() === '' ? null : j.nota.trim(),
-      })),
+    jugadoras: borrador.jugadoras
+      .map((j) => {
+        const nota = j.nota.trim()
+        return {
+          jugadoraId: j.jugadoraId,
+          asistencia: j.asistencia,
+          nota: nota === '' ? null : nota,
+        }
+      })
+      .filter((j) => j.asistencia !== null || j.nota !== null),
   }
 }
 
@@ -170,11 +204,11 @@ function RegistroActivo({ id }: { id: number }) {
   const [errorGuardado, setErrorGuardado] = useState<string | null>(null)
   const [recargando, setRecargando] = useState(false)
   const [cambiandoEstado, setCambiandoEstado] = useState(false)
+  const [notasAbiertas, setNotasAbiertas] = useState<Set<number>>(() => new Set())
 
   const borradorRef = useRef<Borrador | null>(null)
   const versionRef = useRef<number | null>(null)
   const estadoServidorRef = useRef<EstadoEntrenamiento>('PLANIFICADO')
-  const jugadorasRef = useRef<RegistroJugadoraResponse[]>([])
   const realizadoObjetivoRef = useRef<boolean | null>(null)
   const guardandoRef = useRef(false)
   const sinGuardarRef = useRef(false)
@@ -196,10 +230,10 @@ function RegistroActivo({ id }: { id: number }) {
     borradorRef.current = nuevo
     versionRef.current = cargado.version
     estadoServidorRef.current = cargado.estado
-    jugadorasRef.current = cargado.jugadoras
     realizadoObjetivoRef.current = null
     conflictoRef.current = false
     sinGuardarRef.current = false
+    setNotasAbiertas(new Set())
     setBorrador(nuevo)
     setCabecera({
       equipoNombre: cargado.equipoNombre,
@@ -284,12 +318,11 @@ function RegistroActivo({ id }: { id: number }) {
         try {
           const respuesta = await pedir<RegistroResponse>(`/api/entrenamientos/${id}/registro`, {
             metodo: 'PUT',
-            cuerpo: cuerpoDe(enviado, realizado, versionRef.current, jugadorasRef.current),
+            cuerpo: cuerpoDe(enviado, realizado, versionRef.current),
           })
           guardandoRef.current = false
           versionRef.current = respuesta.version
           estadoServidorRef.current = respuesta.estado
-          jugadorasRef.current = respuesta.jugadoras
           realizadoObjetivoRef.current = null
           if (vigenteRef.current) {
             setCabecera({
@@ -376,6 +409,37 @@ function RegistroActivo({ id }: { id: number }) {
       })),
     [editar],
   )
+
+  const editarJugadora = useCallback(
+    (jugadoraId: number, cambio: Partial<Pick<JugadoraBorrador, 'asistencia' | 'nota'>>) =>
+      editar((b) => ({
+        ...b,
+        jugadoras: b.jugadoras.map((x) => (x.jugadoraId === jugadoraId ? { ...x, ...cambio } : x)),
+      })),
+    [editar],
+  )
+
+  function marcarTodasPresentes() {
+    const actual = borradorRef.current
+    if (actual === null || actual.jugadoras.length === 0) return
+    if (actual.jugadoras.every((j) => j.asistencia === 'PRESENTE')) return
+    editar((b) => ({
+      ...b,
+      jugadoras: b.jugadoras.map((j) => ({ ...j, asistencia: 'PRESENTE' })),
+    }))
+  }
+
+  function alternarNota(jugadoraId: number) {
+    setNotasAbiertas((actual) => {
+      const siguiente = new Set(actual)
+      if (siguiente.has(jugadoraId)) {
+        siguiente.delete(jugadoraId)
+      } else {
+        siguiente.add(jugadoraId)
+      }
+      return siguiente
+    })
+  }
 
   function cambiarEstado(realizado: boolean) {
     if (
@@ -609,6 +673,105 @@ function RegistroActivo({ id }: { id: number }) {
             editar((b) => ({ ...b, notaGeneral }))
           }}
         />
+
+        <Group justify="space-between" align="center" wrap="wrap">
+          <Title order={2} size="h3">
+            Asistencia y notas
+          </Title>
+          {borrador.jugadoras.length > 0 && (
+            <Button size="xs" variant="default" disabled={cancelado} onClick={marcarTodasPresentes}>
+              Todas presentes
+            </Button>
+          )}
+        </Group>
+
+        {borrador.jugadoras.length === 0 ? (
+          <Text>No hay jugadoras en este registro.</Text>
+        ) : (
+          <Stack gap="xs" role="list" aria-label="Jugadoras">
+            {borrador.jugadoras.map((j) => {
+              const detalle = [
+                j.numero !== null ? `N.º ${j.numero}` : null,
+                j.puesto !== null ? NOMBRES_PUESTO[j.puesto] : null,
+              ]
+                .filter((x): x is string => x !== null)
+                .join(' · ')
+              const tieneNota = j.nota.trim() !== ''
+              const errorNota = errorDeNotaJugadora(j.nota)
+              const notaAbierta = notasAbiertas.has(j.jugadoraId)
+
+              return (
+                <Card key={j.jugadoraId} withBorder role="listitem" aria-label={j.nombre}>
+                  <Stack gap="xs">
+                    <Group justify="space-between" align="center" wrap="wrap">
+                      <Stack gap={2}>
+                        <Group gap="xs">
+                          <Title order={3} size="h4">
+                            {j.nombre}
+                          </Title>
+                          {!j.activa && <Badge color="gray">De baja</Badge>}
+                        </Group>
+                        {detalle !== '' && (
+                          <Text size="sm" c="dimmed">
+                            {detalle}
+                          </Text>
+                        )}
+                      </Stack>
+
+                      <Group gap="xs" wrap="wrap">
+                        {OPCIONES_ASISTENCIA.map((opcion) => {
+                          const seleccionada = j.asistencia === opcion.valor
+                          return (
+                            <Button
+                              key={opcion.valor}
+                              size="xs"
+                              variant={seleccionada ? 'filled' : 'default'}
+                              color={seleccionada ? opcion.color : undefined}
+                              aria-pressed={seleccionada}
+                              disabled={cancelado}
+                              onClick={() =>
+                                editarJugadora(j.jugadoraId, {
+                                  asistencia: seleccionada ? null : opcion.valor,
+                                })
+                              }
+                            >
+                              {opcion.etiqueta}
+                            </Button>
+                          )
+                        })}
+                        <Button
+                          size="xs"
+                          variant={tieneNota ? 'light' : 'default'}
+                          color={errorNota !== null ? 'red' : undefined}
+                          aria-expanded={notaAbierta}
+                          onClick={() => alternarNota(j.jugadoraId)}
+                        >
+                          {tieneNota ? 'Con nota' : 'Nota'}
+                        </Button>
+                      </Group>
+                    </Group>
+
+                    {notaAbierta && (
+                      <Textarea
+                        label={`Nota de ${j.nombre}`}
+                        maxLength={NOTA_JUGADORA_MAXIMA}
+                        autosize
+                        minRows={2}
+                        disabled={cancelado}
+                        value={j.nota}
+                        error={errorNota}
+                        onChange={(e) => {
+                          const nota = e.currentTarget.value
+                          editarJugadora(j.jugadoraId, { nota })
+                        }}
+                      />
+                    )}
+                  </Stack>
+                </Card>
+              )
+            })}
+          </Stack>
+        )}
       </Stack>
     </Container>
   )
