@@ -2,35 +2,31 @@
 
 La próxima sesión empieza acá.
 
-## T23. Cierre del paso 3: revisión y prueba a mano
+## T24. Definir las tareas del paso 4
 
-Novena y última tarea del paso 3. La lista de tareas del paso está en `CURRENT_STATE.md` ("Paso 3: tareas"). Consiste en levantar la aplicación completa con PostgreSQL, revisar y probar a mano en el navegador todo lo hecho en el paso 3, y corregir detalles chicos si aparecen. Hasta ahora T20, T21 y T22 solo se comprobaron con tests.
+Primera tarea del paso 4 (modo cancha y uso sin conexión). El paso 3 está terminado. Esta tarea no escribe código: divide el paso 4 en tareas y deja lista la primera.
 
 ### Qué hacer
 
-- Leer las decisiones 37 a 44, en `diseno.md` la sección 3 (pantallas 1, 2, 5 y 8) y en `PROJECT_MAP.md` "Cómo correr la app".
-- Levantar PostgreSQL (`docker compose up -d`) y la aplicación, y probar a mano en Chromium (en Safari no se guarda la sesión en `http://localhost`) el flujo completo, con datos de prueba:
-  - **Equipos y plantel:** crear, editar, archivar y desarchivar un equipo; agregar, editar, dar de baja y de alta jugadoras. Borrar con confirmación, y ver el aviso al borrar un equipo con entrenamientos o una jugadora asignada.
-  - **Calendario:** semana y mes, pasar de fecha, filtro por equipo; crear, duplicar (al mismo equipo y a otro), cancelar, reactivar y borrar.
-  - **Armado:** fecha, hora y objetivo; bloques de la biblioteca y libres; ordenar, editar, quitar y "Actualizar desde la biblioteca"; tiempo total y materiales; guardado automático, y el aviso 409 con el entrenamiento abierto en dos pestañas.
-  - **Nombres y animación:** asignar jugadoras, ver que nadie se repite en un bloque, y ver en la cancha cómo quedan los nombres debajo de los círculos, quietos y en la animación. Los tests reemplazan ese dibujo, así que esto solo se ve a mano.
-  - **Inicio:** el próximo entrenamiento, varios el mismo día, uno cancelado, sin ninguno, y los accesos rápidos.
-  - **Tamaños de pantalla:** el menú, el calendario, el armado y el inicio en ancho de computadora y de tablet.
-- Corregir los bugs o ajustes chicos que aparezcan, con tests si hace falta. Lo que sea más grande, o una mejora, se anota y se consulta con el usuario.
-- Mirar los puntos de "Sin paso asignado" de `CURRENT_STATE.md` que son del paso 3 y consultar con el usuario si alguno se corrige ahora.
-- Correr `./mvnw clean verify` y `npm run lint` al terminar.
+- Leer en `docs/diseno.md` las secciones 3 (pantalla 6, modo cancha), 5 (arquitectura), 7 (funcionamiento sin conexión) y 8 (datos de las jugadoras), las decisiones 2, 6, 7, 36 y 41 en `docs/DECISIONS.md`, y los problemas conocidos del paso 4 en `docs/CURRENT_STATE.md`.
+- **Proponer al usuario y acordar:**
+  - la lista de tareas del paso 4, en orden, cada una de un commit que compila y pasa los tests (decisión 2);
+  - qué entra en el paso 4 y qué se deja para después;
+  - las dudas que aparezcan en el diseño del modo cancha (pantalla completa, cronómetro, anterior y siguiente, dibujo a mano alzada) y del uso sin conexión (qué se descarga y cuándo, cómo se entra sin red, qué pasa con los datos al cerrar sesión), con opciones y una recomendada;
+  - cómo probar en una tablet, porque hoy la app responde solo en la computadora y sin HTTPS no guarda la sesión en otro dispositivo.
+- Escribir la lista acordada en `docs/CURRENT_STATE.md` ("Paso 4: tareas") y la primera tarea en este archivo, con el mismo formato.
 
 ### Archivos
 
-- Los que necesiten ajustes chicos durante la revisión y la prueba a mano, sin ampliar el alcance.
+- Solo documentos: `CURRENT_STATE.md`, `NEXT_ACTION.md` y, si el usuario aprueba una decisión nueva, `DECISIONS.md`. Si cambia el diseño, también `diseno.md`.
 
 ### Terminado cuando
 
-- El flujo completo de equipos, calendario, armado, nombres e inicio está probado a mano en el navegador, con PostgreSQL y sin errores inesperados en la consola ni en la red.
-- Lo que apareció está corregido o anotado en `CURRENT_STATE.md`.
-- `./mvnw clean verify` pasa en verde y `npm run lint` no da errores.
+- El usuario aprobó la lista de tareas del paso 4 y está en `CURRENT_STATE.md`.
+- Este archivo describe la primera de esas tareas, con su criterio de terminado.
 
 ### Fuera de alcance
 
-- Funcionalidades de los pasos 4 a 6 (modo cancha, uso sin conexión, registro, publicación) y definir sus tareas.
-- Mejoras de producto que no sean bugs o ajustes chicos.
+- Escribir código o agregar dependencias.
+- Cierre y registro del entrenamiento (paso 5) y publicación en el servidor (paso 6).
+- Pantallas de usuarios y de auditoría.

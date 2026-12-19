@@ -116,6 +116,21 @@ describe('AnimacionBloque', () => {
     expect(screen.queryByText('Coach Pérez')).not.toBeInTheDocument()
   })
 
+  it('numera la letra del círculo si el puesto se repite y no numera el puesto único ni al coach', () => {
+    abrir(
+      {
+        ...DIBUJO,
+        elementos: [...DIBUJO.elementos, { id: 'j3', tipo: 'jugadora', puesto: 'punta' }],
+        pasos: [{ posiciones: { ...DIBUJO.pasos[0].posiciones, j3: { x: 3, y: 3 } } }],
+      },
+      {},
+    )
+    expect(screen.getByText('P1')).toBeInTheDocument()
+    expect(screen.getByText('P2')).toBeInTheDocument()
+    expect(screen.getByText('L')).toBeInTheDocument()
+    expect(screen.queryByText('C1')).not.toBeInTheDocument()
+  })
+
   it('sin asignaciones no hay nombres', () => {
     abrir(DIBUJO, {})
     expect(screen.queryByText('Ana')).not.toBeInTheDocument()

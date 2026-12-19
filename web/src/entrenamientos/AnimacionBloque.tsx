@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { avanzarTiempoAnimacion, calcularFotograma, duracionTotalAnimacion } from '../editor/animacion'
 import { Cancha } from '../editor/Cancha'
 import { normalizarDibujo } from '../editor/modelo'
+import { jugadorasDelDibujo } from './armado'
 
 interface Props {
   titulo: string
@@ -19,6 +20,11 @@ const sinAccion = () => {}
 /** La animación del dibujo del bloque con los nombres asignados: velocidad 1, sin repetir. */
 export function AnimacionBloque({ titulo, dibujo: crudo, nombres, alCerrar }: Props) {
   const dibujo = useMemo(() => normalizarDibujo(crudo), [crudo])
+  // La misma numeración del selector de nombres: "P1" y "P2" si el puesto se repite.
+  const iniciales = useMemo(
+    () => Object.fromEntries(jugadorasDelDibujo(crudo).map((j) => [j.id, j.inicial])),
+    [crudo],
+  )
   const duracionTotal = useMemo(() => duracionTotalAnimacion(dibujo), [dibujo])
   const [tiempoMs, setTiempoMs] = useState(0)
   const [reproduciendo, setReproduciendo] = useState(false)
@@ -76,6 +82,7 @@ export function AnimacionBloque({ titulo, dibujo: crudo, nombres, alCerrar }: Pr
           alCambiarCurva={sinAccion}
           alSoltarNuevo={sinAccion}
           nombres={nombres}
+          iniciales={iniciales}
         />
         <Group>
           <Button onClick={alternar} disabled={dibujo.pasos.length < 2}>

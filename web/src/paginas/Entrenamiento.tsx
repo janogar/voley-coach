@@ -42,6 +42,7 @@ import {
 import { AnimacionBloque } from '../entrenamientos/AnimacionBloque'
 import { AsignarNombres } from '../entrenamientos/AsignarNombres'
 import { ElegirEjercicio } from '../entrenamientos/ElegirEjercicio'
+import { registrarGuardado } from '../entrenamientos/guardadoPendiente'
 import type { EntrenamientoCompleto, EstadoEntrenamiento } from '../entrenamientos/tipos'
 
 const ESPERA_GUARDADO_MS = 2000
@@ -251,6 +252,7 @@ function EntrenamientoActivo({ id }: { id: number }) {
       }
       const siguiente = colaRef.current.then(tarea)
       colaRef.current = siguiente
+      registrarGuardado(siguiente)
       return siguiente
     }
     return encolar()

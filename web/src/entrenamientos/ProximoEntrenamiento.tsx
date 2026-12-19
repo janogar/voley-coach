@@ -4,6 +4,7 @@ import { Link } from 'react-router'
 
 import { pedir } from '../api/cliente'
 import { detalleDe } from '../api/errores'
+import { trasGuardar } from './guardadoPendiente'
 import { fechaLarga, hoy, sumarDias } from './fechas'
 import type { EntrenamientoResumen } from './tipos'
 
@@ -17,7 +18,9 @@ export function ProximoEntrenamiento() {
     let vigente = true
     const desde = hoy()
     const hasta = sumarDias(desde, 365)
-    pedir<EntrenamientoResumen[]>(`/api/entrenamientos?desde=${desde}&hasta=${hasta}`).then(
+    trasGuardar(() =>
+      pedir<EntrenamientoResumen[]>(`/api/entrenamientos?desde=${desde}&hasta=${hasta}`),
+    ).then(
       (lista) => {
         if (!vigente) return
         const planificados = lista.filter((e) => e.estado === 'PLANIFICADO')

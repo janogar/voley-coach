@@ -2,6 +2,13 @@
 
 Una entrada breve por sesión de trabajo, escrita con `/cierre`. La más nueva va primero.
 
+## 2026-12-19 — T23. Cierre del paso 3: revisión y prueba a mano
+
+- **Objetivo:** probar a mano en el navegador todo lo hecho en el paso 3 y corregir los detalles que aparecieran.
+- **Resultado:** flujo completo probado, sin bugs graves. Con el visto bueno del usuario se corrigieron tres puntos: el calendario y el inicio esperan el guardado al salir del armado (`guardadoPendiente.ts`), la vista de mes entra en la tablet y los nombres de equipo no se parten, y la animación del bloque numera los puestos repetidos (P1, P2). El usuario decidió dejar como está que la API acepte entrenamientos para equipos archivados. Paso 3 terminado y pasado a `HISTORIAL.md`; T24 preparada en `NEXT_ACTION.md`.
+- **Verificaciones:** `./mvnw clean verify` en verde: 148 tests del backend y 312 de Vitest, 7 nuevos; `npm run lint` sin errores. Prueba a mano en Chromium con PostgreSQL, en una base aparte (`voley_prueba`), en anchos de computadora y de tablet emulados; no se probó en una tablet real.
+- **Pendientes:** posible 500 de la API si se borra un dato mientras otro pedido lo usa (visto en el código, sin reproducir).
+
 ## 2026-12-19 — T22. Inicio: próximo entrenamiento y accesos rápidos
 
 - **Objetivo:** que el inicio muestre el próximo entrenamiento y lleve a las pantallas principales.

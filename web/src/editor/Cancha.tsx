@@ -130,6 +130,7 @@ function dibujarElemento(
   escala: number,
   seleccionado: boolean,
   nombre?: string,
+  inicial?: string,
 ) {
   if (el.tipo === 'jugadora') {
     const puesto = esPuesto(el.puesto) ? el.puesto : 'armadora'
@@ -200,9 +201,10 @@ function dibujarElemento(
           y={-radio}
           width={radio * 2}
           height={radio * 2}
-          text={estilo.inicial}
+          text={inicial ?? estilo.inicial}
           align="center"
           verticalAlign="middle"
+          wrap="none"
           fill="#ffffff"
           fontStyle="bold"
           fontSize={Math.max(11, escala * 0.55)}
@@ -544,6 +546,8 @@ interface Props {
   alSoltarNuevo: (item: ItemPaleta, posicion: Punto) => void
   /** Nombre de cada jugadora (id del elemento -> nombre), que se ve debajo del círculo. */
   nombres?: Record<string, string>
+  /** Texto del círculo de cada jugadora (id del elemento -> "P1"); sin él se ve la letra del puesto. */
+  iniciales?: Record<string, string>
 }
 
 function dibujarMarcaSegmento(
@@ -695,6 +699,7 @@ export function Cancha({
   alCambiarCurva,
   alSoltarNuevo,
   nombres,
+  iniciales,
 }: Props) {
   const contenedorRef = useRef<HTMLDivElement | null>(null)
   const [anchoDisponible, setAnchoDisponible] = useState(ANCHO_POR_DEFECTO)
@@ -1142,7 +1147,7 @@ export function Cancha({
                   alMover(el.id, ajustarPunto(metros))
                 }}
               >
-                {dibujarElemento(el, pos, escala, seleccionado, nombres?.[el.id])}
+                {dibujarElemento(el, pos, escala, seleccionado, nombres?.[el.id], iniciales?.[el.id])}
               </Group>
             )
           })}

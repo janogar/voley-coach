@@ -359,8 +359,8 @@ describe('jugadorasDelDibujo', () => {
       ],
     }
     expect(jugadorasDelDibujo(dibujo)).toEqual([
-      { id: 'l', puesto: 'libero', etiqueta: 'Líbero' },
-      { id: 'a', puesto: 'armadora', etiqueta: 'Armadora' },
+      { id: 'l', puesto: 'libero', etiqueta: 'Líbero', inicial: 'L' },
+      { id: 'a', puesto: 'armadora', etiqueta: 'Armadora', inicial: 'A' },
     ])
   })
 
@@ -369,6 +369,14 @@ describe('jugadorasDelDibujo', () => {
       'Punta 1',
       'Líbero',
       'Punta 2',
+    ])
+  })
+
+  it('la inicial lleva el número solo si el puesto se repite, igual que la etiqueta', () => {
+    expect(jugadorasDelDibujo(dibujoConJugadoras('punta', 'libero', 'punta')).map((j) => j.inicial)).toEqual([
+      'P1',
+      'L',
+      'P2',
     ])
   })
 
@@ -388,7 +396,7 @@ describe('jugadorasDelDibujo', () => {
 })
 
 describe('opcionesDeJugadora', () => {
-  const elemento = { id: 'j1', puesto: 'punta' as const, etiqueta: 'Punta 1' }
+  const elemento = { id: 'j1', puesto: 'punta' as const, etiqueta: 'Punta 1', inicial: 'P1' }
   const plantel = [
     jugadora({ id: 1, nombre: 'Ana', numero: 7, puesto: 'PUNTA' }),
     jugadora({ id: 2, nombre: 'Bea', puesto: 'LIBERO' }),
