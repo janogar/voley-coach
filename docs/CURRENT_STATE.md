@@ -2,14 +2,14 @@
 
 En qué punto está el proyecto. Se actualiza al cerrar cada tarea, en el mismo commit.
 
-**Última actualización:** 2026-12-19, se cerró T26 (cronómetro por bloque, pantalla completa y pantalla siempre encendida). Siguiente: T27.
+**Última actualización:** 2026-12-19, se cerró T27 (dibujo a mano alzada sobre la cancha). Siguiente: T28.
 
 ## Resumen
 
 - **Paso actual:** 4 (modo cancha y uso sin conexión).
-- **Tarea actual:** T27, dibujo a mano alzada sobre la cancha (ver `NEXT_ACTION.md`).
+- **Tarea actual:** T28, app instalable y tiempo límite en los pedidos de la web (ver `NEXT_ACTION.md`).
 - **Rama de trabajo:** `desarrollo`. Repositorio privado `janogar/voley-coach` conectado como `origin`; todavía no se subió nada.
-- **Tests:** 148 del backend y 346 de Vitest en verde con `./mvnw clean verify`, y `npm run lint` sin errores (2026-12-19, T26).
+- **Tests:** 148 del backend y 359 de Vitest en verde con `./mvnw clean verify`, y `npm run lint` sin errores (2026-12-19, T27).
 
 ## Hoja de ruta
 
@@ -29,7 +29,7 @@ Aprobadas por el usuario el 2026-12-19, con las decisiones 45 a 52. Las de los p
 - [x] **T24.** Definir las tareas del paso 4. Hecho: decisiones 45 a 52 y lista de tareas del paso 4 (T24 a T31) aprobadas el 2026-12-19.
 - [x] **T25.** Modo cancha: pantalla propia sin menú, con acceso desde el inicio y el armado; bloques con anterior y siguiente, animación con nombres (reproducir, pausar, paso a paso, repetir y velocidad) y cancha ajustada al ancho y al alto. Incluye la guía para abrir la app en la tablet. Hecho: `ModoCancha.tsx` en `/entrenamientos/:id/cancha` fuera de `Marco`, hook `useReproduccion.ts` compartido con `AnimacionBloque.tsx`, accesos "Abrir en la cancha" en `Entrenamiento.tsx` y `ProximoEntrenamiento.tsx`, y guía para la tablet en `PROJECT_MAP.md`.
 - [x] **T26.** Cronómetro por bloque, pantalla completa y pantalla siempre encendida. Hecho: `useCronometroBloques.ts` (cuenta regresiva con tiempo de más sin sonido, cuenta hacia arriba sin duración, arranque manual, pausa, reinicio y tiempo conservado por bloque), barra del cronómetro en `ModoCancha.tsx`, botón de pantalla completa (Fullscreen API + `fullscreenchange`) y Screen Wake Lock con liberación al salir y readquisición al volver visible, ambos con degradación silenciosa.
-- [ ] **T27.** Dibujo a mano alzada sobre la cancha, con el dedo o un lápiz: tres colores, deshacer y borrar todo.
+- [x] **T27.** Dibujo a mano alzada sobre la cancha, con el dedo o un lápiz: tres colores, deshacer y borrar todo. Hecho: `trazosLibres.ts` y `CapaDibujoLibre.tsx` (capa SVG `28 × 15` con Pointer Events y `touch-action: none`, tres colores —rojo, azul y amarillo—, deshacer y borrar todo) integrados en `ModoCancha.tsx` solo en bloques con ejercicio, conviviendo con animación, cronómetro y pantalla completa, con borrado automático al cambiar de bloque o salir y sin guardar en el servidor.
 - [ ] **T28.** App instalable: ícono, instalación en la tablet y apertura sin red; tiempo límite en los pedidos de la web.
 - [ ] **T29.** Descarga de los próximos entrenamientos, aviso "Listo para usar sin internet" y cierre de sesión sin red.
 - [ ] **T30.** Uso sin conexión: entrar sin red, ver los entrenamientos descargados y abrir el modo cancha desde la copia.

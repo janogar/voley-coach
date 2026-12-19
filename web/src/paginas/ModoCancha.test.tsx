@@ -659,4 +659,244 @@ describe('ModoCancha', () => {
     await waitFor(() => expect(request).toHaveBeenCalledWith('screen'))
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
+
+  it('permite dibujar con tres colores, deshacer, borrar todo y no persiste trazos en el servidor', async () => {
+    const pedidos = apiFalsa({ 'GET /api/entrenamientos/1': json(entrenamiento()) })
+
+    montar()
+    await screen.findByTestId('konva-stage')
+
+    const capa = screen.getByTestId('capa-dibujo-libre')
+    Object.defineProperty(capa, 'getBoundingClientRect', {
+      configurable: true,
+      value: () => ({
+        x: 0,
+        y: 0,
+        left: 0,
+        top: 0,
+        width: 560,
+        height: 300,
+        right: 560,
+        bottom: 300,
+        toJSON: () => ({}),
+      }),
+    })
+
+    const botonDibujar = screen.getByRole('button', { name: 'Dibujar' })
+    expect(botonDibujar).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.queryByRole('group', { name: 'Dibujo libre' })).not.toBeInTheDocument()
+
+    // Activa el modo dibujo.
+    fireEvent.click(botonDibujar)
+    expect(botonDibujar).toHaveAttribute('aria-pressed', 'true')
+    expect(capa).toHaveAttribute('data-activo', 'true')
+    expect(screen.getByRole('button', { name: 'Deshacer' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Borrar todo' })).toBeDisabled()
+
+    const dibujar = (x1: number, y1: number, x2: number, y2: number, pointerType = 'touch') => {
+      fireEvent.pointerDown(capa, {
+        pointerType,
+        pointerId: 1,
+        isPrimary: true,
+        button: 0,
+        clientX: x1,
+        clientY: y1,
+      })
+      fireEvent.pointerMove(capa, {
+        pointerType,
+        pointerId: 1,
+        isPrimary: true,
+        clientX: x2,
+        clientY: y2,
+      })
+      fireEvent.pointerUp(capa, {
+        pointerType,
+        pointerId: 1,
+        isPrimary: true,
+        clientX: x2,
+        clientY: y2,
+      })
+    }
+
+    // Trazo 1: rojo (por defecto).
+    dibujar(20, 20, 120, 80, 'touch')
+    // Trazo 2: azul con lápiz.
+    fireEvent.click(screen.getByRole('button', { name: 'Azul' }))
+    dibujar(140, 40, 260, 120, 'pen')
+    // Trazo 3: amarillo con mouse.
+    fireEvent.click(screen.getByRole('button', { name: 'Amarillo' }))
+    dibujar(300, 60, 420, 180, 'mouse')
+
+    const trazos = screen.getAllByTestId('trazo-libre')
+    expect(trazos.map((t) => t.getAttribute('data-color'))).toEqual(['rojo', 'azul', 'amarillo'])
+    expect(screen.getByRole('button', { name: 'Deshacer' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Borrar todo' })).toBeEnabled()
+
+    // Deshacer quita solo el último trazo.
+    fireEvent.click(screen.getByRole('button', { name: 'Deshacer' }))
+    expect(screen.getAllByTestId('trazo-libre').map((t) => t.getAttribute('data-color'))).toEqual([
+      'rojo',
+      'azul',
+    ])
+
+    // Al desactivar Dibujar los trazos siguen visibles y no acepta nuevos.
+    fireEvent.click(botonDibujar)
+    expect(botonDibujar).toHaveAttribute('aria-pressed', 'false')
+    expect(capa).toHaveAttribute('data-activo', 'false')
+    expect(screen.queryByRole('group', { name: 'Dibujo libre' })).not.toBeInTheDocument()
+    dibujar(10, 10, 50, 50, 'mouse')
+    expect(screen.getAllByTestId('trazo-libre')).toHaveLength(2)
+
+    // Reactiva y borra todo.
+    fireEvent.click(botonDibujar)
+    fireEvent.click(screen.getByRole('button', { name: 'Borrar todo' }))
+    expect(screen.queryAllByTestId('trazo-libre')).toHaveLength(0)
+    expect(screen.getByRole('button', { name: 'Deshacer' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Borrar todo' })).toBeDisabled()
+
+    // Nunca envía trazos al servidor.
+    expect(pedidos).toHaveLength(1)
+  })
+
+  it('borra los trazos y desactiva el modo dibujo al cambiar de bloque', async () => {
+    apiFalsa({
+      'GET /api/entrenamientos/1': json(
+        entrenamiento({
+          bloques: [
+            bloqueEjercicio({ id: 1, titulo: 'Bloque A' }),
+            bloqueEjercicio({ id: 2, titulo: 'Bloque B', notas: null }),
+          ],
+        }),
+      ),
+    })
+
+    montar()
+    await screen.findByRole('heading', { name: 'Bloque A' })
+
+    const capa = screen.getByTestId('capa-dibujo-libre')
+    Object.defineProperty(capa, 'getBoundingClientRect', {
+      configurable: true,
+      value: () => ({
+        x: 0,
+        y: 0,
+        left: 0,
+        top: 0,
+        width: 560,
+        height: 300,
+        right: 560,
+        bottom: 300,
+        toJSON: () => ({}),
+      }),
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Dibujar' }))
+    fireEvent.pointerDown(capa, {
+      pointerType: 'mouse',
+      pointerId: 1,
+      isPrimary: true,
+      button: 0,
+      clientX: 40,
+      clientY: 40,
+    })
+    fireEvent.pointerUp(capa, {
+      pointerType: 'mouse',
+      pointerId: 1,
+      isPrimary: true,
+      clientX: 140,
+      clientY: 120,
+    })
+    expect(screen.getAllByTestId('trazo-libre')).toHaveLength(1)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
+    expect(screen.getByRole('heading', { name: 'Bloque B' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Dibujar' })).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.queryAllByTestId('trazo-libre')).toHaveLength(0)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Anterior' }))
+    expect(screen.getByRole('heading', { name: 'Bloque A' })).toBeInTheDocument()
+    expect(screen.queryAllByTestId('trazo-libre')).toHaveLength(0)
+  })
+
+  it('no muestra herramientas de dibujo en bloques libres', async () => {
+    apiFalsa({ 'GET /api/entrenamientos/1': json(entrenamiento({ bloques: [bloqueLibre()] })) })
+
+    montar()
+    await screen.findByRole('heading', { name: 'Entrada en calor' })
+
+    expect(screen.queryByRole('button', { name: 'Dibujar' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: 'Dibujo libre' })).not.toBeInTheDocument()
+    expect(screen.queryByTestId('capa-dibujo-libre')).not.toBeInTheDocument()
+  })
+
+  it('convive con la animación y el cronómetro, y sigue habilitado en ejercicios de un solo paso', async () => {
+    apiFalsa({
+      'GET /api/entrenamientos/1': json(
+        entrenamiento({
+          bloques: [
+            bloqueEjercicio({ id: 1, titulo: 'Saque flotado', duracionMinutos: 1 }),
+            bloqueEjercicio({
+              id: 2,
+              titulo: 'Estático',
+              duracionMinutos: 5,
+              ejercicio: copia({ dibujo: DIBUJO_UN_PASO }),
+            }),
+          ],
+        }),
+      ),
+    })
+
+    montar()
+    await screen.findByRole('heading', { name: 'Saque flotado' })
+    vi.useFakeTimers()
+
+    const capa = screen.getByTestId('capa-dibujo-libre')
+    Object.defineProperty(capa, 'getBoundingClientRect', {
+      configurable: true,
+      value: () => ({
+        x: 0,
+        y: 0,
+        left: 0,
+        top: 0,
+        width: 560,
+        height: 300,
+        right: 560,
+        bottom: 300,
+        toJSON: () => ({}),
+      }),
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Dibujar' }))
+    fireEvent.pointerDown(capa, {
+      pointerType: 'pen',
+      pointerId: 1,
+      isPrimary: true,
+      button: 0,
+      clientX: 60,
+      clientY: 60,
+    })
+    fireEvent.pointerUp(capa, {
+      pointerType: 'pen',
+      pointerId: 1,
+      isPrimary: true,
+      clientX: 180,
+      clientY: 140,
+    })
+    expect(screen.getAllByTestId('trazo-libre')).toHaveLength(1)
+
+    const inicioJ1 = posicionJ1()
+    const crono = within(screen.getByRole('group', { name: 'Cronómetro' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Reproducir' }))
+    fireEvent.click(crono.getByRole('button', { name: 'Iniciar' }))
+    await avanzar(2_000)
+
+    expect(posicionJ1()).not.toBe(inicioJ1)
+    expect(crono.getByRole('timer', { name: 'Tiempo del bloque' })).toHaveTextContent('00:58')
+    expect(screen.getAllByTestId('trazo-libre')).toHaveLength(1)
+
+    // En bloque de un solo paso Dibujar permanece habilitado.
+    fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
+    expect(screen.getByRole('heading', { name: 'Estático' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Reproducir' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Dibujar' })).toBeEnabled()
+  })
 })

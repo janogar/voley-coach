@@ -21,8 +21,14 @@ import { VELOCIDADES_REPRODUCCION, type VelocidadReproduccion } from '../editor/
 import { Cancha } from '../editor/Cancha'
 import { normalizarDibujo } from '../editor/modelo'
 import { jugadorasDelDibujo } from '../entrenamientos/armado'
+import { BarraDibujoLibre, CapaDibujoLibre } from '../entrenamientos/CapaDibujoLibre'
 import { trasGuardar } from '../entrenamientos/guardadoPendiente'
 import type { EntrenamientoCompleto } from '../entrenamientos/tipos'
+import {
+  COLOR_TRAZO_POR_DEFECTO,
+  type ColorTrazoLibre,
+  type TrazoLibre,
+} from '../entrenamientos/trazosLibres'
 import { useCronometroBloques } from '../entrenamientos/useCronometroBloques'
 import { useReproduccion } from '../entrenamientos/useReproduccion'
 
@@ -58,6 +64,9 @@ function VistaBloques({ id, entrenamiento }: { id: number; entrenamiento: Entren
   const contenedorRef = useRef<HTMLDivElement>(null)
   const [indice, setIndice] = useState(0)
   const [notasAbiertas, setNotasAbiertas] = useState(false)
+  const [dibujoActivo, setDibujoActivo] = useState(false)
+  const [colorTrazo, setColorTrazo] = useState<ColorTrazoLibre>(COLOR_TRAZO_POR_DEFECTO)
+  const [trazos, setTrazos] = useState<TrazoLibre[]>([])
   const puedePantallaCompleta = soportaPantallaCompleta()
   const [enPantallaCompleta, setEnPantallaCompleta] = useState(
     () => typeof document !== 'undefined' && Boolean(document.fullscreenElement),
@@ -179,6 +188,8 @@ function VistaBloques({ id, entrenamiento }: { id: number; entrenamiento: Entren
     cronometro.pausar()
     setIndice(nuevo)
     setNotasAbiertas(false)
+    setDibujoActivo(false)
+    setTrazos([])
     reproduccion.reiniciar()
   }
 
@@ -271,7 +282,14 @@ function VistaBloques({ id, entrenamiento }: { id: number; entrenamiento: Entren
               overflow: 'hidden',
             }}
           >
-            <Box style={{ width: 'min(100cqw, calc(100cqh * 28 / 15))', maxWidth: '100%', lineHeight: 0 }}>
+            <Box
+              style={{
+                position: 'relative',
+                width: 'min(100cqw, calc(100cqh * 28 / 15))',
+                maxWidth: '100%',
+                lineHeight: 0,
+              }}
+            >
               <Cancha
                 dibujo={dibujo}
                 pasoIndice={reproduccion.fotograma.pasoIndice}
@@ -286,6 +304,13 @@ function VistaBloques({ id, entrenamiento }: { id: number; entrenamiento: Entren
                 alSoltarNuevo={sinAccion}
                 nombres={nombres}
                 iniciales={iniciales}
+              />
+              <CapaDibujoLibre
+                key={`${bloque.id}-${indice}`}
+                activo={dibujoActivo}
+                color={colorTrazo}
+                trazos={trazos}
+                alAgregarTrazo={(trazo) => setTrazos((prev) => [...prev, trazo])}
               />
             </Box>
           </Box>
@@ -324,7 +349,22 @@ function VistaBloques({ id, entrenamiento }: { id: number; entrenamiento: Entren
           borderTop: '1px solid var(--mantine-color-default-border)',
         }}
       >
-        <Group justify={esEjercicio ? 'space-between' : 'center'} align="center" gap="sm" wrap="wrap">
+        <Stack gap="xs">
+          {esEjercicio && dibujoActivo && (
+            <Box
+              pb="xs"
+              style={{ borderBottom: '1px solid var(--mantine-color-default-border)' }}
+            >
+              <BarraDibujoLibre
+                color={colorTrazo}
+                cantidadTrazos={trazos.length}
+                alElegirColor={setColorTrazo}
+                alDeshacer={() => setTrazos((prev) => prev.slice(0, -1))}
+                alBorrarTodo={() => setTrazos([])}
+              />
+            </Box>
+          )}
+          <Group justify={esEjercicio ? 'space-between' : 'center'} align="center" gap="sm" wrap="wrap">
           {esEjercicio && (
             <Group gap="xs" wrap="wrap">
               <Button
@@ -424,6 +464,15 @@ function VistaBloques({ id, entrenamiento }: { id: number; entrenamiento: Entren
                 </Group>
               </Group>
 
+              <Button
+                size="md"
+                variant={dibujoActivo ? 'filled' : 'default'}
+                aria-pressed={dibujoActivo}
+                onClick={() => setDibujoActivo((prev) => !prev)}
+              >
+                Dibujar
+              </Button>
+
               {tieneNotas && (
                 <Button size="md" variant="light" onClick={() => setNotasAbiertas(true)}>
                   Notas
@@ -431,7 +480,8 @@ function VistaBloques({ id, entrenamiento }: { id: number; entrenamiento: Entren
               )}
             </Group>
           )}
-        </Group>
+          </Group>
+        </Stack>
       </Box>
 
       {esEjercicio && tieneNotas && notasAbiertas && (
