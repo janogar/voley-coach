@@ -2,14 +2,14 @@
 
 En qué punto está el proyecto. Se actualiza al cerrar cada tarea, en el mismo commit.
 
-**Última actualización:** 2026-12-19, se cerró T21 (nombres reales en los bloques y animación). Siguiente: T22.
+**Última actualización:** 2026-12-19, se cerró T22 (próximo entrenamiento y accesos rápidos en el inicio). Siguiente: T23.
 
 ## Resumen
 
 - **Paso actual:** 3 (equipos, jugadoras, entrenamientos y calendario).
-- **Tarea actual:** T22, inicio con el próximo entrenamiento y accesos rápidos (ver `NEXT_ACTION.md`).
+- **Tarea actual:** T23, cierre del paso 3: revisión y prueba a mano (ver `NEXT_ACTION.md`).
 - **Rama de trabajo:** `desarrollo`. Repositorio privado `janogar/voley-coach` conectado como `origin`; todavía no se subió nada.
-- **Tests:** 148 del backend y 293 de Vitest en verde con `./mvnw clean verify`, y `npm run lint` sin errores (2026-12-19, después de T21).
+- **Tests:** 148 del backend y 305 de Vitest en verde con `./mvnw clean verify`, y `npm run lint` sin errores (2026-12-19, después de T22).
 
 ## Hoja de ruta
 
@@ -33,7 +33,7 @@ Aprobadas por el usuario el 2026-12-18, con las decisiones 37 a 44. Las de los p
 - [x] **T19.** Calendario en la web: semana y mes, filtro por equipo; crear, duplicar, cancelar y borrar entrenamientos. Hecho: 2026-12-19.
 - [x] **T20.** Armado del entrenamiento: agregar bloques desde la biblioteca o libres, ordenarlos, duración, tiempo total, materiales y guardado automático. Hecho: 2026-12-19.
 - [x] **T21.** Nombres reales en los bloques (API y web) y ver la animación del bloque con esos nombres. Desde acá, una jugadora asignada en un bloque no se puede borrar (decisión 37). Hecho: 2026-12-19.
-- [ ] **T22.** Inicio: próximo entrenamiento y accesos rápidos.
+- [x] **T22.** Inicio: próximo entrenamiento y accesos rápidos. Hecho: 2026-12-19.
 - [ ] **T23.** Cierre del paso 3: revisión y prueba a mano.
 
 **Queda para después:** modo cancha (paso 4); estado "realizado", tiempos reales, asistencia, notas y "últimos realizados" en el inicio (paso 5); entrenamientos que se repiten solos y plantillas (sin paso asignado).

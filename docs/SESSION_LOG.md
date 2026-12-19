@@ -2,6 +2,13 @@
 
 Una entrada breve por sesión de trabajo, escrita con `/cierre`. La más nueva va primero.
 
+## 2026-12-19 — T22. Inicio: próximo entrenamiento y accesos rápidos
+
+- **Objetivo:** que el inicio muestre el próximo entrenamiento y lleve a las pantallas principales.
+- **Resultado:** componente `ProximoEntrenamiento`, que busca desde hoy hasta 365 días adelante, saca los cancelados y muestra todos los del primer día que quede, cada uno con un enlace para abrirlo; si no hay ninguno, lleva al calendario. Carga y reintenta por separado del saludo. El inicio suma accesos rápidos a Calendario, Biblioteca y Equipos. Sin cambios en la API. `PROJECT_MAP.md` actualizado y T23 preparada en `NEXT_ACTION.md`.
+- **Verificaciones:** `./mvnw clean verify` en verde: 148 tests del backend y 305 de Vitest, 12 nuevos; `npm run lint` sin errores. No se probó a mano en el navegador: queda para T23.
+- **Pendientes:** ninguno.
+
 ## 2026-12-19 — T21. Nombres reales en los bloques y animación
 
 - **Objetivo:** asignar jugadoras del equipo a los círculos del ejercicio de un bloque y ver su animación con esos nombres.
