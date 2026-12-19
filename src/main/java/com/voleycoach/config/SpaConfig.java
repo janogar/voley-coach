@@ -2,7 +2,12 @@ package com.voleycoach.config;
 
 import java.io.IOException;
 import java.time.Duration;
+import java.util.Map;
 
+import org.springframework.boot.web.server.MimeMappings;
+import org.springframework.boot.web.server.WebServerFactoryCustomizer;
+import org.springframework.boot.web.server.servlet.ConfigurableServletWebServerFactory;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.CacheControl;
 import org.springframework.core.io.Resource;
@@ -30,6 +35,14 @@ public class SpaConfig implements WebMvcConfigurer {
     private static final CacheControl CACHE_ASSETS = CacheControl.maxAge(Duration.ofDays(365))
             .cachePublic()
             .immutable();
+
+    // Tomcat y Spring no traen MIME para .webmanifest; sin esto sale como
+    // application/octet-stream y los navegadores con nosniff pueden ignorarlo.
+    @Bean
+    public WebServerFactoryCustomizer<ConfigurableServletWebServerFactory> mimeManifest() {
+        return servidor -> servidor.addMimeMappings(
+                new MimeMappings(Map.of("webmanifest", "application/manifest+json")));
+    }
 
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {

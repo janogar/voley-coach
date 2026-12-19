@@ -19,6 +19,10 @@ export function errorDeRed(): ErrorApi {
   return new ErrorApi(0, 'Sin conexión', 'No se pudo conectar con el servidor')
 }
 
+export function errorDeTiempoAgotado(): ErrorApi {
+  return new ErrorApi(0, 'Tiempo agotado', 'El servidor tardó demasiado en responder. Probá de nuevo.')
+}
+
 /** Una respuesta 2xx cuyo cuerpo no es JSON (por ejemplo, el portal de una red wifi). */
 export function errorDeCuerpoInvalido(respuesta: Response): ErrorApi {
   return new ErrorApi(respuesta.status, respuesta.statusText || 'Error', DETALLE_GENERICO)

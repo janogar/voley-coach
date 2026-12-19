@@ -2,14 +2,14 @@
 
 En qué punto está el proyecto. Se actualiza al cerrar cada tarea, en el mismo commit.
 
-**Última actualización:** 2026-12-19, se cerró T27 (dibujo a mano alzada sobre la cancha). Siguiente: T28.
+**Última actualización:** 2026-12-19, se cerró T28 (app instalable y tiempo límite en los pedidos de la web). Siguiente: T29.
 
 ## Resumen
 
 - **Paso actual:** 4 (modo cancha y uso sin conexión).
-- **Tarea actual:** T28, app instalable y tiempo límite en los pedidos de la web (ver `NEXT_ACTION.md`).
+- **Tarea actual:** T29, descarga de los próximos entrenamientos, aviso "Listo para usar sin internet" y cierre de sesión sin red (ver `NEXT_ACTION.md`).
 - **Rama de trabajo:** `desarrollo`. Repositorio privado `janogar/voley-coach` conectado como `origin`; todavía no se subió nada.
-- **Tests:** 148 del backend y 359 de Vitest en verde con `./mvnw clean verify`, y `npm run lint` sin errores (2026-12-19, T27).
+- **Tests:** 150 del backend y 364 de Vitest en verde con `./mvnw clean verify`, y `npm run lint` sin errores (2026-12-19, T28).
 
 ## Hoja de ruta
 
@@ -30,7 +30,7 @@ Aprobadas por el usuario el 2026-12-19, con las decisiones 45 a 52. Las de los p
 - [x] **T25.** Modo cancha: pantalla propia sin menú, con acceso desde el inicio y el armado; bloques con anterior y siguiente, animación con nombres (reproducir, pausar, paso a paso, repetir y velocidad) y cancha ajustada al ancho y al alto. Incluye la guía para abrir la app en la tablet. Hecho: `ModoCancha.tsx` en `/entrenamientos/:id/cancha` fuera de `Marco`, hook `useReproduccion.ts` compartido con `AnimacionBloque.tsx`, accesos "Abrir en la cancha" en `Entrenamiento.tsx` y `ProximoEntrenamiento.tsx`, y guía para la tablet en `PROJECT_MAP.md`.
 - [x] **T26.** Cronómetro por bloque, pantalla completa y pantalla siempre encendida. Hecho: `useCronometroBloques.ts` (cuenta regresiva con tiempo de más sin sonido, cuenta hacia arriba sin duración, arranque manual, pausa, reinicio y tiempo conservado por bloque), barra del cronómetro en `ModoCancha.tsx`, botón de pantalla completa (Fullscreen API + `fullscreenchange`) y Screen Wake Lock con liberación al salir y readquisición al volver visible, ambos con degradación silenciosa.
 - [x] **T27.** Dibujo a mano alzada sobre la cancha, con el dedo o un lápiz: tres colores, deshacer y borrar todo. Hecho: `trazosLibres.ts` y `CapaDibujoLibre.tsx` (capa SVG `28 × 15` con Pointer Events y `touch-action: none`, tres colores —rojo, azul y amarillo—, deshacer y borrar todo) integrados en `ModoCancha.tsx` solo en bloques con ejercicio, conviviendo con animación, cronómetro y pantalla completa, con borrado automático al cambiar de bloque o salir y sin guardar en el servidor.
-- [ ] **T28.** App instalable: ícono, instalación en la tablet y apertura sin red; tiempo límite en los pedidos de la web.
+- [x] **T28.** App instalable: ícono, instalación en la tablet y apertura sin red; tiempo límite en los pedidos de la web. Hecho: `vite-plugin-pwa`, íconos opacos en `web/public/`, manifiesto en español y SW con precache del app shell sin cachear `/api/*` ni `/actuator/*`, MIME `application/manifest+json` para `.webmanifest` en `SpaConfig.java`, y timeout de 15 s con `AbortController` y limpieza de timers en `web/src/api/cliente.ts` + `errorDeTiempoAgotado()`.
 - [ ] **T29.** Descarga de los próximos entrenamientos, aviso "Listo para usar sin internet" y cierre de sesión sin red.
 - [ ] **T30.** Uso sin conexión: entrar sin red, ver los entrenamientos descargados y abrir el modo cancha desde la copia.
 - [ ] **T31.** Cierre del paso 4: revisión y prueba a mano en la tablet, también en modo avión.
@@ -44,7 +44,6 @@ Aprobadas por el usuario el 2026-12-19, con las decisiones 45 a 52. Las de los p
 ### Paso 4 (uso sin conexión)
 
 - Si "Cerrar sesión" falla por falta de red, la web va al login sin avisar, pero la cookie sigue viva: al recargar con red, la sesión vuelve. Se resuelve en T29.
-- Los pedidos de la web no tienen tiempo límite: con mala señal, la pantalla puede quedar cargando. Se resuelve en T28.
 
 ### Paso 6 (antes de publicar)
 
@@ -68,6 +67,8 @@ Aprobadas por el usuario el 2026-12-19, con las decisiones 45 a 52. Las de los p
 - En el editor y en el armado del entrenamiento, cerrar o recargar la pestaña antes del guardado automático pierde el último cambio, y si al salir hacia otra pantalla falla el guardado (el que se hace al salir o el que estaba en curso) no hay aviso.
 - jsdom no trae `ResizeObserver`, que usa el `SegmentedControl` de Mantine: `Calendario.test.tsx` y `Entrenamiento.test.tsx` lo reemplazan cada uno por su cuenta; conviene pasarlo a `web/src/test/setup.ts`.
 - Si se borra un ejercicio, una jugadora o un equipo justo mientras otro pedido lo está usando, la API podría responder 500 en lugar de 404 o 409: `EntrenamientoService` y `EquipoService.crearJugadora` no capturan el error de la base. Visto al leer el código, sin reproducir; muy improbable con un solo usuario.
+- En `web/dist/sw.js`, los íconos y `manifest.webmanifest` aparecen duplicados en la lista de precache de Workbox (solapamiento entre `globPatterns`, `includeAssets` y el manifiesto).
+- `npm install` / `npm ci` muestra el aviso `deprecated glob@11.1.0` proveniente de las dependencias de `vite-plugin-pwa`.
 
 ### Se dejan así
 

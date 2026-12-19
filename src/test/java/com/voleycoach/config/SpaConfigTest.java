@@ -1,16 +1,22 @@
 package com.voleycoach.config;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.forwardedUrl;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.tomcat.servlet.TomcatServletWebServerFactory;
+import org.springframework.boot.web.server.WebServerFactoryCustomizer;
+import org.springframework.boot.web.server.servlet.ConfigurableServletWebServerFactory;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.web.servlet.MockMvc;
@@ -32,6 +38,10 @@ class SpaConfigTest {
 
     @Autowired
     private LoginService loginService;
+
+    @Autowired
+    @Qualifier("mimeManifest")
+    private WebServerFactoryCustomizer<ConfigurableServletWebServerFactory> mimeManifest;
 
     @Test
     void laRaizLlevaAlIndex() throws Exception {
@@ -59,6 +69,30 @@ class SpaConfigTest {
                     .andExpect(status().isNotFound())
                     .andExpect(content().string(not(containsString(INDEX))));
         }
+    }
+
+    @Test
+    void losArchivosDeLaPwaSeSirvenSinLoginYConHeadersAdecuados() throws Exception {
+        mvc.perform(get("/manifest.webmanifest"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", "no-cache"))
+                .andExpect(content().string(containsString("Voley Coach")))
+                .andExpect(content().string(not(containsString(INDEX))));
+        mvc.perform(get("/sw.js"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Content-Type", containsString("javascript")))
+                .andExpect(header().string("Cache-Control", "no-cache"))
+                .andExpect(content().string(containsString("sw de prueba")))
+                .andExpect(content().string(not(containsString(INDEX))));
+    }
+
+    @Test
+    void elServidorRegistraElMimeDeWebmanifest() {
+        TomcatServletWebServerFactory fabrica = new TomcatServletWebServerFactory();
+        mimeManifest.customize(fabrica);
+        assertThat(fabrica.getSettings().getMimeMappings().get("webmanifest"))
+                .isEqualTo("application/manifest+json");
+        assertThat(fabrica.getSettings().getMimeMappings().get("js")).contains("javascript");
     }
 
     @Test
