@@ -1190,4 +1190,154 @@ describe('Registro', () => {
     expect(screen.queryByRole('button', { name: 'Marcar como realizado' })).not.toBeInTheDocument()
     expect(pedidos).toHaveLength(0)
   })
+
+  it('ante un 409 al marcar como realizado permite conservar entera la versión de este dispositivo sin combinar', async () => {
+    const fechaHoy = hoy()
+    const base = registro({ fecha: fechaHoy, version: 1 })
+    const delOtro = registro({
+      fecha: fechaHoy,
+      version: 4,
+      estado: 'PLANIFICADO',
+      notaGeneral: 'Del otro dispositivo',
+      bloques: [bloqueEjercicio({ hecho: false, minutosReales: 55 }), bloqueLibre()],
+      jugadoras: [
+        {
+          jugadoraId: 1,
+          nombre: 'Ana',
+          numero: 7,
+          puesto: 'PUNTA',
+          activa: true,
+          asistencia: 'AUSENTE',
+          nota: 'Nota del otro',
+        },
+      ],
+    })
+    await guardarCopiaLocal(1, [entrenamientoCopia({ fecha: fechaHoy })], { registros: [base] })
+
+    let gets = 0
+    let puts = 0
+    const pedidos = apiFalsa({
+      [`GET ${RUTA}`]: () => (++gets === 1 ? json(base) : json(delOtro)),
+      [`PUT ${RUTA}`]: (p) => {
+        puts += 1
+        if (puts === 1) {
+          return problema(409, 'Conflict', 'Modificado en otro dispositivo')
+        }
+        const cuerpo = p.cuerpo as RegistroRequest
+        return json(
+          registro({
+            fecha: fechaHoy,
+            version: 5,
+            estado: cuerpo.realizado ? 'REALIZADO' : 'PLANIFICADO',
+            notaGeneral: cuerpo.notaGeneral,
+            bloques: base.bloques.map((b) => {
+              const enviado = cuerpo.bloques.find((x) => x.bloqueId === b.bloqueId)
+              return enviado ? { ...b, hecho: enviado.hecho, minutosReales: enviado.minutosReales } : b
+            }),
+            jugadoras: base.jugadoras.map((j) => {
+              const enviado = cuerpo.jugadoras.find((x) => x.jugadoraId === j.jugadoraId)
+              return enviado
+                ? { ...j, asistencia: enviado.asistencia, nota: enviado.nota }
+                : { ...j, asistencia: null, nota: null }
+            }),
+          }),
+        )
+      },
+    })
+
+    montarConSesion({
+      estado: 'con-sesion',
+      usuario: { id: 1, rol: 'COACH', debeCambiarPassword: false },
+    })
+    await screen.findByRole('heading', { level: 1, name: 'Registro — Sub 16' })
+
+    fireEvent.change(screen.getByLabelText('Nota general'), { target: { value: 'Versión local completa' } })
+    fireEvent.change(bloque('Bloque 1: Saque').getByLabelText('Minutos reales'), { target: { value: '18' } })
+    fireEvent.click(jugadora('Ana').getByRole('button', { name: 'Presente' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Marcar como realizado' }))
+
+    expect(await screen.findByText('Otro dispositivo guardó este registro', {}, { timeout: 4000 })).toBeInTheDocument()
+    await waitFor(async () => expect((await leerRegistroPendiente(1, 1))?.conflicto).toBe(true))
+
+    fireEvent.click(screen.getByRole('button', { name: 'Usar la versión de este dispositivo' }))
+
+    await waitFor(() => expect(estadoGuardado()).toHaveTextContent('Guardado'))
+    await waitFor(async () => expect(await leerRegistroPendiente(1, 1)).toBeNull())
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Nota general')).toHaveValue('Versión local completa')
+    expect(bloque('Bloque 1: Saque').getByLabelText('Minutos reales')).toHaveValue('18')
+    expect(bloque('Bloque 1: Saque').getByRole('switch', { name: 'Hecho' })).toBeChecked()
+    expect(jugadora('Ana').getByRole('button', { name: 'Presente' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByText('Realizado')).toBeInTheDocument()
+
+    const putResolucion = de(pedidos, 'PUT')[1]
+    expect(putResolucion.cuerpo).toMatchObject({
+      version: 4,
+      realizado: true,
+      notaGeneral: 'Versión local completa',
+      bloques: [
+        { bloqueId: 11, hecho: true, minutosReales: 18 },
+        { bloqueId: 12, hecho: true, minutosReales: null },
+      ],
+      jugadoras: [{ jugadoraId: 1, asistencia: 'PRESENTE', nota: null }],
+    })
+    expect((await leerRegistroLocal(1, 1))?.version).toBe(5)
+    expect((await leerRegistroLocal(1, 1))?.notaGeneral).toBe('Versión local completa')
+  })
+
+  it('con un pendiente marcado en conflicto en segundo plano permite elegir cualquiera de las dos versiones enteras', async () => {
+    const fechaHoy = hoy()
+    const baseServidor = registro({
+      fecha: fechaHoy,
+      version: 7,
+      estado: 'PLANIFICADO',
+      notaGeneral: 'Servidor v7',
+      bloques: [bloqueEjercicio({ hecho: false, minutosReales: 30 }), bloqueLibre()],
+    })
+    await guardarCopiaLocal(1, [entrenamientoCopia({ fecha: fechaHoy })], { registros: [baseServidor] })
+    await guardarRegistroPendiente(
+      1,
+      1,
+      {
+        notaGeneral: 'Borrador offline v1',
+        realizado: true,
+        version: 1,
+        bloques: [
+          { bloqueId: 11, hecho: true, minutosReales: 14 },
+          { bloqueId: 12, hecho: true, minutosReales: null },
+        ],
+        jugadoras: [{ jugadoraId: 1, asistencia: 'TARDE', nota: 'Tráfico' }],
+      },
+      { registroBase: baseServidor, conflicto: true },
+    )
+
+    apiFalsa({
+      [`GET ${RUTA}`]: json(baseServidor),
+      [`PUT ${RUTA}`]: problema(500, 'Internal Server Error', 'Falló al guardar'),
+    })
+
+    montarConSesion({
+      estado: 'con-sesion',
+      usuario: { id: 1, rol: 'COACH', debeCambiarPassword: false },
+    })
+
+    expect(await screen.findByText('Otro dispositivo guardó este registro')).toBeInTheDocument()
+    expect(screen.getByLabelText('Nota general')).toHaveValue('Borrador offline v1')
+    expect(screen.getByText('Realizado')).toBeInTheDocument()
+
+    // Si falla el reintento, mantiene el conflicto y el pendiente local.
+    fireEvent.click(screen.getByRole('button', { name: 'Usar la versión de este dispositivo' }))
+    expect(await screen.findByText('Falló al guardar')).toBeInTheDocument()
+    expect((await leerRegistroPendiente(1, 1))?.conflicto).toBe(true)
+
+    // Al elegir la versión guardada, descarta el pendiente y carga entera la del servidor.
+    fireEvent.click(screen.getByRole('button', { name: 'Cargar la versión guardada' }))
+    await waitFor(() => expect(screen.getByLabelText('Nota general')).toHaveValue('Servidor v7'))
+    await waitFor(async () => expect(await leerRegistroPendiente(1, 1)).toBeNull())
+    expect(bloque('Bloque 1: Saque').getByLabelText('Minutos reales')).toHaveValue('30')
+    expect(bloque('Bloque 1: Saque').getByRole('switch', { name: 'Hecho' })).not.toBeChecked()
+    expect(screen.getByText('Planificado')).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(estadoGuardado()).toHaveTextContent('Guardado')
+  })
 })

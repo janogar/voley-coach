@@ -628,7 +628,7 @@ export async function guardarRegistroPendiente(
     return null
   }
 
-  const tx = db.transaction(['estado', 'registrosPendientes'], 'readwrite')
+  const tx = db.transaction(['estado', 'registros', 'registrosPendientes'], 'readwrite')
   const meta = await tx.objectStore('estado').get(CLAVE_META)
   if (meta !== undefined && meta.usuarioId !== usuarioId) {
     await tx.done
@@ -640,11 +640,19 @@ export async function guardarRegistroPendiente(
   const existente = todos.find((p) => p.entrenamientoId === entrenamientoId && p.usuarioId === usuarioId)
   const maxOrden = todos.reduce((max, p) => (p.orden > max ? p.orden : max), 0)
 
+  let registroBase = opciones?.registroBase ?? existente?.registroBase
+  if (registroBase === undefined) {
+    const copiaLocal = await tx.objectStore('registros').get(entrenamientoId)
+    if (copiaLocal !== undefined && copiaLocal.usuarioId === usuarioId) {
+      registroBase = copiaLocal.registro
+    }
+  }
+
   const nuevo: RegistroPendienteLocal = {
     entrenamientoId,
     usuarioId,
     cuerpo,
-    registroBase: opciones?.registroBase ?? existente?.registroBase,
+    registroBase,
     actualizadoEn: opciones?.actualizadoEn ?? new Date().toISOString(),
     orden: existente ? existente.orden : maxOrden + 1,
     revision: (existente?.revision ?? 0) + 1,

@@ -1,5 +1,11 @@
 import { createContext, useContext } from 'react'
 
+export interface ResumenRegistroConflicto {
+  entrenamientoId: number
+  equipoNombre: string | null
+  fecha: string | null
+}
+
 export interface EstadoCopiaOffline {
   /** true cuando hay una copia local sincronizada para el usuario actual. */
   listo: boolean
@@ -11,6 +17,8 @@ export interface EstadoCopiaOffline {
   pendientes: number
   /** Cantidad de registros pendientes marcados en conflicto (409). */
   conflictos: number
+  /** Registros pendientes actualmente en conflicto para enlazarlos desde el marco. */
+  registrosEnConflicto: ResumenRegistroConflicto[]
 }
 
 export const ESTADO_OFFLINE_INICIAL: EstadoCopiaOffline = {
@@ -19,6 +27,7 @@ export const ESTADO_OFFLINE_INICIAL: EstadoCopiaOffline = {
   actualizadoEn: null,
   pendientes: 0,
   conflictos: 0,
+  registrosEnConflicto: [],
 }
 
 export const ContextoOffline = createContext<EstadoCopiaOffline>(ESTADO_OFFLINE_INICIAL)

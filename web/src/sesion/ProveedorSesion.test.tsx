@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
 
 import { MantineProvider } from '@mantine/core'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { StrictMode, type ReactNode } from 'react'
 import { RouterProvider } from 'react-router/dom'
 import { createMemoryRouter } from 'react-router'
@@ -325,6 +325,19 @@ describe('ProveedorSesion', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Menú del usuario' }))
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Cerrar sesión' }))
 
+    const modal = await screen.findByRole('dialog', { name: 'Cerrar sesión con cambios sin enviar' })
+    expect(modal).toHaveTextContent('se van a perder')
+    fireEvent.click(within(modal).getByRole('button', { name: 'Cancelar' }))
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: 'Cerrar sesión con cambios sin enviar' })).not.toBeInTheDocument(),
+    )
+    expect(await leerRegistrosPendientes(1)).toHaveLength(1)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Menú del usuario' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Cerrar sesión' }))
+    const modalConfirm = await screen.findByRole('dialog', { name: 'Cerrar sesión con cambios sin enviar' })
+    fireEvent.click(within(modalConfirm).getByRole('button', { name: 'Cerrar sesión igual' }))
+
     expect(await screen.findByRole('button', { name: 'Entrar' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/login')
     expect(await leerEstadoCopiaLocal()).toBeNull()
@@ -643,5 +656,37 @@ describe('ProveedorSesion', () => {
     await waitFor(() => expect(pedidos.some((p) => p.metodo === 'PUT' && p.ruta === '/api/entrenamientos/10/registro')).toBe(true))
     await waitFor(async () => expect(await leerRegistroPendiente(10, 1)).toBeNull())
     expect(await screen.findByRole('status')).toHaveTextContent('Guardado')
+  })
+
+  it('al reconectar y recibir 409 en segundo plano muestra "Cambios sin enviar" y el enlace al conflicto en Marco', async () => {
+    const e1 = resumenPrueba({ id: 10, equipoNombre: 'Sub 16', fecha: hoy(), hora: '19:00' })
+    await guardarCopiaLocal(1, [completoPrueba(e1)], { registros: [registroPrueba(e1, { version: 1 })] })
+    await guardarRegistroPendiente(
+      1,
+      10,
+      { notaGeneral: 'Offline', realizado: true, version: 1, bloques: [], jugadoras: [] },
+      { registroBase: registroPrueba(e1, { version: 1 }) },
+    )
+    let redCaida = true
+    apiFalsa({
+      'POST /api/auth/refresh': () => (redCaida ? new TypeError('sin red') : sesionCon(jwt({ sub: '1' }))),
+      'PUT /api/entrenamientos/10/registro': problema(409, 'Conflict', 'Choque entre dispositivos'),
+      [RUTA_VENTANA()]: json([e1]),
+      'GET /api/entrenamientos/10': json(completoPrueba(e1)),
+      'GET /api/entrenamientos/10/registro': json(registroPrueba(e1, { version: 3, notaGeneral: 'Otro' })),
+    })
+
+    montar('/', true)
+    expect(await screen.findByRole('heading', { name: 'Entrenamientos descargados' })).toBeInTheDocument()
+    expect(await screen.findByText('Cambios sin enviar')).toBeInTheDocument()
+
+    redCaida = false
+    window.dispatchEvent(new Event('online'))
+
+    expect(await screen.findByText('Página privada')).toBeInTheDocument()
+    expect(await screen.findByText('Cambios sin enviar')).toBeInTheDocument()
+    const alerta = await screen.findByRole('alert')
+    expect(alerta).toHaveTextContent('Otro dispositivo guardó un registro')
+    expect(within(alerta).getByRole('link', { name: /Sub 16/ })).toHaveAttribute('href', '/entrenamientos/10/registro')
   })
 })

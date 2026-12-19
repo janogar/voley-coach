@@ -2,6 +2,13 @@
 
 Una entrada breve por sesión de trabajo, escrita con `/cierre`. La más nueva va primero.
 
+## 2026-12-19 — T37. Avisos: cambios sin enviar, cierre de sesión con pendientes y choque entre dispositivos
+
+- **Objetivo:** mostrar el aviso visible "Cambios sin enviar" cuando hay registros pendientes (online y en `modo-offline`), pedir confirmación antes de cerrar sesión con pendientes y ofrecer la resolución completa ante choque `409` entre dispositivos (sin combinar versiones).
+- **Resultado:** agregado `registrosEnConflicto` a `web/src/offline/contexto.ts` y `ProveedorSesion.tsx`, y respaldo de `registroBase` desde la copia local en `guardarRegistroPendiente` (`copiaLocal.ts`); en `Marco.tsx` y `VistaOffline.tsx` se agregó el badge "Cambios sin enviar", el modal de confirmación al cerrar sesión con cambios pendientes (cancelar conserva todo; confirmar cierra y borra), el aviso con enlace directo a registros en conflicto en `Marco` y etiquetas de estado en `VistaOffline`; en `Registro.tsx` se completó la resolución ante `409` permitiendo elegir entera la versión de este dispositivo o la ya guardada (sin combinar), preservando el estado deseado y limpiando el pendiente. Actualizados `PROJECT_MAP.md`, `CURRENT_STATE.md` y preparada T38 en `NEXT_ACTION.md`.
+- **Verificaciones:** `npm run lint` sin errores; `./mvnw clean verify` en verde (`BUILD SUCCESS`: 163 tests del backend y 445/445 de Vitest en 29 archivos; 608 tests en total). Sin prueba manual en navegador.
+- **Pendientes:** ninguno.
+
 ## 2026-12-19 — T36. Registro sin conexión
 
 - **Objetivo:** descargar los registros junto con la copia local, guardar cambios del registro en un almacén aparte del dispositivo, enviarlos automáticamente en orden al volver la red y abrir el registro desde `ModoCancha`, `VistaOffline` y `modo-offline`.

@@ -2,14 +2,14 @@
 
 En qué punto está el proyecto. Se actualiza al cerrar cada tarea, en el mismo commit.
 
-**Última actualización:** 2026-12-19, se cerró T36 (registro sin conexión). Siguiente: T37.
+**Última actualización:** 2026-12-19, se cerró T37 (avisos de cambios sin enviar, cierre con pendientes y choque 409). Siguiente: T38.
 
 ## Resumen
 
 - **Paso actual:** 5 (registro: qué se hizo, asistencia y notas).
-- **Tarea actual:** T37, avisos de cambios sin enviar, cierre de sesión con pendientes y choque entre dispositivos (ver `NEXT_ACTION.md`).
+- **Tarea actual:** T38, tiempos del cronómetro en el registro (ver `NEXT_ACTION.md`).
 - **Rama de trabajo:** `desarrollo`. Repositorio privado `janogar/voley-coach` conectado como `origin`; todavía no se subió nada.
-- **Tests:** 163 del backend y 437 de Vitest en verde (en `./mvnw clean verify`), y `npm run lint` sin errores (2026-12-19, T36).
+- **Tests:** 163 del backend y 445 de Vitest en verde (en `./mvnw clean verify`), y `npm run lint` sin errores (2026-12-19, T37).
 
 ## Hoja de ruta
 
@@ -31,7 +31,7 @@ Aprobadas por el usuario el 2026-12-19, con las decisiones 53 a 60. Las del paso
 - [x] **T34.** Pantalla de registro con conexión: bloques, nota general, marcar como realizado y volver a planificado. Se abre desde el armado y el calendario, que muestran el estado "realizado"; el armado queda de solo lectura. Hecho: tipos de registro y `REALIZADO` en `web/src/entrenamientos/tipos.ts`, ruta `/entrenamientos/:id/registro` y pantalla `Registro.tsx` con guardado automático secuencial, 409 con recarga y solo lectura en `CANCELADO`, estado `Realizado` y acceso al registro en `Calendario.tsx` y `Entrenamiento.tsx` (con plan de solo lectura), y 19 tests nuevos de Vitest.
 - [x] **T35.** Asistencia y notas por jugadora en la pantalla de registro. Hecho: sección de asistencia y notas individuales en `web/src/paginas/Registro.tsx` (jugadoras activas y dadas de baja con datos, `Presente`/`Ausente`/`Tarde` desmarcables, "Todas presentes", nota desplegable hasta 2000 caracteres recortada, guardado automático secuencial, recarga en 409 y solo lectura en `CANCELADO`), y tests nuevos en `web/src/paginas/Registro.test.tsx`.
 - [x] **T36.** Registro sin conexión: descarga, cambios guardados en el dispositivo aparte de la copia local y envío al volver la red. Se abre también desde el modo cancha y la lista sin conexión. Hecho: IndexedDB v2 en `web/src/offline/copiaLocal.ts` con almacenes separados `registros` y `registrosPendientes` (planificados `hoy..+14`, realizados de hoy y pendientes de días anteriores, ocultado/borrado por sesión), envío ordenado y descarga conjunta en `sincronizar.ts`, ruta `/entrenamientos/:id/registro` habilitada en `modo-offline` (`RequiereSesion.tsx` y `ProveedorSesion.tsx`), guardado local-first y carga offline en `Registro.tsx`, accesos `Abrir registro` en `ModoCancha.tsx` y `VistaOffline.tsx`, y tests nuevos de Vitest.
-- [ ] **T37.** Avisos: cambios sin enviar, cierre de sesión con pendientes y choque entre dispositivos.
+- [x] **T37.** Avisos: cambios sin enviar, cierre de sesión con pendientes y choque entre dispositivos. Hecho: badge "Cambios sin enviar" y confirmación de cierre de sesión con pendientes en `Marco.tsx` y `VistaOffline.tsx`, `registrosEnConflicto` en `contexto.ts` y `ProveedorSesion.tsx` con aviso y enlace directo desde `Marco.tsx`, respaldo de `registroBase` en `copiaLocal.ts`, resolución completa ante `409` en `Registro.tsx` (elegir entera la versión de este dispositivo o la ya guardada, sin combinar) y tests nuevos en Vitest.
 - [ ] **T38.** Tiempos del cronómetro en el registro.
 - [ ] **T39.** Últimos realizados en el inicio.
 - [ ] **T40.** Cierre del paso 5: revisión y prueba a mano, también sin internet.

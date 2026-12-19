@@ -1,14 +1,55 @@
+import 'fake-indexeddb/auto'
+
 import { MantineProvider } from '@mantine/core'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { createMemoryRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { obtenerToken } from './api/sesion'
+import type { RegistroResponse } from './entrenamientos/tipos'
 import { Marco } from './Marco'
+import {
+  borrarCopiaLocal,
+  cerrarBaseLocal,
+  eliminarRegistroPendiente,
+  guardarRegistroPendiente,
+  leerRegistrosPendientes,
+} from './offline/copiaLocal'
+import { invalidarSincronizacion } from './offline/sincronizar'
 import { ProveedorSesion } from './sesion/ProveedorSesion'
 import { RequiereSesion } from './sesion/RequiereSesion'
 import { apiFalsa, jwt, sesionCon } from './test/apiFalsa'
+
+function registroBasePrueba(parcial: Partial<RegistroResponse> = {}): RegistroResponse {
+  return {
+    entrenamientoId: 7,
+    equipoId: 1,
+    equipoNombre: 'Sub 18',
+    fecha: '2026-12-18',
+    hora: '19:00',
+    objetivo: 'Defensa',
+    estado: 'PLANIFICADO',
+    notaGeneral: null,
+    version: 1,
+    creadoEn: '2026-12-01T10:00:00Z',
+    actualizadoEn: '2026-12-01T10:00:00Z',
+    bloques: [],
+    jugadoras: [],
+    ...parcial,
+  }
+}
+
+beforeEach(async () => {
+  invalidarSincronizacion()
+  await borrarCopiaLocal()
+})
+
+afterEach(async () => {
+  invalidarSincronizacion()
+  await borrarCopiaLocal()
+  await cerrarBaseLocal()
+})
 
 function montar(inicial = '/') {
   const router = createMemoryRouter(
@@ -29,6 +70,7 @@ function montar(inicial = '/') {
                   { path: '/equipos', element: <p>Pantalla de equipos</p> },
                   { path: '/equipos/:id', element: <p>Pantalla de un equipo</p> },
                   { path: '/entrenamientos/:id', element: <p>Pantalla de un entrenamiento</p> },
+                  { path: '/entrenamientos/:id/registro', element: <p>Pantalla de registro</p> },
                 ],
               },
               { path: '/cambiar-password', element: <p>Pantalla de cambio</p> },
@@ -133,5 +175,93 @@ describe('Marco', () => {
     expect(await screen.findByText('Pantalla de login')).toBeInTheDocument()
     expect(pedidos.some((p) => p.metodo === 'POST' && p.ruta === '/api/auth/logout')).toBe(true)
     await waitFor(() => expect(obtenerToken()).toBeNull())
+  })
+
+  it('muestra "Cambios sin enviar" cuando hay registros pendientes y lo oculta al limpiarlos', async () => {
+    apiFalsa({ 'POST /api/auth/refresh': sesionCon(jwt({ sub: '1' })) })
+    await guardarRegistroPendiente(1, 7, {
+      notaGeneral: 'Pendiente local',
+      realizado: false,
+      version: 1,
+      bloques: [],
+      jugadoras: [],
+    })
+    montar()
+
+    expect(await screen.findByText('Pantalla de inicio')).toBeInTheDocument()
+    expect(await screen.findByText('Cambios sin enviar')).toBeInTheDocument()
+
+    await eliminarRegistroPendiente(7, 1)
+    await waitFor(() => expect(screen.queryByText('Cambios sin enviar')).not.toBeInTheDocument())
+  })
+
+  it('al cerrar sesión con cambios sin enviar pide confirmación; cancelar conserva todo y confirmar cierra y borra', async () => {
+    const pedidos = apiFalsa({
+      'POST /api/auth/refresh': sesionCon(jwt({ sub: '1' })),
+      'POST /api/auth/logout': new Response(null, { status: 204 }),
+    })
+    await guardarRegistroPendiente(1, 7, {
+      notaGeneral: 'Sin enviar',
+      realizado: true,
+      version: 1,
+      bloques: [],
+      jugadoras: [],
+    })
+    montar()
+    await screen.findByText('Pantalla de inicio')
+    expect(await screen.findByText('Cambios sin enviar')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Menú del usuario' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Cerrar sesión' }))
+
+    const modal = await screen.findByRole('dialog', { name: 'Cerrar sesión con cambios sin enviar' })
+    expect(modal).toHaveTextContent('se van a perder')
+
+    fireEvent.click(within(modal).getByRole('button', { name: 'Cancelar' }))
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: 'Cerrar sesión con cambios sin enviar' })).not.toBeInTheDocument(),
+    )
+    expect(screen.getByText('Pantalla de inicio')).toBeInTheDocument()
+    expect(pedidos.some((p) => p.ruta === '/api/auth/logout')).toBe(false)
+    expect(await leerRegistrosPendientes(1)).toHaveLength(1)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Menú del usuario' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Cerrar sesión' }))
+    const modalConfirm = await screen.findByRole('dialog', { name: 'Cerrar sesión con cambios sin enviar' })
+    fireEvent.click(within(modalConfirm).getByRole('button', { name: 'Cerrar sesión igual' }))
+
+    expect(await screen.findByText('Pantalla de login')).toBeInTheDocument()
+    expect(pedidos.some((p) => p.metodo === 'POST' && p.ruta === '/api/auth/logout')).toBe(true)
+    expect(await leerRegistrosPendientes(1)).toEqual([])
+    await waitFor(() => expect(obtenerToken()).toBeNull())
+  })
+
+  it('cuando hay un registro en conflicto muestra un aviso con enlace directo y lo oculta al abrir esa ruta', async () => {
+    apiFalsa({ 'POST /api/auth/refresh': sesionCon(jwt({ sub: '1' })) })
+    await guardarRegistroPendiente(
+      1,
+      7,
+      {
+        notaGeneral: 'Choque',
+        realizado: true,
+        version: 1,
+        bloques: [],
+        jugadoras: [],
+      },
+      { registroBase: registroBasePrueba(), conflicto: true },
+    )
+    montar()
+
+    expect(await screen.findByText('Pantalla de inicio')).toBeInTheDocument()
+    expect(await screen.findByText('Cambios sin enviar')).toBeInTheDocument()
+    const alerta = await screen.findByRole('alert')
+    expect(alerta).toHaveTextContent('Otro dispositivo guardó un registro')
+
+    const enlace = within(alerta).getByRole('link', { name: /Sub 18/ })
+    expect(enlace).toHaveAttribute('href', '/entrenamientos/7/registro')
+    fireEvent.click(enlace)
+
+    expect(await screen.findByText('Pantalla de registro')).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument())
   })
 })

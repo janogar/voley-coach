@@ -228,7 +228,7 @@ function RegistroActivo({ id }: { id: number }) {
   const [intento, setIntento] = useState(0)
   const [estadoGuardado, setEstadoGuardado] = useState<EstadoGuardado>('guardado')
   const [errorGuardado, setErrorGuardado] = useState<string | null>(null)
-  const [recargando, setRecargando] = useState(false)
+  const [resolviendo, setResolviendo] = useState<'local' | 'servidor' | null>(null)
   const [cambiandoEstado, setCambiandoEstado] = useState(false)
   const [notasAbiertas, setNotasAbiertas] = useState<Set<number>>(() => new Set())
 
@@ -459,7 +459,7 @@ function RegistroActivo({ id }: { id: number }) {
           if (e instanceof ErrorApi && e.status === 409) {
             cancelarTimer()
             conflictoRef.current = true
-            realizadoObjetivoRef.current = null
+            realizadoObjetivoRef.current = realizado
             if (uid !== undefined) {
               void marcarConflictoRegistroPendiente(uid, id, revisionEnviada ?? undefined)
             }
@@ -560,6 +560,9 @@ function RegistroActivo({ id }: { id: number }) {
         cargadoRef.current = true
         if (pendiente !== null && cargado.estado !== 'CANCELADO') {
           const versionDesfasada = cargado.version !== pendiente.cuerpo.version
+          if (versionDesfasada && !pendiente.conflicto && usuarioId !== undefined) {
+            void marcarConflictoRegistroPendiente(usuarioId, id, pendiente.revision)
+          }
           cargarConPendiente(cargado, pendiente, versionDesfasada)
           setNoEncontrado(false)
           setErrorCarga(null)
@@ -741,9 +744,12 @@ function RegistroActivo({ id }: { id: number }) {
 
   async function cargarVersionGuardada() {
     cancelarTimer()
-    setRecargando(true)
+    setResolviendo('servidor')
+    setErrorGuardado(null)
     try {
       const actual = await pedir<RegistroResponse>(`/api/entrenamientos/${id}/registro`)
+      if (!vigenteRef.current) return
+      await colaLocalRef.current
       if (!vigenteRef.current) return
       const uid = usuarioIdRef.current
       if (uid !== undefined) {
@@ -755,7 +761,56 @@ function RegistroActivo({ id }: { id: number }) {
       if (!vigenteRef.current) return
       setErrorGuardado(detalleDe(e))
     } finally {
-      if (vigenteRef.current) setRecargando(false)
+      if (vigenteRef.current) setResolviendo(null)
+    }
+  }
+
+  async function conservarVersionLocal() {
+    const borradorInicial = borradorRef.current
+    if (borradorInicial === null || !esValido(borradorInicial)) return
+    cancelarTimer()
+    setResolviendo('local')
+    setErrorGuardado(null)
+    try {
+      const actual = await pedir<RegistroResponse>(`/api/entrenamientos/${id}/registro`)
+      if (!vigenteRef.current) return
+      const uid = usuarioIdRef.current
+      if (actual.estado === 'CANCELADO') {
+        await colaLocalRef.current
+        if (!vigenteRef.current) return
+        if (uid !== undefined) {
+          await eliminarRegistroPendiente(id, uid)
+          await actualizarRegistroEnCopiaLocal(uid, actual)
+        }
+        cargar(actual)
+        return
+      }
+
+      const borradorActual = borradorRef.current
+      if (borradorActual === null || !esValido(borradorActual)) return
+      const realizado = realizadoObjetivoRef.current ?? estadoServidorRef.current === 'REALIZADO'
+      const cuerpo = cuerpoDe(borradorActual, realizado, actual.version)
+      const promesaPut = pedir<RegistroResponse>(`/api/entrenamientos/${id}/registro`, {
+        metodo: 'PUT',
+        cuerpo,
+      })
+      registrarGuardado(promesaPut)
+      const respuesta = await promesaPut
+      if (!vigenteRef.current) return
+      await colaLocalRef.current
+      if (!vigenteRef.current) return
+      if (uid !== undefined) {
+        await eliminarRegistroPendiente(id, uid)
+        await actualizarRegistroEnCopiaLocal(uid, respuesta)
+      }
+      cargar(respuesta)
+    } catch (e) {
+      if (!vigenteRef.current) return
+      conflictoRef.current = true
+      setEstadoGuardado('conflicto')
+      setErrorGuardado(detalleDe(e))
+    } finally {
+      if (vigenteRef.current) setResolviendo(null)
     }
   }
 
@@ -797,6 +852,7 @@ function RegistroActivo({ id }: { id: number }) {
   }
 
   const cancelado = cabecera.estado === 'CANCELADO'
+  const borradorValido = esValido(borrador)
   const badge = BADGE_ESTADO[cabecera.estado]
   const sinAccionEstado = cambiandoEstado || estadoGuardado === 'invalido' || estadoGuardado === 'conflicto'
 
@@ -884,21 +940,34 @@ function RegistroActivo({ id }: { id: number }) {
 
         {estadoGuardado === 'conflicto' && (
           <Alert color="red" role="alert" title="Otro dispositivo guardó este registro">
-            <Group justify="space-between" align="center" wrap="wrap">
+            <Stack gap="xs">
               <Text size="sm">
-                Se detuvo el guardado automático para no pisar los cambios guardados. Podés cargar la versión guardada
-                (se pierden los cambios de esta pantalla).
+                Se detuvo el guardado automático para no pisar cambios. Elegí qué versión queda entera (no se
+                combinan): la de este dispositivo o la ya guardada.
+                {esModoOffline ? ' Necesitás conexión a internet para resolver este conflicto.' : ''}
               </Text>
-              <Button
-                color="red"
-                variant="outline"
-                size="xs"
-                loading={recargando}
-                onClick={() => void cargarVersionGuardada()}
-              >
-                Cargar la versión guardada
-              </Button>
-            </Group>
+              <Group gap="xs" wrap="wrap">
+                <Button
+                  color="red"
+                  size="xs"
+                  loading={resolviendo === 'local'}
+                  disabled={resolviendo !== null || esModoOffline || !borradorValido}
+                  onClick={() => void conservarVersionLocal()}
+                >
+                  Usar la versión de este dispositivo
+                </Button>
+                <Button
+                  color="red"
+                  variant="outline"
+                  size="xs"
+                  loading={resolviendo === 'servidor'}
+                  disabled={resolviendo !== null || esModoOffline}
+                  onClick={() => void cargarVersionGuardada()}
+                >
+                  Cargar la versión guardada
+                </Button>
+              </Group>
+            </Stack>
           </Alert>
         )}
 
