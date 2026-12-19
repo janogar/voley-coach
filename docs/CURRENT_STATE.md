@@ -2,14 +2,14 @@
 
 En qué punto está el proyecto. Se actualiza al cerrar cada tarea, en el mismo commit.
 
-**Última actualización:** 2026-12-19, se cerró T30 (uso sin conexión: entrada sin red, entrenamientos descargados y modo cancha desde la copia local). Siguiente: T31.
+**Última actualización:** 2026-12-19, se cerró T31 y el paso 4 (modo cancha y uso sin conexión). Siguiente: T32.
 
 ## Resumen
 
-- **Paso actual:** 4 (modo cancha y uso sin conexión).
-- **Tarea actual:** T31, cierre del paso 4: revisión y prueba a mano en la tablet, también en modo avión (ver `NEXT_ACTION.md`).
+- **Paso actual:** 5 (registro: qué se hizo, asistencia y notas).
+- **Tarea actual:** T32, definir las tareas del paso 5 (ver `NEXT_ACTION.md`).
 - **Rama de trabajo:** `desarrollo`. Repositorio privado `janogar/voley-coach` conectado como `origin`; todavía no se subió nada.
-- **Tests:** 150 del backend y 404 de Vitest en verde con `./mvnw clean verify`, y `npm run lint` sin errores (2026-12-19, T30).
+- **Tests:** 150 del backend y 404 de Vitest en verde con `./mvnw clean verify`, y `npm run lint` sin errores (2026-12-19, T31).
 
 ## Hoja de ruta
 
@@ -18,26 +18,9 @@ En qué punto está el proyecto. Se actualiza al cerrar cada tarea, en el mismo 
 | 1 | Base del proyecto, usuarios y login | Terminado el 2026-12-17 |
 | 2 | Editor de ejercicios animado y biblioteca | Terminado el 2026-12-18 |
 | 3 | Equipos, jugadoras, entrenamientos y calendario | Terminado el 2026-12-19 |
-| 4 | Modo cancha y uso sin conexión | En curso |
-| 5 | Registro: qué se hizo, asistencia y notas | Pendiente |
+| 4 | Modo cancha y uso sin conexión | Terminado el 2026-12-19 |
+| 5 | Registro: qué se hizo, asistencia y notas | En curso |
 | 6 | Publicación en el servidor y copias de seguridad | Pendiente |
-
-## Paso 4: tareas
-
-Aprobadas por el usuario el 2026-12-19, con las decisiones 45 a 52. Las de los pasos 5 y 6 se definen al empezar cada paso. Las de los pasos 1 a 3 están en `HISTORIAL.md`.
-
-- [x] **T24.** Definir las tareas del paso 4. Hecho: decisiones 45 a 52 y lista de tareas del paso 4 (T24 a T31) aprobadas el 2026-12-19.
-- [x] **T25.** Modo cancha: pantalla propia sin menú, con acceso desde el inicio y el armado; bloques con anterior y siguiente, animación con nombres (reproducir, pausar, paso a paso, repetir y velocidad) y cancha ajustada al ancho y al alto. Incluye la guía para abrir la app en la tablet. Hecho: `ModoCancha.tsx` en `/entrenamientos/:id/cancha` fuera de `Marco`, hook `useReproduccion.ts` compartido con `AnimacionBloque.tsx`, accesos "Abrir en la cancha" en `Entrenamiento.tsx` y `ProximoEntrenamiento.tsx`, y guía para la tablet en `PROJECT_MAP.md`.
-- [x] **T26.** Cronómetro por bloque, pantalla completa y pantalla siempre encendida. Hecho: `useCronometroBloques.ts` (cuenta regresiva con tiempo de más sin sonido, cuenta hacia arriba sin duración, arranque manual, pausa, reinicio y tiempo conservado por bloque), barra del cronómetro en `ModoCancha.tsx`, botón de pantalla completa (Fullscreen API + `fullscreenchange`) y Screen Wake Lock con liberación al salir y readquisición al volver visible, ambos con degradación silenciosa.
-- [x] **T27.** Dibujo a mano alzada sobre la cancha, con el dedo o un lápiz: tres colores, deshacer y borrar todo. Hecho: `trazosLibres.ts` y `CapaDibujoLibre.tsx` (capa SVG `28 × 15` con Pointer Events y `touch-action: none`, tres colores —rojo, azul y amarillo—, deshacer y borrar todo) integrados en `ModoCancha.tsx` solo en bloques con ejercicio, conviviendo con animación, cronómetro y pantalla completa, con borrado automático al cambiar de bloque o salir y sin guardar en el servidor.
-- [x] **T28.** App instalable: ícono, instalación en la tablet y apertura sin red; tiempo límite en los pedidos de la web. Hecho: `vite-plugin-pwa`, íconos opacos en `web/public/`, manifiesto en español y SW con precache del app shell sin cachear `/api/*` ni `/actuator/*`, MIME `application/manifest+json` para `.webmanifest` en `SpaConfig.java`, y timeout de 15 s con `AbortController` y limpieza de timers en `web/src/api/cliente.ts` + `errorDeTiempoAgotado()`.
-- [x] **T29.** Descarga de los próximos entrenamientos, aviso "Listo para usar sin internet" y cierre de sesión sin red. Hecho: instaladas `idb` y `fake-indexeddb`, capa offline en `web/src/offline/` (`copiaLocal.ts`, `logoutPendiente.ts`, `sincronizar.ts`, `contexto.ts`), integración en `ProveedorSesion.tsx` (descarga automática al abrir, volver a la app y recuperar la red; ocultado al vencer sesión; borrado al salir o cambiar de usuario; y logout pendiente antes de `renovar()` y al reconectar) y aviso "Listo para usar sin internet" en `Marco.tsx`.
-- [x] **T30.** Uso sin conexión: entrar sin red, ver los entrenamientos descargados y abrir el modo cancha desde la copia. Hecho: estado `modo-offline` y `reintentarConexion` en `web/src/sesion/contexto.ts` y `ProveedorSesion.tsx` (entrada sin red con copia visible, reintento manual y recuperación automática con `online`), vista `web/src/offline/VistaOffline.tsx`, guardia en `RequiereSesion.tsx` que restringe el modo sin conexión a `/` y `/entrenamientos/:id/cancha`, y carga desde `leerEntrenamientoLocal` en `ModoCancha.tsx` (en modo sin conexión o ante fallo de red con copia visible).
-- [ ] **T31.** Cierre del paso 4: revisión y prueba a mano en la tablet, también en modo avión.
-
-**Librerías aprobadas:** `vite-plugin-pwa` (T28), `idb` (T29) y `fake-indexeddb`, solo para los tests (T29).
-
-**Queda para después:** asistencia, notas, tiempos reales, envío de cambios pendientes y aviso si dos dispositivos cambiaron lo mismo (paso 5); publicación en el servidor (paso 6); crear o editar sin conexión y guardar los dibujos a mano (sin paso asignado).
 
 ## Problemas conocidos
 
