@@ -1,7 +1,8 @@
-import { AppShell, Burger, Button, Group, Menu, NavLink, Text } from '@mantine/core'
+import { AppShell, Badge, Burger, Button, Group, Menu, NavLink, Text } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router'
 
+import { useEstadoOffline } from './offline/contexto'
 import { useSesion } from './sesion/contexto'
 
 const ENLACES = [
@@ -20,6 +21,7 @@ function activo(ruta: string, pathname: string): boolean {
 
 export function Marco() {
   const { salir } = useSesion()
+  const { listo } = useEstadoOffline()
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const [menuAbierto, { toggle, close }] = useDisclosure(false)
@@ -36,17 +38,24 @@ export function Marco() {
             <Burger opened={menuAbierto} onClick={toggle} hiddenFrom="sm" size="sm" aria-label="Abrir o cerrar el menú" />
             <Text fw={700}>Voley Coach</Text>
           </Group>
-          <Menu position="bottom-end">
-            <Menu.Target>
-              <Button variant="default" aria-label="Menú del usuario">
-                Mi cuenta
-              </Button>
-            </Menu.Target>
-            <Menu.Dropdown>
-              <Menu.Item onClick={() => navigate('/cambiar-password')}>Cambiar contraseña</Menu.Item>
-              <Menu.Item onClick={() => void salir()}>Cerrar sesión</Menu.Item>
-            </Menu.Dropdown>
-          </Menu>
+          <Group gap="sm">
+            {listo && (
+              <Badge variant="light" color="green" role="status">
+                Listo para usar sin internet
+              </Badge>
+            )}
+            <Menu position="bottom-end">
+              <Menu.Target>
+                <Button variant="default" aria-label="Menú del usuario">
+                  Mi cuenta
+                </Button>
+              </Menu.Target>
+              <Menu.Dropdown>
+                <Menu.Item onClick={() => navigate('/cambiar-password')}>Cambiar contraseña</Menu.Item>
+                <Menu.Item onClick={() => void salir()}>Cerrar sesión</Menu.Item>
+              </Menu.Dropdown>
+            </Menu>
+          </Group>
         </Group>
       </AppShell.Header>
       <AppShell.Navbar p="md">

@@ -5,6 +5,15 @@ import { Outlet, useNavigate } from 'react-router'
 import { cerrarSesion, renovar } from '../api/cliente'
 import { ErrorApi, detalleDe } from '../api/errores'
 import { alTerminarSesion, borrarToken, guardarToken, obtenerToken } from '../api/sesion'
+import { ContextoOffline, ESTADO_OFFLINE_INICIAL, type EstadoCopiaOffline } from '../offline/contexto'
+import { borrarCopiaLocal, ocultarCopiaLocal, prepararUsuarioEnCopia } from '../offline/copiaLocal'
+import {
+  completarLogoutPendiente,
+  hayLogoutPendiente,
+  limpiarLogoutPendiente,
+  marcarLogoutPendiente,
+} from '../offline/logoutPendiente'
+import { invalidarSincronizacion, sincronizarCopiaLocal } from '../offline/sincronizar'
 import { ContextoSesion, type EstadoSesion, type Sesion } from './contexto'
 import { leerToken } from './token'
 
@@ -27,11 +36,23 @@ export function ProveedorSesion() {
   const navigate = useNavigate()
   const [sesion, setSesion] = useState<EstadoSesion>({ estado: 'cargando' })
   const [intento, setIntento] = useState(0)
+  const [copiaOffline, setCopiaOffline] = useState<{ usuarioId: number; estado: EstadoCopiaOffline } | null>(
+    null,
+  )
 
   useEffect(() => {
     // StrictMode monta dos veces: las dos llamadas esperan la misma promesa
-    // de renovar(), así que sale un solo refresh.
+    // de renovar() o completarLogoutPendiente(), así que sale un solo pedido.
     let vigente = true
+    if (hayLogoutPendiente()) {
+      void borrarCopiaLocal()
+      void completarLogoutPendiente().then(() => {
+        if (vigente) setSesion({ estado: 'sin-sesion', motivo: 'salio' })
+      })
+      return () => {
+        vigente = false
+      }
+    }
     renovar().then(
       () => {
         if (vigente) setSesion(estadoDelToken())
@@ -39,6 +60,8 @@ export function ProveedorSesion() {
       (error: unknown) => {
         if (!vigente) return
         if (error instanceof ErrorApi && error.status === 401) {
+          invalidarSincronizacion()
+          void ocultarCopiaLocal()
           setSesion({ estado: 'sin-sesion' })
         } else {
           setSesion({ estado: 'sin-conexion', detalle: detalleDe(error) })
@@ -50,10 +73,13 @@ export function ProveedorSesion() {
     }
   }, [intento])
 
-  // Un refresh que falla en medio de la sesión la termina: el login muestra el aviso.
+  // Un refresh que falla en medio de la sesión la termina: oculta la copia local y avisa en el login.
   useEffect(
     () =>
       alTerminarSesion(() => {
+        invalidarSincronizacion()
+        void ocultarCopiaLocal()
+        setCopiaOffline(null)
         setSesion((anterior) =>
           anterior.estado === 'con-sesion' ? { estado: 'sin-sesion', motivo: 'terminada' } : anterior,
         )
@@ -61,16 +87,94 @@ export function ProveedorSesion() {
     [],
   )
 
+  // Al recuperar la red, completa cualquier logout que haya quedado pendiente sin conexión.
+  useEffect(() => {
+    const alVolverLaRed = () => {
+      if (hayLogoutPendiente()) {
+        void completarLogoutPendiente()
+      }
+    }
+    window.addEventListener('online', alVolverLaRed)
+    return () => {
+      window.removeEventListener('online', alVolverLaRed)
+    }
+  }, [])
+
+  // Con sesión activa: prepara la copia del usuario (borra la de otro o muestra la propia oculta)
+  // y mantiene los próximos 14 días sincronizados al abrir, volver a la app o recuperar la red.
+  useEffect(() => {
+    if (sesion.estado !== 'con-sesion') {
+      return
+    }
+    const { id: usuarioId, debeCambiarPassword } = sesion.usuario
+    let vigente = true
+
+    if (debeCambiarPassword) {
+      void prepararUsuarioEnCopia(usuarioId)
+      return () => {
+        vigente = false
+      }
+    }
+
+    const dispararSincronizacion = () => {
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        return
+      }
+      void sincronizarCopiaLocal(usuarioId).then((meta) => {
+        if (!vigente || meta === null) return
+        setCopiaOffline({
+          usuarioId,
+          estado: { listo: true, sincronizando: false, actualizadoEn: meta.actualizadoEn },
+        })
+      })
+    }
+
+    void prepararUsuarioEnCopia(usuarioId).then((metaExistente) => {
+      if (!vigente) return
+      if (metaExistente !== null) {
+        setCopiaOffline({
+          usuarioId,
+          estado: { listo: true, sincronizando: false, actualizadoEn: metaExistente.actualizadoEn },
+        })
+      }
+      dispararSincronizacion()
+    })
+
+    const alCambiarVisibilidad = () => {
+      if (document.visibilityState === 'visible') {
+        dispararSincronizacion()
+      }
+    }
+
+    document.addEventListener('visibilitychange', alCambiarVisibilidad)
+    window.addEventListener('focus', dispararSincronizacion)
+    window.addEventListener('online', dispararSincronizacion)
+
+    return () => {
+      vigente = false
+      document.removeEventListener('visibilitychange', alCambiarVisibilidad)
+      window.removeEventListener('focus', dispararSincronizacion)
+      window.removeEventListener('online', dispararSincronizacion)
+    }
+  }, [sesion])
+
   const entrar = useCallback((accessToken: string) => {
+    limpiarLogoutPendiente()
+    invalidarSincronizacion()
     guardarToken(accessToken)
     setSesion(estadoDelToken())
   }, [])
 
   const salir = useCallback(async () => {
+    invalidarSincronizacion()
+    setCopiaOffline(null)
+    marcarLogoutPendiente()
+    await borrarCopiaLocal()
     try {
       await cerrarSesion()
+      limpiarLogoutPendiente()
     } catch {
-      // Si el logout falla, la web sale igual.
+      // Si el logout falla (red, tiempo límite o 5xx), queda pendiente para completarlo al reconectar.
     }
     borrarToken()
     // Con motivo 'salio': el que entre después va a su inicio, no a la página del anterior.
@@ -79,6 +183,12 @@ export function ProveedorSesion() {
   }, [navigate])
 
   const valor = useMemo<Sesion>(() => ({ sesion, entrar, salir }), [sesion, entrar, salir])
+  const valorOffline = useMemo<EstadoCopiaOffline>(() => {
+    if (sesion.estado !== 'con-sesion' || sesion.usuario.debeCambiarPassword) {
+      return ESTADO_OFFLINE_INICIAL
+    }
+    return copiaOffline?.usuarioId === sesion.usuario.id ? copiaOffline.estado : ESTADO_OFFLINE_INICIAL
+  }, [sesion, copiaOffline])
 
   if (sesion.estado === 'sin-conexion') {
     return (
@@ -102,13 +212,15 @@ export function ProveedorSesion() {
 
   return (
     <ContextoSesion value={valor}>
-      {sesion.estado === 'cargando' ? (
-        <Center h="100vh">
-          <Loader aria-label="Cargando" />
-        </Center>
-      ) : (
-        <Outlet />
-      )}
+      <ContextoOffline value={valorOffline}>
+        {sesion.estado === 'cargando' ? (
+          <Center h="100vh">
+            <Loader aria-label="Cargando" />
+          </Center>
+        ) : (
+          <Outlet />
+        )}
+      </ContextoOffline>
     </ContextoSesion>
   )
 }

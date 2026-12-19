@@ -2,6 +2,13 @@
 
 Una entrada breve por sesión de trabajo, escrita con `/cierre`. La más nueva va primero.
 
+## 2026-12-19 — T29. Descarga de los próximos entrenamientos, aviso sin internet y cierre de sesión sin red
+
+- **Objetivo:** descargar en IndexedDB los próximos entrenamientos planificados (`hoy` a `+14` días, de todos los equipos), mostrar el aviso "Listo para usar sin internet", sincronizar automáticamente y resolver el cierre de sesión sin red con revocación pendiente en el servidor.
+- **Resultado:** instaladas `idb` y `fake-indexeddb` en `web/`; creados `copiaLocal.ts`, `logoutPendiente.ts`, `sincronizar.ts`, `contexto.ts` y sus tests en `web/src/offline/`; integrado en `ProveedorSesion.tsx` (sincronización al abrir, volver a la app y recuperar la red sin corridas solapadas; ocultado al vencer la sesión; borrado al cerrar sesión o cambiar de usuario; y completado de logout pendiente antes de `renovar()` y al reconectar) y aviso "Listo para usar sin internet" en `Marco.tsx`; ampliado `ProveedorSesion.test.tsx`; actualizados `PROJECT_MAP.md`, `CURRENT_STATE.md` y `HISTORIAL.md`, y preparada T30 en `NEXT_ACTION.md`.
+- **Verificaciones:** `./mvnw clean verify` en verde (150 tests del backend y 383 de Vitest, 19 nuevos); `npm run lint` sin errores. Sin probar a mano en tablet en modo avión (corresponde a T31).
+- **Pendientes:** ninguno.
+
 ## 2026-12-19 — T28. App instalable y tiempo límite en los pedidos de la web
 
 - **Objetivo:** hacer instalable la web como PWA con app shell cacheado (sin cachear `/api/*`) y agregar tiempo límite a los pedidos de la web.
