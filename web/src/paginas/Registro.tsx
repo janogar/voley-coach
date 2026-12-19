@@ -28,6 +28,7 @@ import type {
   RegistroResponse,
   TipoBloque,
 } from '../entrenamientos/tipos'
+import { milisegundosAMinutosReales } from '../entrenamientos/useCronometroBloques'
 import { NOMBRES_PUESTO } from '../equipos/textos'
 import type { Puesto } from '../equipos/tipos'
 import {
@@ -38,8 +39,11 @@ import {
   guardarRegistroPendiente,
   leerRegistroLocal,
   leerRegistroPendiente,
+  leerTiemposCronometro,
   marcarConflictoRegistroPendiente,
+  marcarTiemposCronometroAplicados,
   type RegistroPendienteLocal,
+  type TiemposCronometroLocal,
 } from '../offline/copiaLocal'
 import { suscribirSincronizacionRegistro } from '../offline/sincronizar'
 import { ContextoSesion } from '../sesion/contexto'
@@ -165,6 +169,38 @@ function borradorDe(registro: RegistroResponse): Borrador {
       asistencia: j.asistencia,
       nota: j.nota ?? '',
     })),
+  }
+}
+
+function aplicarTiemposAlBorrador(
+  borrador: Borrador,
+  tiempos: TiemposCronometroLocal | null,
+): { borrador: Borrador; huboCambio: boolean; bloquesVistos: number[] } {
+  if (tiempos === null) {
+    return { borrador, huboCambio: false, bloquesVistos: [] }
+  }
+  let huboCambio = false
+  const bloquesVistos: number[] = []
+  const bloques = borrador.bloques.map((b) => {
+    const ms = tiempos.bloquesMs[b.bloqueId]
+    if (ms === undefined || tiempos.aplicados?.[b.bloqueId]) {
+      return b
+    }
+    const minutos = milisegundosAMinutosReales(ms)
+    if (minutos === null) {
+      return b
+    }
+    bloquesVistos.push(b.bloqueId)
+    if (b.minutosReales !== '') {
+      return b
+    }
+    huboCambio = true
+    return { ...b, minutosReales: minutos }
+  })
+  return {
+    borrador: huboCambio ? { ...borrador, bloques } : borrador,
+    huboCambio,
+    bloquesVistos,
   }
 }
 
@@ -494,6 +530,40 @@ function RegistroActivo({ id }: { id: number }) {
     return encolar()
   }, [id, cancelarTimer, persistirLocalmente, programarCon])
 
+  const aplicarTiemposEnCarga = useCallback(
+    (
+      tiempos: TiemposCronometroLocal | null,
+      realizado: boolean,
+      modo: 'online-nuevo' | 'online-pendiente' | 'local',
+    ): boolean => {
+      const actual = borradorRef.current
+      if (actual === null || estadoServidorRef.current === 'CANCELADO') {
+        return false
+      }
+      const { borrador: siguiente, huboCambio, bloquesVistos } = aplicarTiemposAlBorrador(actual, tiempos)
+      const uid = usuarioIdRef.current
+      if (bloquesVistos.length > 0 && uid !== undefined) {
+        const marca = marcarTiemposCronometroAplicados(uid, id, bloquesVistos).catch(() => {})
+        registrarGuardado(marca)
+      }
+      if (!huboCambio) {
+        return false
+      }
+      borradorRef.current = siguiente
+      setBorrador(siguiente)
+      sinGuardarRef.current = true
+      void persistirLocalmente(siguiente, realizado)
+      if (modo === 'local') {
+        estadoLocalActualizadoRef.current = true
+        setEstadoGuardado('local')
+      } else if (modo === 'online-nuevo') {
+        programarCon(guardar)
+      }
+      return true
+    },
+    [id, persistirLocalmente, programarCon, guardar],
+  )
+
   useEffect(() => {
     if (cargadoRef.current) {
       return
@@ -501,8 +571,8 @@ function RegistroActivo({ id }: { id: number }) {
     let vigente = true
 
     const cargarDesdeLocal = async (errorOriginal?: unknown) => {
+      if (!vigente) return
       if (usuarioId === undefined) {
-        if (!vigente) return
         if (errorOriginal !== undefined) {
           setErrorCarga(detalleDe(errorOriginal))
         } else {
@@ -512,9 +582,10 @@ function RegistroActivo({ id }: { id: number }) {
         return
       }
       try {
-        const [copia, pendiente] = await Promise.all([
+        const [copia, pendiente, tiempos] = await Promise.all([
           leerRegistroLocal(id, usuarioId),
           leerRegistroPendiente(id, usuarioId),
+          leerTiemposCronometro(id, usuarioId).catch(() => null),
         ])
         if (!vigente) return
         const base = copia ?? pendiente?.registroBase ?? null
@@ -530,8 +601,14 @@ function RegistroActivo({ id }: { id: number }) {
         cargadoRef.current = true
         if (pendiente !== null && base.estado !== 'CANCELADO') {
           cargarConPendiente(base, pendiente, false)
+          if (!pendiente.conflicto) {
+            aplicarTiemposEnCarga(tiempos, pendiente.cuerpo.realizado, 'local')
+          }
         } else {
           cargar(base)
+          if (base.estado !== 'CANCELADO') {
+            aplicarTiemposEnCarga(tiempos, base.estado === 'REALIZADO', 'local')
+          }
         }
         setNoEncontrado(false)
         setErrorCarga(null)
@@ -542,7 +619,7 @@ function RegistroActivo({ id }: { id: number }) {
     }
 
     if (esModoOffline) {
-      void cargarDesdeLocal()
+      void trasGuardar(() => cargarDesdeLocal())
       return () => {
         vigente = false
       }
@@ -552,9 +629,13 @@ function RegistroActivo({ id }: { id: number }) {
       async (cargado) => {
         if (!vigente) return
         let pendiente: RegistroPendienteLocal | null = null
+        let tiempos: TiemposCronometroLocal | null = null
         if (usuarioId !== undefined) {
           void actualizarRegistroEnCopiaLocal(usuarioId, cargado)
-          pendiente = await leerRegistroPendiente(id, usuarioId)
+          ;[pendiente, tiempos] = await Promise.all([
+            leerRegistroPendiente(id, usuarioId),
+            leerTiemposCronometro(id, usuarioId).catch(() => null),
+          ])
           if (!vigente) return
         }
         cargadoRef.current = true
@@ -567,10 +648,14 @@ function RegistroActivo({ id }: { id: number }) {
           setNoEncontrado(false)
           setErrorCarga(null)
           if (!pendiente.conflicto && !versionDesfasada) {
+            aplicarTiemposEnCarga(tiempos, pendiente.cuerpo.realizado, 'online-pendiente')
             void guardar()
           }
         } else {
           cargar(cargado)
+          if (cargado.estado !== 'CANCELADO') {
+            aplicarTiemposEnCarga(tiempos, cargado.estado === 'REALIZADO', 'online-nuevo')
+          }
           setNoEncontrado(false)
           setErrorCarga(null)
         }
@@ -590,7 +675,7 @@ function RegistroActivo({ id }: { id: number }) {
     return () => {
       vigente = false
     }
-  }, [id, intento, esModoOffline, usuarioId, cargar, cargarConPendiente, guardar])
+  }, [id, intento, esModoOffline, usuarioId, cargar, cargarConPendiente, aplicarTiemposEnCarga, guardar])
 
   // Refleja en pantalla si el sincronizador en segundo plano envió o marcó 409 sobre este registro.
   useEffect(() => {

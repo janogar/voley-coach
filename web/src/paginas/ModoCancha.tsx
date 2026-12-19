@@ -12,7 +12,7 @@ import {
   Text,
   Title,
 } from '@mantine/core'
-import { useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
 
 import { pedir } from '../api/cliente'
@@ -22,7 +22,7 @@ import { Cancha } from '../editor/Cancha'
 import { normalizarDibujo } from '../editor/modelo'
 import { jugadorasDelDibujo } from '../entrenamientos/armado'
 import { BarraDibujoLibre, CapaDibujoLibre } from '../entrenamientos/CapaDibujoLibre'
-import { trasGuardar } from '../entrenamientos/guardadoPendiente'
+import { registrarGuardado, trasGuardar } from '../entrenamientos/guardadoPendiente'
 import type { EntrenamientoCompleto } from '../entrenamientos/tipos'
 import {
   COLOR_TRAZO_POR_DEFECTO,
@@ -31,7 +31,11 @@ import {
 } from '../entrenamientos/trazosLibres'
 import { useCronometroBloques } from '../entrenamientos/useCronometroBloques'
 import { useReproduccion } from '../entrenamientos/useReproduccion'
-import { leerEntrenamientoLocal } from '../offline/copiaLocal'
+import {
+  guardarTiemposCronometro,
+  leerEntrenamientoLocal,
+  leerTiemposCronometro,
+} from '../offline/copiaLocal'
 import { ContextoSesion } from '../sesion/contexto'
 
 const DIBUJO_VACIO = normalizarDibujo(null)
@@ -68,12 +72,17 @@ function VistaBloques({
   id,
   entrenamiento,
   esModoOffline,
+  usuarioId,
+  tiemposIniciales,
 }: {
   id: number
   entrenamiento: EntrenamientoCompleto
   esModoOffline: boolean
+  usuarioId?: number
+  tiemposIniciales: Record<number, number>
 }) {
   const contenedorRef = useRef<HTMLDivElement>(null)
+  const colaTiemposRef = useRef<Promise<void>>(Promise.resolve())
   const [indice, setIndice] = useState(0)
   const [notasAbiertas, setNotasAbiertas] = useState(false)
   const [dibujoActivo, setDibujoActivo] = useState(false)
@@ -105,8 +114,23 @@ function VistaBloques({
   )
   const tieneNotas = bloque.notas !== null && bloque.notas.trim() !== ''
 
+  const guardarTiempos = useCallback(
+    (transcurridosMs: Record<number, number>) => {
+      if (usuarioId === undefined) return
+      const tarea = colaTiemposRef.current
+        .then(() => guardarTiemposCronometro(usuarioId, id, transcurridosMs))
+        .catch(() => {})
+      colaTiemposRef.current = tarea
+      registrarGuardado(tarea)
+    },
+    [id, usuarioId],
+  )
+
   const reproduccion = useReproduccion(dibujo)
-  const cronometro = useCronometroBloques(bloque.id, bloque.duracionMinutos)
+  const cronometro = useCronometroBloques(bloque.id, bloque.duracionMinutos, {
+    tiemposIniciales,
+    alCambiarTiempos: guardarTiempos,
+  })
   const unSoloPaso = reproduccion.cantidadPasos < 2
 
   useEffect(() => {
@@ -531,6 +555,7 @@ function ModoCanchaActivo({ id }: { id: number }) {
         : undefined
 
   const [entrenamiento, setEntrenamiento] = useState<EntrenamientoCompleto | null>(null)
+  const [tiemposIniciales, setTiemposIniciales] = useState<Record<number, number>>({})
   const [noEncontrado, setNoEncontrado] = useState(false)
   const [errorCarga, setErrorCarga] = useState<string | null>(null)
   const [intento, setIntento] = useState(0)
@@ -541,13 +566,22 @@ function ModoCanchaActivo({ id }: { id: number }) {
       return
     }
     let vigente = true
+    const leerTiempos = () =>
+      usuarioId === undefined
+        ? Promise.resolve<Record<number, number>>({})
+        : leerTiemposCronometro(id, usuarioId).then(
+            (guardados) => guardados?.bloquesMs ?? {},
+            () => ({}),
+          )
+
     if (esModoOffline) {
-      void leerEntrenamientoLocal(id, usuarioId).then(
-        (local) => {
+      void trasGuardar(() => Promise.all([leerEntrenamientoLocal(id, usuarioId), leerTiempos()])).then(
+        ([local, tiempos]) => {
           if (!vigente) return
           if (local !== null) {
             cargadoRef.current = true
             setEntrenamiento(local)
+            setTiemposIniciales(tiempos)
             setNoEncontrado(false)
             setErrorCarga(null)
           } else {
@@ -565,11 +599,17 @@ function ModoCanchaActivo({ id }: { id: number }) {
       }
     }
 
-    trasGuardar(() => pedir<EntrenamientoCompleto>(`/api/entrenamientos/${id}`)).then(
-      (cargado) => {
+    trasGuardar(() =>
+      pedir<EntrenamientoCompleto>(`/api/entrenamientos/${id}`).then(async (cargado) => ({
+        cargado,
+        tiempos: await leerTiempos(),
+      })),
+    ).then(
+      ({ cargado, tiempos }) => {
         if (!vigente) return
         cargadoRef.current = true
         setEntrenamiento(cargado)
+        setTiemposIniciales(tiempos)
         setNoEncontrado(false)
         setErrorCarga(null)
       },
@@ -579,12 +619,13 @@ function ModoCanchaActivo({ id }: { id: number }) {
           setNoEncontrado(true)
           setErrorCarga(null)
         } else if (e instanceof ErrorApi && e.status === 0) {
-          void leerEntrenamientoLocal(id, usuarioId).then(
-            (local) => {
+          void Promise.all([leerEntrenamientoLocal(id, usuarioId), leerTiempos()]).then(
+            ([local, tiempos]) => {
               if (!vigente) return
               if (local !== null) {
                 cargadoRef.current = true
                 setEntrenamiento(local)
+                setTiemposIniciales(tiempos)
                 setNoEncontrado(false)
                 setErrorCarga(null)
               } else {
@@ -681,7 +722,15 @@ function ModoCanchaActivo({ id }: { id: number }) {
     )
   }
 
-  return <VistaBloques id={id} entrenamiento={entrenamiento} esModoOffline={esModoOffline} />
+  return (
+    <VistaBloques
+      id={id}
+      entrenamiento={entrenamiento}
+      esModoOffline={esModoOffline}
+      usuarioId={usuarioId}
+      tiemposIniciales={tiemposIniciales}
+    />
+  )
 }
 
 export function ModoCancha() {

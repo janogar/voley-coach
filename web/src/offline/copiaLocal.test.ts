@@ -12,13 +12,16 @@ import {
   depurarCopiaLocal,
   guardarCopiaLocal,
   guardarRegistroPendiente,
+  guardarTiemposCronometro,
   leerEntrenamientoLocal,
   leerEntrenamientosLocales,
   leerEstadoCopiaLocal,
   leerRegistroLocal,
   leerRegistroPendiente,
   leerRegistrosPendientes,
+  leerTiemposCronometro,
   marcarConflictoRegistroPendiente,
+  marcarTiemposCronometroAplicados,
   ocultarCopiaLocal,
   prepararUsuarioEnCopia,
 } from './copiaLocal'
@@ -381,5 +384,58 @@ describe('copiaLocal', () => {
     expect(await leerRegistroPendiente(10, 1)).toBeNull()
     expect((await leerRegistroLocal(10, 1))?.version).toBe(3)
     expect((await leerEntrenamientoLocal(10, 1))?.estado).toBe('REALIZADO')
+  })
+
+  it('guarda, lee, marca aplicados y filtra los tiempos del cronómetro por usuario y entrenamiento', async () => {
+    await guardarCopiaLocal(1, [entrenamiento({ id: 10, fecha: hoy() })])
+    await guardarTiemposCronometro(1, 10, { 100: 120_000, 101: 0, 102: -500 })
+
+    expect(await leerTiemposCronometro(10, 1)).toMatchObject({
+      entrenamientoId: 10,
+      usuarioId: 1,
+      bloquesMs: { 100: 120_000 },
+      aplicados: {},
+    })
+    expect(await leerTiemposCronometro(10, 2)).toBeNull()
+
+    await marcarTiemposCronometroAplicados(1, 10, [100])
+    expect((await leerTiemposCronometro(10, 1))?.aplicados).toEqual({ 100: true })
+
+    // Mismo usuario: refrescar la copia no borra tiempos; conservar tiempo mantiene `aplicados` y cambiarlo lo limpia.
+    await guardarCopiaLocal(1, [entrenamiento({ id: 10, fecha: hoy() })])
+    expect((await leerTiemposCronometro(10, 1))?.bloquesMs).toEqual({ 100: 120_000 })
+
+    await guardarTiemposCronometro(1, 10, { 100: 120_000, 101: 90_000 })
+    expect((await leerTiemposCronometro(10, 1))?.aplicados).toEqual({ 100: true })
+
+    await guardarTiemposCronometro(1, 10, { 100: 180_000, 101: 90_000 })
+    expect((await leerTiemposCronometro(10, 1))?.aplicados).toEqual({})
+
+    // Reiniciar todos los bloques elimina el registro de tiempos.
+    await guardarTiemposCronometro(1, 10, { 100: 0, 101: 0 })
+    expect(await leerTiemposCronometro(10, 1)).toBeNull()
+  })
+
+  it('oculta los tiempos al vencer la sesión y los borra al cerrar sesión o cambiar de usuario', async () => {
+    await guardarCopiaLocal(7, [entrenamiento({ id: 20, fecha: hoy() })])
+    await guardarTiemposCronometro(7, 20, { 200: 60_000 })
+
+    await ocultarCopiaLocal()
+    expect(await leerTiemposCronometro(20, 7)).toBeNull()
+
+    // Mismo usuario vuelve a entrar: recupera sus tiempos.
+    await prepararUsuarioEnCopia(7)
+    expect((await leerTiemposCronometro(20, 7))?.bloquesMs).toEqual({ 200: 60_000 })
+
+    // Al entrar otra persona se borran.
+    await ocultarCopiaLocal()
+    await prepararUsuarioEnCopia(8)
+    await prepararUsuarioEnCopia(7)
+    expect(await leerTiemposCronometro(20, 7)).toBeNull()
+
+    // Al cerrar sesión se borran también.
+    await guardarTiemposCronometro(7, 20, { 200: 90_000 })
+    await borrarCopiaLocal()
+    expect(await leerTiemposCronometro(20, 7)).toBeNull()
   })
 })

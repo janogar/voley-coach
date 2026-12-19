@@ -10,7 +10,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { hoy } from '../entrenamientos/fechas'
 import { registrarGuardado } from '../entrenamientos/guardadoPendiente'
 import type { Bloque, EjercicioCopia, EntrenamientoCompleto } from '../entrenamientos/tipos'
-import { borrarCopiaLocal, cerrarBaseLocal, guardarCopiaLocal, ocultarCopiaLocal } from '../offline/copiaLocal'
+import {
+  borrarCopiaLocal,
+  cerrarBaseLocal,
+  guardarCopiaLocal,
+  leerTiemposCronometro,
+  ocultarCopiaLocal,
+} from '../offline/copiaLocal'
 import { ContextoSesion, type EstadoSesion, type Sesion } from '../sesion/contexto'
 import { apiFalsa, json, problema } from '../test/apiFalsa'
 import { ModoCancha } from './ModoCancha'
@@ -1042,5 +1048,45 @@ describe('ModoCancha', () => {
     montar('/entrenamientos/2/cancha')
     expect(await screen.findByText('Este entrenamiento no tiene bloques.')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Abrir registro' })).toHaveAttribute('href', '/entrenamientos/2/registro')
+  })
+
+  it('guarda los tiempos medidos del cronómetro por usuario, los restaura al reabrir y los limpia al reiniciar', async () => {
+    apiFalsa({ 'GET /api/entrenamientos/1': json(entrenamiento()) })
+    const sesion: EstadoSesion = {
+      estado: 'con-sesion',
+      usuario: { id: 1, rol: 'COACH', debeCambiarPassword: false },
+    }
+
+    const primero = montar('/entrenamientos/1/cancha', sesion)
+    expect(await screen.findByRole('heading', { name: 'Saque flotado' })).toBeInTheDocument()
+    vi.useFakeTimers()
+
+    const crono = () => within(screen.getByRole('group', { name: 'Cronómetro' }))
+    fireEvent.click(crono().getByRole('button', { name: 'Iniciar' }))
+    await avanzar(2 * 60_000)
+    fireEvent.click(crono().getByRole('button', { name: 'Pausar' }))
+
+    // Pasa al bloque 2 y desmonta con el cronómetro corriendo para verificar el guardado en vivo.
+    fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
+    fireEvent.click(crono().getByRole('button', { name: 'Iniciar' }))
+    await avanzar(60_000)
+    primero.unmount()
+    vi.useRealTimers()
+
+    await waitFor(async () => {
+      const guardados = await leerTiemposCronometro(1, 1)
+      expect(guardados?.bloquesMs).toEqual({ 1: 120_000, 2: 60_000 })
+    })
+    expect(await leerTiemposCronometro(1, 2)).toBeNull()
+
+    // Al reabrir con el mismo usuario restaura el tiempo y al reiniciar limpia ese bloque.
+    montar('/entrenamientos/1/cancha', sesion)
+    expect(await screen.findByRole('heading', { name: 'Saque flotado' })).toBeInTheDocument()
+    expect(crono().getByRole('timer', { name: 'Tiempo del bloque' })).toHaveTextContent('13:00')
+
+    fireEvent.click(crono().getByRole('button', { name: 'Reiniciar' }))
+    await waitFor(async () => {
+      expect((await leerTiemposCronometro(1, 1))?.bloquesMs).toEqual({ 2: 60_000 })
+    })
   })
 })
