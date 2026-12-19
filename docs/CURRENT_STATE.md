@@ -2,14 +2,14 @@
 
 En qué punto está el proyecto. Se actualiza al cerrar cada tarea, en el mismo commit.
 
-**Última actualización:** 2026-12-19, se cerró T34 (pantalla de registro con conexión). Siguiente: T35.
+**Última actualización:** 2026-12-19, se cerró T35 (asistencia y notas por jugadora en la pantalla de registro). Siguiente: T36.
 
 ## Resumen
 
 - **Paso actual:** 5 (registro: qué se hizo, asistencia y notas).
-- **Tarea actual:** T35, asistencia y notas por jugadora en la pantalla de registro (ver `NEXT_ACTION.md`).
+- **Tarea actual:** T36, registro sin conexión (ver `NEXT_ACTION.md`).
 - **Rama de trabajo:** `desarrollo`. Repositorio privado `janogar/voley-coach` conectado como `origin`; todavía no se subió nada.
-- **Tests:** 163 del backend y 423 de Vitest en verde con `./mvnw clean verify`, y `npm run lint` sin errores (2026-12-19, T34).
+- **Tests:** 163 del backend (en `./mvnw clean verify`) y 428 de Vitest en verde, y `npm run lint` sin errores (2026-12-19, T35).
 
 ## Hoja de ruta
 
@@ -29,7 +29,7 @@ Aprobadas por el usuario el 2026-12-19, con las decisiones 53 a 60. Las del paso
 - [x] **T32.** Definir las tareas del paso 5. Hecho: decisiones 53 a 60 y lista de tareas del paso 5 (T32 a T40) aprobadas el 2026-12-19.
 - [x] **T33.** Registro en la API: estado "realizado", bloques, asistencia, notas, número de versión propio y bloqueo del plan. Hecho: migración `V7__registro.sql`, `GET`/`PUT /api/entrenamientos/{id}/registro` con versión propia y 409, bloqueo del plan en `REALIZADO`, 409 al borrar jugadoras con asistencia o notas, y 13 tests nuevos de API.
 - [x] **T34.** Pantalla de registro con conexión: bloques, nota general, marcar como realizado y volver a planificado. Se abre desde el armado y el calendario, que muestran el estado "realizado"; el armado queda de solo lectura. Hecho: tipos de registro y `REALIZADO` en `web/src/entrenamientos/tipos.ts`, ruta `/entrenamientos/:id/registro` y pantalla `Registro.tsx` con guardado automático secuencial, 409 con recarga y solo lectura en `CANCELADO`, estado `Realizado` y acceso al registro en `Calendario.tsx` y `Entrenamiento.tsx` (con plan de solo lectura), y 19 tests nuevos de Vitest.
-- [ ] **T35.** Asistencia y notas por jugadora en la pantalla de registro.
+- [x] **T35.** Asistencia y notas por jugadora en la pantalla de registro. Hecho: sección de asistencia y notas individuales en `web/src/paginas/Registro.tsx` (jugadoras activas y dadas de baja con datos, `Presente`/`Ausente`/`Tarde` desmarcables, "Todas presentes", nota desplegable hasta 2000 caracteres recortada, guardado automático secuencial, recarga en 409 y solo lectura en `CANCELADO`), y tests nuevos en `web/src/paginas/Registro.test.tsx`.
 - [ ] **T36.** Registro sin conexión: descarga, cambios guardados en el dispositivo aparte de la copia local y envío al volver la red. Se abre también desde el modo cancha y la lista sin conexión.
 - [ ] **T37.** Avisos: cambios sin enviar, cierre de sesión con pendientes y choque entre dispositivos.
 - [ ] **T38.** Tiempos del cronómetro en el registro.
@@ -67,6 +67,7 @@ No hacen falta librerías nuevas.
 - En `web/dist/sw.js`, los íconos y `manifest.webmanifest` aparecen duplicados en la lista de precache de Workbox (solapamiento entre `globPatterns`, `includeAssets` y el manifiesto).
 - `npm install` / `npm ci` muestra el aviso `deprecated glob@11.1.0` proveniente de las dependencias de `vite-plugin-pwa`.
 - En `web/src/Inicio.test.tsx`, el caso 'el logout falla' deja `voley_coach_logout_pendiente` en `localStorage` para los tests siguientes del mismo archivo; conviene limpiar `localStorage` en `web/src/test/setup.ts` o en el test.
+- Al correr `./mvnw clean verify`, algunos tests de Vitest (`Inicio.test.tsx`, `Calendario.test.tsx`) pueden fallar de forma intermitente por el timeout por defecto de 5000 ms bajo carga en paralelo, aunque pasan corriendo `npm test` directo.
 
 ### Se dejan así
 

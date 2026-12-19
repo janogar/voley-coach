@@ -142,6 +142,10 @@ function bloque(nombre: string) {
   return within(screen.getByRole('group', { name: nombre }))
 }
 
+function jugadora(nombre: string) {
+  return within(screen.getByRole('listitem', { name: nombre }))
+}
+
 function de(pedidos: Pedido[], metodo: string) {
   return pedidos.filter((p) => p.metodo === metodo)
 }
@@ -471,6 +475,17 @@ describe('Registro', () => {
                 version: 5,
                 notaGeneral: 'Del otro dispositivo',
                 bloques: [bloqueEjercicio({ hecho: false, minutosReales: 20 }), bloqueLibre()],
+                jugadoras: [
+                  {
+                    jugadoraId: 1,
+                    nombre: 'Ana',
+                    numero: 7,
+                    puesto: 'PUNTA',
+                    activa: true,
+                    asistencia: 'TARDE',
+                    nota: 'Llegó 10 min tarde',
+                  },
+                ],
               }),
             ),
       [`PUT ${RUTA}`]: problema(409, 'Conflict', 'Este registro se guardó desde otro lado.'),
@@ -498,11 +513,31 @@ describe('Registro', () => {
     expect(screen.getByText('Realizado')).toBeInTheDocument()
     expect(estadoGuardado()).toHaveTextContent('Guardado')
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(jugadora('Ana').getByRole('button', { name: 'Tarde' })).toHaveAttribute('aria-pressed', 'true')
+    expect(jugadora('Ana').getByRole('button', { name: 'Con nota' })).toHaveAttribute('aria-expanded', 'false')
+    fireEvent.click(jugadora('Ana').getByRole('button', { name: 'Con nota' }))
+    expect(jugadora('Ana').getByLabelText('Nota de Ana')).toHaveValue('Llegó 10 min tarde')
   })
 
   it('un entrenamiento cancelado muestra el aviso y deja todo de solo lectura sin guardar', async () => {
     const pedidos = apiFalsa({
-      [`GET ${RUTA}`]: json(registro({ estado: 'CANCELADO', notaGeneral: 'Cancelada' })),
+      [`GET ${RUTA}`]: json(
+        registro({
+          estado: 'CANCELADO',
+          notaGeneral: 'Cancelada',
+          jugadoras: [
+            {
+              jugadoraId: 1,
+              nombre: 'Ana',
+              numero: 7,
+              puesto: 'PUNTA',
+              activa: true,
+              asistencia: 'PRESENTE',
+              nota: 'Nota guardada',
+            },
+          ],
+        }),
+      ),
     })
     await abrir()
 
@@ -511,12 +546,242 @@ describe('Registro', () => {
     expect(bloque('Bloque 1: Saque').getByRole('switch', { name: 'Hecho' })).toBeDisabled()
     expect(bloque('Bloque 1: Saque').getByLabelText('Minutos reales')).toBeDisabled()
     expect(screen.getByLabelText('Nota general')).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Todas presentes' })).toBeDisabled()
+    expect(jugadora('Ana').getByRole('button', { name: 'Presente' })).toBeDisabled()
+    expect(jugadora('Ana').getByRole('button', { name: 'Ausente' })).toBeDisabled()
+    expect(jugadora('Ana').getByRole('button', { name: 'Tarde' })).toBeDisabled()
+    expect(jugadora('Ana').getByRole('button', { name: 'Con nota' })).toBeEnabled()
+    fireEvent.click(jugadora('Ana').getByRole('button', { name: 'Con nota' }))
+    expect(jugadora('Ana').getByLabelText('Nota de Ana')).toHaveValue('Nota guardada')
+    expect(jugadora('Ana').getByLabelText('Nota de Ana')).toBeDisabled()
     expect(screen.queryByRole('button', { name: 'Marcar como realizado' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Volver a planificado' })).not.toBeInTheDocument()
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
 
     await avanzar(5000)
     expect(de(pedidos, 'PUT')).toHaveLength(0)
+  })
+
+  it('lista jugadoras activas (con y sin número/puesto) y dadas de baja con datos, y avisa cuando está vacía', async () => {
+    apiFalsa({
+      [`GET ${RUTA}`]: json(
+        registro({
+          jugadoras: [
+            {
+              jugadoraId: 1,
+              nombre: 'Ana',
+              numero: 7,
+              puesto: 'PUNTA',
+              activa: true,
+              asistencia: null,
+              nota: null,
+            },
+            {
+              jugadoraId: 2,
+              nombre: 'Bea',
+              numero: null,
+              puesto: null,
+              activa: true,
+              asistencia: null,
+              nota: null,
+            },
+            {
+              jugadoraId: 3,
+              nombre: 'Cata',
+              numero: 12,
+              puesto: 'LIBERO',
+              activa: false,
+              asistencia: 'AUSENTE',
+              nota: 'Lesión leve',
+            },
+          ],
+        }),
+      ),
+    })
+    montar()
+
+    expect(await screen.findByRole('heading', { level: 2, name: 'Asistencia y notas' })).toBeInTheDocument()
+    const items = screen.getAllByRole('listitem')
+    expect(items.map((el) => el.getAttribute('aria-label'))).toEqual(['Ana', 'Bea', 'Cata'])
+
+    const ana = jugadora('Ana')
+    expect(ana.getByText('N.º 7 · Punta')).toBeInTheDocument()
+    expect(ana.queryByText('De baja')).not.toBeInTheDocument()
+    expect(ana.getByRole('button', { name: 'Presente' })).toHaveAttribute('aria-pressed', 'false')
+    expect(ana.getByRole('button', { name: 'Ausente' })).toHaveAttribute('aria-pressed', 'false')
+    expect(ana.getByRole('button', { name: 'Tarde' })).toHaveAttribute('aria-pressed', 'false')
+    expect(ana.getByRole('button', { name: 'Nota' })).toHaveAttribute('aria-expanded', 'false')
+
+    const bea = jugadora('Bea')
+    expect(bea.queryByText(/N\.º/)).not.toBeInTheDocument()
+    expect(bea.queryByText('De baja')).not.toBeInTheDocument()
+
+    const cata = jugadora('Cata')
+    expect(cata.getByText('De baja')).toBeInTheDocument()
+    expect(cata.getByText('N.º 12 · Líbero')).toBeInTheDocument()
+    expect(cata.getByRole('button', { name: 'Ausente' })).toHaveAttribute('aria-pressed', 'true')
+    expect(cata.getByRole('button', { name: 'Con nota' })).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('sin jugadoras en el registro muestra el mensaje vacío y oculta Todas presentes', async () => {
+    apiFalsa({ [`GET ${RUTA}`]: json(registro({ jugadoras: [] })) })
+    montar()
+
+    expect(await screen.findByText('No hay jugadoras en este registro.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Todas presentes' })).not.toBeInTheDocument()
+  })
+
+  it('permite marcar, cambiar y desmarcar asistencia guardando automáticamente', async () => {
+    const base = registro()
+    const pedidos = apiFalsa({
+      [`GET ${RUTA}`]: json(base),
+      [`PUT ${RUTA}`]: ecoDe(base),
+    })
+    await abrir()
+
+    const ana = jugadora('Ana')
+    expect(ana.getByRole('button', { name: 'Presente' })).toHaveAttribute('aria-pressed', 'false')
+    expect(ana.getByRole('button', { name: 'Ausente' })).toHaveAttribute('aria-pressed', 'false')
+    expect(ana.getByRole('button', { name: 'Tarde' })).toHaveAttribute('aria-pressed', 'false')
+
+    fireEvent.click(ana.getByRole('button', { name: 'Presente' }))
+    expect(ana.getByRole('button', { name: 'Presente' })).toHaveAttribute('aria-pressed', 'true')
+    await avanzar(2000)
+    expect(de(pedidos, 'PUT')).toHaveLength(1)
+    expect(de(pedidos, 'PUT')[0].cuerpo).toMatchObject({
+      jugadoras: [{ jugadoraId: 1, asistencia: 'PRESENTE', nota: null }],
+    })
+
+    fireEvent.click(ana.getByRole('button', { name: 'Tarde' }))
+    expect(ana.getByRole('button', { name: 'Presente' })).toHaveAttribute('aria-pressed', 'false')
+    expect(ana.getByRole('button', { name: 'Tarde' })).toHaveAttribute('aria-pressed', 'true')
+    await avanzar(2000)
+    expect(de(pedidos, 'PUT')).toHaveLength(2)
+    expect(de(pedidos, 'PUT')[1].cuerpo).toMatchObject({
+      version: 0,
+      jugadoras: [{ jugadoraId: 1, asistencia: 'TARDE', nota: null }],
+    })
+
+    fireEvent.click(ana.getByRole('button', { name: 'Tarde' }))
+    expect(ana.getByRole('button', { name: 'Tarde' })).toHaveAttribute('aria-pressed', 'false')
+    await avanzar(2000)
+    expect(de(pedidos, 'PUT')).toHaveLength(3)
+    expect(de(pedidos, 'PUT')[2].cuerpo).toMatchObject({
+      version: 1,
+      jugadoras: [],
+    })
+  })
+
+  it('Todas presentes marca presentes a todas las jugadoras visibles preservando notas y sin repetir PUT', async () => {
+    const base = registro({
+      jugadoras: [
+        {
+          jugadoraId: 1,
+          nombre: 'Ana',
+          numero: 7,
+          puesto: 'PUNTA',
+          activa: true,
+          asistencia: null,
+          nota: null,
+        },
+        {
+          jugadoraId: 2,
+          nombre: 'Bea',
+          numero: 4,
+          puesto: 'ARMADORA',
+          activa: true,
+          asistencia: 'AUSENTE',
+          nota: null,
+        },
+        {
+          jugadoraId: 3,
+          nombre: 'Cata',
+          numero: 12,
+          puesto: 'LIBERO',
+          activa: false,
+          asistencia: 'TARDE',
+          nota: 'Se suma luego',
+        },
+      ],
+    })
+    const pedidos = apiFalsa({
+      [`GET ${RUTA}`]: json(base),
+      [`PUT ${RUTA}`]: ecoDe(base),
+    })
+    await abrir()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Todas presentes' }))
+    expect(jugadora('Ana').getByRole('button', { name: 'Presente' })).toHaveAttribute('aria-pressed', 'true')
+    expect(jugadora('Bea').getByRole('button', { name: 'Presente' })).toHaveAttribute('aria-pressed', 'true')
+    expect(jugadora('Cata').getByRole('button', { name: 'Presente' })).toHaveAttribute('aria-pressed', 'true')
+
+    await avanzar(2000)
+    expect(de(pedidos, 'PUT')).toHaveLength(1)
+    expect(de(pedidos, 'PUT')[0].cuerpo).toMatchObject({
+      jugadoras: [
+        { jugadoraId: 1, asistencia: 'PRESENTE', nota: null },
+        { jugadoraId: 2, asistencia: 'PRESENTE', nota: null },
+        { jugadoraId: 3, asistencia: 'PRESENTE', nota: 'Se suma luego' },
+      ],
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Todas presentes' }))
+    await avanzar(5000)
+    expect(de(pedidos, 'PUT')).toHaveLength(1)
+  })
+
+  it('abre, edita, valida hasta 2000 caracteres y recorta la nota individual', async () => {
+    const base = registro()
+    const pedidos = apiFalsa({
+      [`GET ${RUTA}`]: json(base),
+      [`PUT ${RUTA}`]: ecoDe(base),
+    })
+    await abrir()
+
+    const ana = jugadora('Ana')
+    expect(ana.queryByLabelText('Nota de Ana')).not.toBeInTheDocument()
+    fireEvent.click(ana.getByRole('button', { name: 'Nota' }))
+    expect(ana.getByRole('button', { name: 'Nota' })).toHaveAttribute('aria-expanded', 'true')
+    expect(ana.getByLabelText('Nota de Ana')).toHaveValue('')
+
+    fireEvent.click(ana.getByRole('button', { name: 'Nota' }))
+    expect(ana.queryByLabelText('Nota de Ana')).not.toBeInTheDocument()
+
+    fireEvent.click(ana.getByRole('button', { name: 'Nota' }))
+    fireEvent.change(ana.getByLabelText('Nota de Ana'), { target: { value: '  Buen bloqueo  ' } })
+    expect(ana.getByRole('button', { name: 'Con nota' })).toHaveAttribute('aria-expanded', 'true')
+    await avanzar(2000)
+    expect(de(pedidos, 'PUT')).toHaveLength(1)
+    expect(de(pedidos, 'PUT')[0].cuerpo).toMatchObject({
+      jugadoras: [{ jugadoraId: 1, asistencia: null, nota: 'Buen bloqueo' }],
+    })
+
+    fireEvent.change(ana.getByLabelText('Nota de Ana'), { target: { value: 'a'.repeat(2001) } })
+    expect(ana.getByText('La nota no puede superar los 2000 caracteres')).toBeInTheDocument()
+    expect(estadoGuardado()).toHaveTextContent('Hay datos para corregir')
+    expect(screen.getByRole('button', { name: 'Marcar como realizado' })).toBeDisabled()
+    await avanzar(10000)
+    expect(de(pedidos, 'PUT')).toHaveLength(1)
+
+    const exacta = 'a'.repeat(2000)
+    fireEvent.change(ana.getByLabelText('Nota de Ana'), { target: { value: `  ${exacta}  ` } })
+    expect(estadoGuardado()).toHaveTextContent('Cambios sin guardar')
+    expect(screen.getByRole('button', { name: 'Marcar como realizado' })).toBeEnabled()
+    await avanzar(2000)
+    expect(de(pedidos, 'PUT')).toHaveLength(2)
+    expect(de(pedidos, 'PUT')[1].cuerpo).toMatchObject({
+      version: 0,
+      jugadoras: [{ jugadoraId: 1, asistencia: null, nota: exacta }],
+    })
+
+    fireEvent.change(ana.getByLabelText('Nota de Ana'), { target: { value: '   ' } })
+    expect(ana.getByRole('button', { name: 'Nota' })).toHaveAttribute('aria-expanded', 'true')
+    await avanzar(2000)
+    expect(de(pedidos, 'PUT')).toHaveLength(3)
+    expect(de(pedidos, 'PUT')[2].cuerpo).toMatchObject({
+      version: 1,
+      jugadoras: [],
+    })
   })
 
   it('al salir con cambios válidos manda el PUT inmediato', async () => {

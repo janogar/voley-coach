@@ -2,6 +2,13 @@
 
 Una entrada breve por sesión de trabajo, escrita con `/cierre`. La más nueva va primero.
 
+## 2026-12-19 — T35. Asistencia y notas por jugadora en la pantalla de registro
+
+- **Objetivo:** agregar la sección de asistencia y notas individuales por jugadora en la pantalla de registro con conexión (`/entrenamientos/:id/registro`).
+- **Resultado:** integrada la lista de `jugadoras` en el `Borrador` de `web/src/paginas/Registro.tsx` (eliminando el `jugadorasRef` temporal de T34), con jugadoras activas y dadas de baja con datos (`De baja`, `N.º` y puesto vía `NOMBRES_PUESTO`), controles desmarcables `Presente` / `Ausente` / `Tarde`, botón **Todas presentes**, nota individual desplegable con un toque (`Nota` / `Con nota`, validación de hasta 2000 caracteres y recorte), guardado automático secuencial, solo lectura en `CANCELADO` y recarga en `409`; agregados 5 tests nuevos y ampliados 2 existentes en `web/src/paginas/Registro.test.tsx` (21 tests en el archivo). Actualizados `PROJECT_MAP.md`, `CURRENT_STATE.md` y preparada T36 en `NEXT_ACTION.md`.
+- **Verificaciones:** `npm --prefix web run lint` sin errores; 163 tests del backend y build frontend en verde en `./mvnw clean verify`; 428/428 tests de Vitest en verde con `npm --prefix web test` (591 tests en total; el paso `npm-test` dentro de Maven tuvo timeouts intermitentes de 5 s en tests ajenos a T35 por carga en paralelo).
+- **Pendientes:** ninguno.
+
 ## 2026-12-19 — T34. Pantalla de registro con conexión
 
 - **Objetivo:** crear la pantalla de registro con conexión (bloques hechos/minutos reales, nota general, marcar como realizado y volver a planificado), conectarla desde el calendario y el armado y dejar el armado de solo lectura cuando el entrenamiento está realizado.

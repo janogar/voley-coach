@@ -2,42 +2,48 @@
 
 La próxima sesión empieza acá.
 
-## T35. Asistencia y notas por jugadora en la pantalla de registro
+## T36. Registro sin conexión
 
-Cuarta tarea del paso 5. La lista de tareas del paso está en `CURRENT_STATE.md` ("Paso 5: tareas"). Suma la sección de asistencia y notas por jugadora a la pantalla de registro con conexión (`/entrenamientos/:id/registro`). El uso sin conexión llega en T36 y T37.
+Quinta tarea del paso 5. La lista de tareas del paso está en `CURRENT_STATE.md` ("Paso 5: tareas"). Permite descargar registros junto con la copia local, guardar cambios del registro en el dispositivo aparte de esa copia cuando no hay red (o antes de enviar), enviarlos automáticamente al volver la conexión y abrir el registro también desde `ModoCancha` y `VistaOffline`. Los avisos visibles de cambios sin enviar, la confirmación al cerrar sesión con pendientes y la resolución completa de choque entre dispositivos llegan en T37.
 
 ### Qué hacer
 
-- Leer las decisiones 2, 11, 53, 56, 57 y 60.
+- Leer las decisiones 2, 49, 50, 51, 53, 59 y 60.
+- En `web/src/offline/copiaLocal.ts` (y `web/src/offline/sincronizar.ts`, `web/src/offline/contexto.ts`):
+  - ampliar la copia local (IndexedDB) para guardar también los registros descargados de los entrenamientos planificados de los próximos 14 días, los realizados de hoy y los que tengan cambios sin enviar aunque sean de días anteriores (decisión 59);
+  - guardar los cambios pendientes del registro en un almacén aparte de la copia local por usuario, para que una descarga posterior no los pise, preservando el borrador y el `realizado` objetivo;
+  - ocultar la copia y los pendientes si vence la sesión, y borrarlos si cierra sesión o entra otra persona (decisiones 51 y 59);
+  - enviar los registros pendientes en orden al volver la conexión (y al abrir/volver a la app con red), actualizando la copia local cuando el servidor acepta y conservando el pendiente si falla por red o marcando choque si responde `409` (para T37).
+- En `web/src/sesion/RequiereSesion.tsx` y `web/src/sesion/ProveedorSesion.tsx`:
+  - permitir acceder a `/entrenamientos/:id/registro` también en `modo-offline`;
+  - coordinar el envío automático de registros pendientes al recuperar la red / volver a la app.
 - En `web/src/paginas/Registro.tsx`:
-  - agregar la sección de asistencia y notas por jugadora usando `jugadoras` de `GET /api/entrenamientos/{id}/registro` (activas y dadas de baja que ya tengan datos en ese registro, señalando las dadas de baja);
-  - mostrar nombre, número y puesto (cuando los tenga) de cada jugadora;
-  - controles de asistencia (`PRESENTE`, `AUSENTE`, `TARDE`) que arrancan sin marcar y permiten desmarcar (volver a `null`);
-  - botón **"Todas presentes"** que marca presentes a las jugadoras visibles en la lista;
-  - nota individual por jugadora (hasta 2000 caracteres) que se abre y cierra con un toque, indicando cuando ya tiene nota cargada; nunca se muestra en modo cancha;
-  - enviar asistencia y notas de las jugadoras en el `PUT /api/entrenamientos/{id}/registro` dentro del mismo guardado automático secuencial, respetando el modo solo lectura cuando el entrenamiento está `CANCELADO` y la recarga en conflicto `409`.
-- Tests de Vitest en `web/src/paginas/Registro.test.tsx` cubriendo la lista de jugadoras (activas y dadas de baja con datos), marcar/desmarcar asistencia, botón "Todas presentes", abrir/editar/guardar nota individual (incluyendo validación de 2000 caracteres y recorte), y solo lectura cuando está `CANCELADO`.
+  - guardar cada cambio primero en el dispositivo y enviar a la API cuando haya red; en `modo-offline` o ante fallo de red, cargar desde la copia local + cambios pendientes sin perder edición y mantener el guardado local;
+  - conservar el comportamiento de solo lectura en `CANCELADO` y la recarga en `409`.
+- En `web/src/paginas/ModoCancha.tsx` y `web/src/offline/VistaOffline.tsx`:
+  - agregar acceso directo para abrir `/entrenamientos/:id/registro` desde el modo cancha y desde cada entrenamiento en la lista sin conexión (sin mostrar notas individuales dentro de `ModoCancha`).
+- Tests de Vitest cubriendo almacenamiento separado de copia local y cambios pendientes, retención de realizados de hoy y entrenamientos con pendientes de días anteriores, borrado al cambiar de usuario, carga/edición offline en `Registro.tsx`, envío automático al recuperar red y accesos desde `ModoCancha` y `VistaOffline`.
 
 ### Archivos
 
-- `web/src/paginas/Registro.tsx`.
-- `web/src/paginas/Registro.test.tsx`.
-- `web/src/equipos/textos.ts` (solo lectura si se reutilizan los nombres de puestos).
+- `web/src/offline/copiaLocal.ts`, `web/src/offline/sincronizar.ts`, `web/src/offline/contexto.ts`, `web/src/offline/VistaOffline.tsx` (y sus tests).
+- `web/src/sesion/ProveedorSesion.tsx`, `web/src/sesion/RequiereSesion.tsx` (y sus tests).
+- `web/src/paginas/Registro.tsx`, `web/src/paginas/ModoCancha.tsx` (y sus tests).
 - `docs/PROJECT_MAP.md` y `docs/CURRENT_STATE.md` (al cerrar).
 
 ### Terminado cuando
 
-- En `/entrenamientos/:id/registro` se listan las jugadoras activas y las dadas de baja con datos en ese registro, se puede marcar y desmarcar asistencia (`Presente`, `Ausente`, `Tarde`) y usar "Todas presentes".
-- Cada jugadora permite abrir con un toque su nota individual, editarla y guardarla automáticamente junto con el resto del registro (sin mostrar notas individuales en modo cancha).
-- Con el entrenamiento cancelado, asistencia, "Todas presentes" y notas individuales quedan de solo lectura.
+- La copia local incluye registros de planificados de los próximos 14 días, realizados de hoy y entrenamientos con cambios pendientes de días anteriores.
+- Los cambios del registro se guardan en el dispositivo en un espacio aparte de la copia local (las descargas no los pisan) y se envían automáticamente al volver la red.
+- Se puede abrir `/entrenamientos/:id/registro` en `modo-offline`, desde `ModoCancha` y desde `VistaOffline`, editar asistencia, bloques y notas, y recuperar los cambios al reabrir.
 - Los tests nuevos y existentes pasan con `./mvnw clean verify` y `npm run lint` sin errores.
 
 ### Fuera de alcance
 
-- Uso sin conexión, guardado local, envío pendiente y avisos de offline o choque completo (T36 y T37).
+- Aviso visible "Cambios sin enviar", confirmación de cierre de sesión con pendientes y diálogo de elección completa ante choque 409 entre dispositivos (T37).
 - Tiempos del cronómetro en el registro (T38).
 - Últimos realizados en el inicio (T39).
-- Cambios en el backend o en `ModoCancha`.
+- Cambios en el backend.
 
 ### Verificación pendiente
 
