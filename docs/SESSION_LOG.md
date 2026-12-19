@@ -2,6 +2,13 @@
 
 Una entrada breve por sesión de trabajo, escrita con `/cierre`. La más nueva va primero.
 
+## 2026-12-19 — T40. Cierre del paso 5: revisión y prueba a mano, también sin internet
+
+- **Objetivo:** verificar de punta a punta el paso 5 (decisiones 53 a 60) con prueba a mano online y sin conexión, corregir detalles menores si aparecían y cerrar el paso 5 en la hoja de ruta.
+- **Resultado:** sin cambios de código (no aparecieron fallos en la prueba a mano en tablet física por Tailscale HTTPS, que también validó dibujo libre, pantalla completa y Wake Lock). Cerrado el paso 5 en `CURRENT_STATE.md`, movidas las tareas T32–T40 a `HISTORIAL.md` y preparada T41 en `NEXT_ACTION.md`. Commit `chore: cierre del paso 5 (T40)`.
+- **Verificaciones:** `./mvnw clean verify` en verde (`BUILD SUCCESS`: 163 tests del backend y 463 de Vitest en 30 archivos; 626 tests en total), `npm run lint` sin errores y prueba manual completa en tablet (con y sin conexión).
+- **Pendientes:** ninguno.
+
 ## 2026-12-19 — T39. Últimos realizados en el inicio
 
 - **Objetivo:** mostrar en el inicio la sección "Últimos realizados" con los últimos 5 entrenamientos en estado `REALIZADO` (fecha, equipo y objetivo opcional), ordenados del más reciente al más antiguo y con enlace directo a `/entrenamientos/:id/registro` (decisión 58).
