@@ -1,14 +1,17 @@
-import { Alert, Button, Container, Loader, Stack, Title } from '@mantine/core'
-import { useCallback, useEffect, useState } from 'react'
+import { Alert, Button, Container, Group, Loader, Stack, Title } from '@mantine/core'
+import { useCallback, useEffect, useId, useState } from 'react'
+import { Link } from 'react-router'
 
 import { pedir } from './api/cliente'
 import { detalleDe } from './api/errores'
+import { ProximoEntrenamiento } from './entrenamientos/ProximoEntrenamiento'
 
 interface Yo {
   nombre: string
 }
 
 export function Inicio() {
+  const idAccesos = useId()
   const [yo, setYo] = useState<Yo | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [intento, setIntento] = useState(0)
@@ -46,6 +49,23 @@ export function Inicio() {
           <Title order={1}>Hola, {yo.nombre}</Title>
         )}
         {error !== null && <Button onClick={reintentar}>Reintentar</Button>}
+        <ProximoEntrenamiento />
+        <Stack component="section" aria-labelledby={idAccesos} w="100%">
+          <Title order={2} size="h3" id={idAccesos}>
+            Accesos rápidos
+          </Title>
+          <Group>
+            <Button component={Link} to="/calendario" variant="default">
+              Calendario
+            </Button>
+            <Button component={Link} to="/ejercicios" variant="default">
+              Biblioteca
+            </Button>
+            <Button component={Link} to="/equipos" variant="default">
+              Equipos
+            </Button>
+          </Group>
+        </Stack>
       </Stack>
     </Container>
   )

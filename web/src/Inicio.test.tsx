@@ -1,10 +1,11 @@
 import { MantineProvider } from '@mantine/core'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { createMemoryRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 import { describe, expect, it } from 'vitest'
 
 import { obtenerToken } from './api/sesion'
+import { hoy, sumarDias } from './entrenamientos/fechas'
 import { Inicio } from './Inicio'
 import { Marco } from './Marco'
 import { Login } from './paginas/Login'
@@ -13,6 +14,20 @@ import { RequiereSesion } from './sesion/RequiereSesion'
 import { apiFalsa, jwt, json, NO_AUTORIZADO, problema, sesionCon } from './test/apiFalsa'
 
 const YO = { id: 1, nombre: 'Ana', apellido: null, email: 'ana@ejemplo.com', rol: 'COACH' }
+const ENTRENAMIENTOS = `GET /api/entrenamientos?desde=${hoy()}&hasta=${sumarDias(hoy(), 365)}`
+
+const PROXIMO = {
+  id: 7,
+  equipoId: 1,
+  equipoNombre: 'Sub 16',
+  fecha: sumarDias(hoy(), 2),
+  hora: null,
+  objetivo: null,
+  estado: 'PLANIFICADO',
+  version: 0,
+  creadoEn: '2026-01-01T00:00:00Z',
+  actualizadoEn: '2026-01-01T00:00:00Z',
+}
 
 function abrirMenuDelUsuario() {
   fireEvent.click(screen.getByRole('button', { name: 'Menú del usuario' }))
@@ -46,7 +61,11 @@ function montar() {
 
 describe('Inicio', () => {
   it('muestra el nombre del usuario', async () => {
-    apiFalsa({ 'POST /api/auth/refresh': sesionCon(jwt()), 'GET /api/yo': json(YO) })
+    apiFalsa({
+      'POST /api/auth/refresh': sesionCon(jwt()),
+      'GET /api/yo': json(YO),
+      [ENTRENAMIENTOS]: json([]),
+    })
 
     montar()
 
@@ -62,6 +81,7 @@ describe('Inicio', () => {
       'POST /api/auth/refresh': sesionCon(jwt()),
       'GET /api/yo': () =>
         ++llamadas === 1 ? problema(500, 'Internal Server Error', 'Falló la consulta') : json(YO),
+      [ENTRENAMIENTOS]: json([]),
     })
 
     montar()
@@ -77,6 +97,52 @@ describe('Inicio', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
+  it('muestra los accesos rápidos con su destino', async () => {
+    apiFalsa({ 'POST /api/auth/refresh': sesionCon(jwt()), 'GET /api/yo': json(YO), [ENTRENAMIENTOS]: json([]) })
+
+    montar()
+
+    const accesos = within(await screen.findByRole('region', { name: 'Accesos rápidos' }))
+    expect(accesos.getByRole('link', { name: 'Calendario' })).toHaveAttribute('href', '/calendario')
+    expect(accesos.getByRole('link', { name: 'Biblioteca' })).toHaveAttribute('href', '/ejercicios')
+    expect(accesos.getByRole('link', { name: 'Equipos' })).toHaveAttribute('href', '/equipos')
+  })
+
+  it('muestra el próximo entrenamiento con su enlace', async () => {
+    apiFalsa({
+      'POST /api/auth/refresh': sesionCon(jwt()),
+      'GET /api/yo': json(YO),
+      [ENTRENAMIENTOS]: json([PROXIMO]),
+    })
+
+    montar()
+
+    const proximo = within(await screen.findByRole('region', { name: 'Próximo entrenamiento' }))
+    expect(await proximo.findByRole('link', { name: /Sub 16/ })).toHaveAttribute('href', '/entrenamientos/7')
+    expect(await screen.findByText('Hola, Ana')).toBeInTheDocument()
+  })
+
+  it('si falla la carga de los entrenamientos muestra el detalle, deja el saludo y los accesos, y reintenta', async () => {
+    let llamadas = 0
+    apiFalsa({
+      'POST /api/auth/refresh': sesionCon(jwt()),
+      'GET /api/yo': json(YO),
+      [ENTRENAMIENTOS]: () =>
+        ++llamadas === 1 ? problema(500, 'Internal Server Error', 'Fallaron los entrenamientos') : json([PROXIMO]),
+    })
+
+    montar()
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Fallaron los entrenamientos')
+    expect(await screen.findByText('Hola, Ana')).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Accesos rápidos' })).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+
+    expect(await screen.findByRole('link', { name: /Sub 16/ })).toHaveAttribute('href', '/entrenamientos/7')
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
   it.each([
     ['la API responde', new Response(null, { status: 204 })],
     ['el logout falla', new TypeError('sin red')],
@@ -84,6 +150,7 @@ describe('Inicio', () => {
     const pedidos = apiFalsa({
       'POST /api/auth/refresh': sesionCon(jwt()),
       'GET /api/yo': json(YO),
+      [ENTRENAMIENTOS]: json([]),
       'POST /api/auth/logout': logout,
     })
     montar()
@@ -116,6 +183,7 @@ describe('recorrido completo', () => {
       'POST /api/auth/login': sesionCon(tokenTemporal),
       'POST /api/yo/password': sesionCon(tokenFinal),
       'GET /api/yo': json(YO),
+      [ENTRENAMIENTOS]: json([]),
       'GET /api/ejercicios': json([
         {
           id: 1,
@@ -179,7 +247,7 @@ describe('recorrido completo', () => {
     sinTokensEnStorage()
 
     // Desde el menú lateral llega a la Biblioteca y ve la lista.
-    fireEvent.click(screen.getByRole('link', { name: 'Biblioteca' }))
+    fireEvent.click(within(screen.getByRole('navigation')).getByRole('link', { name: 'Biblioteca' }))
     expect(await screen.findByRole('heading', { name: 'Saque flotado' })).toBeInTheDocument()
     expect(window.location.pathname).toBe('/ejercicios')
 
