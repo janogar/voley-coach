@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
 
 import { MantineProvider } from '@mantine/core'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { createMemoryRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -14,6 +14,7 @@ import {
   cerrarBaseLocal,
   guardarCopiaLocal,
   guardarRegistroPendiente,
+  leerRegistrosPendientes,
 } from './copiaLocal'
 import { VistaOffline } from './VistaOffline'
 
@@ -183,6 +184,64 @@ describe('VistaOffline', () => {
     expect(reintentarConexion).toHaveBeenCalledTimes(1)
 
     fireEvent.click(screen.getByRole('button', { name: 'Cerrar sesión' }))
+    await waitFor(() => expect(salir).toHaveBeenCalledTimes(1))
+  })
+
+  it('muestra "Cambios sin enviar" y marca pendientes y conflictos en modo sin conexión', async () => {
+    await guardarCopiaLocal(1, [
+      entrenamientoPrueba({ id: 12, equipoNombre: 'Sub 16', estado: 'PLANIFICADO' }),
+    ])
+    await guardarRegistroPendiente(1, 12, {
+      notaGeneral: 'Local',
+      realizado: false,
+      version: 1,
+      bloques: [],
+      jugadoras: [],
+    })
+    await guardarRegistroPendiente(
+      1,
+      20,
+      { notaGeneral: 'En conflicto', realizado: true, version: 1, bloques: [], jugadoras: [] },
+      { registroBase: registroPrueba({ entrenamientoId: 20, equipoNombre: 'Sub 18' }), conflicto: true },
+    )
+
+    montar()
+
+    expect(await screen.findByText('Sub 18')).toBeInTheDocument()
+    expect(await screen.findByText('Cambios sin enviar')).toBeInTheDocument()
+    expect(screen.getByText('En conflicto')).toBeInTheDocument()
+    expect(screen.getByText('Pendiente de envío')).toBeInTheDocument()
+  })
+
+  it('en modo sin conexión pide confirmación al cerrar sesión con cambios sin enviar', async () => {
+    const salir = vi.fn(async () => {})
+    await guardarCopiaLocal(1, [entrenamientoPrueba({ id: 12, equipoNombre: 'Sub 16' })])
+    await guardarRegistroPendiente(1, 12, {
+      notaGeneral: 'Sin enviar',
+      realizado: false,
+      version: 1,
+      bloques: [],
+      jugadoras: [],
+    })
+
+    montar({ salir })
+    expect(await screen.findByText('Sub 16')).toBeInTheDocument()
+    expect(await screen.findByText('Cambios sin enviar')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar sesión' }))
+    const modal = await screen.findByRole('dialog', { name: 'Cerrar sesión con cambios sin enviar' })
+    expect(modal).toHaveTextContent('se van a perder')
+
+    fireEvent.click(within(modal).getByRole('button', { name: 'Cancelar' }))
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: 'Cerrar sesión con cambios sin enviar' })).not.toBeInTheDocument(),
+    )
+    expect(salir).not.toHaveBeenCalled()
+    expect(await leerRegistrosPendientes(1)).toHaveLength(1)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar sesión' }))
+    const modalConfirm = await screen.findByRole('dialog', { name: 'Cerrar sesión con cambios sin enviar' })
+    fireEvent.click(within(modalConfirm).getByRole('button', { name: 'Cerrar sesión igual' }))
     await waitFor(() => expect(salir).toHaveBeenCalledTimes(1))
   })
 })

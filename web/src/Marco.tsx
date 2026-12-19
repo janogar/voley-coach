@@ -1,8 +1,11 @@
-import { AppShell, Badge, Burger, Button, Group, Menu, NavLink, Text } from '@mantine/core'
+import { Alert, AppShell, Badge, Burger, Button, Group, Menu, Modal, NavLink, Stack, Text } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
+import { useState } from 'react'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router'
 
+import { fechaLarga } from './entrenamientos/fechas'
 import { useEstadoOffline } from './offline/contexto'
+import { leerRegistrosPendientes } from './offline/copiaLocal'
 import { useSesion } from './sesion/contexto'
 
 const ENLACES = [
@@ -20,11 +23,48 @@ function activo(ruta: string, pathname: string): boolean {
 }
 
 export function Marco() {
-  const { salir } = useSesion()
-  const { listo } = useEstadoOffline()
+  const { sesion, salir } = useSesion()
+  const { listo, pendientes, conflictos, registrosEnConflicto } = useEstadoOffline()
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const [menuAbierto, { toggle, close }] = useDisclosure(false)
+  const [confirmarSalida, setConfirmarSalida] = useState(false)
+  const [saliendo, setSaliendo] = useState(false)
+
+  const usuarioId =
+    sesion.estado === 'con-sesion'
+      ? sesion.usuario.id
+      : sesion.estado === 'modo-offline'
+        ? sesion.usuarioId
+        : undefined
+  const conflictosPendientes = registrosEnConflicto.filter(
+    (r) => pathname !== `/entrenamientos/${r.entrenamientoId}/registro`,
+  )
+
+  async function manejarCerrarSesion() {
+    if (pendientes > 0) {
+      setConfirmarSalida(true)
+      return
+    }
+    if (usuarioId !== undefined) {
+      const lista = await leerRegistrosPendientes(usuarioId)
+      if (lista.length > 0) {
+        setConfirmarSalida(true)
+        return
+      }
+    }
+    await salir()
+  }
+
+  async function confirmarYCerrarSesion() {
+    setSaliendo(true)
+    try {
+      await salir()
+    } finally {
+      setSaliendo(false)
+      setConfirmarSalida(false)
+    }
+  }
 
   return (
     <AppShell
@@ -39,6 +79,11 @@ export function Marco() {
             <Text fw={700}>Voley Coach</Text>
           </Group>
           <Group gap="sm">
+            {pendientes > 0 && (
+              <Badge variant="light" color={conflictos > 0 ? 'red' : 'yellow'} role="status">
+                Cambios sin enviar
+              </Badge>
+            )}
             {listo && (
               <Badge variant="light" color="green" role="status">
                 Listo para usar sin internet
@@ -52,7 +97,7 @@ export function Marco() {
               </Menu.Target>
               <Menu.Dropdown>
                 <Menu.Item onClick={() => navigate('/cambiar-password')}>Cambiar contraseña</Menu.Item>
-                <Menu.Item onClick={() => void salir()}>Cerrar sesión</Menu.Item>
+                <Menu.Item onClick={() => void manejarCerrarSesion()}>Cerrar sesión</Menu.Item>
               </Menu.Dropdown>
             </Menu>
           </Group>
@@ -71,8 +116,54 @@ export function Marco() {
         ))}
       </AppShell.Navbar>
       <AppShell.Main>
+        {conflictosPendientes.length > 0 && (
+          <Alert color="red" role="alert" mb="md" title="Otro dispositivo guardó un registro">
+            <Stack gap="xs">
+              <Text size="sm">
+                Tenés cambios en conflicto. Abrí el registro para elegir qué versión queda entera.
+              </Text>
+              <Group gap="xs" wrap="wrap">
+                {conflictosPendientes.map((r) => (
+                  <Button
+                    key={r.entrenamientoId}
+                    component={Link}
+                    to={`/entrenamientos/${r.entrenamientoId}/registro`}
+                    color="red"
+                    variant="light"
+                    size="xs"
+                  >
+                    {r.equipoNombre && r.fecha
+                      ? `${r.equipoNombre} · ${fechaLarga(r.fecha)}`
+                      : `Abrir registro #${r.entrenamientoId}`}
+                  </Button>
+                ))}
+              </Group>
+            </Stack>
+          </Alert>
+        )}
         <Outlet />
       </AppShell.Main>
+
+      <Modal
+        opened={confirmarSalida}
+        onClose={() => {
+          if (!saliendo) setConfirmarSalida(false)
+        }}
+        title="Cerrar sesión con cambios sin enviar"
+        transitionProps={{ duration: 0 }}
+      >
+        <Stack>
+          <Text>Tenés cambios sin enviar en este dispositivo. Si cerrás sesión ahora, esos cambios se van a perder.</Text>
+          <Group justify="flex-end">
+            <Button variant="default" disabled={saliendo} onClick={() => setConfirmarSalida(false)}>
+              Cancelar
+            </Button>
+            <Button color="red" loading={saliendo} onClick={() => void confirmarYCerrarSesion()}>
+              Cerrar sesión igual
+            </Button>
+          </Group>
+        </Stack>
+      </Modal>
     </AppShell>
   )
 }

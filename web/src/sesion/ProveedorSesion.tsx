@@ -5,7 +5,12 @@ import { Outlet, useNavigate } from 'react-router'
 import { cerrarSesion, renovar } from '../api/cliente'
 import { ErrorApi, detalleDe } from '../api/errores'
 import { alTerminarSesion, borrarToken, guardarToken, obtenerToken } from '../api/sesion'
-import { ContextoOffline, ESTADO_OFFLINE_INICIAL, type EstadoCopiaOffline } from '../offline/contexto'
+import {
+  ContextoOffline,
+  ESTADO_OFFLINE_INICIAL,
+  type EstadoCopiaOffline,
+  type ResumenRegistroConflicto,
+} from '../offline/contexto'
 import {
   borrarCopiaLocal,
   leerEstadoCopiaLocal,
@@ -50,6 +55,7 @@ export function ProveedorSesion() {
     usuarioId: number
     pendientes: number
     conflictos: number
+    registrosEnConflicto: ResumenRegistroConflicto[]
   } | null>(null)
 
   useEffect(() => {
@@ -156,6 +162,7 @@ export function ProveedorSesion() {
             actualizadoEn: meta.actualizadoEn,
             pendientes: 0,
             conflictos: 0,
+            registrosEnConflicto: [],
           },
         })
       })
@@ -172,6 +179,7 @@ export function ProveedorSesion() {
             actualizadoEn: metaExistente.actualizadoEn,
             pendientes: 0,
             conflictos: 0,
+            registrosEnConflicto: [],
           },
         })
       }
@@ -211,10 +219,16 @@ export function ProveedorSesion() {
     const actualizar = () => {
       void leerRegistrosPendientes(usuarioId).then((lista) => {
         if (!vigente) return
+        const enConflicto = lista.filter((p) => p.conflicto)
         setResumenPendientes({
           usuarioId,
           pendientes: lista.length,
-          conflictos: lista.filter((p) => p.conflicto).length,
+          conflictos: enConflicto.length,
+          registrosEnConflicto: enConflicto.map((p) => ({
+            entrenamientoId: p.entrenamientoId,
+            equipoNombre: p.registroBase?.equipoNombre ?? null,
+            fecha: p.registroBase?.fecha ?? null,
+          })),
         })
       })
     }
@@ -302,13 +316,16 @@ export function ProveedorSesion() {
   const valorOffline = useMemo<EstadoCopiaOffline>(() => {
     if (sesion.estado === 'modo-offline') {
       const conteos =
-        resumenPendientes?.usuarioId === sesion.usuarioId ? resumenPendientes : { pendientes: 0, conflictos: 0 }
+        resumenPendientes?.usuarioId === sesion.usuarioId
+          ? resumenPendientes
+          : { pendientes: 0, conflictos: 0, registrosEnConflicto: [] }
       return {
         listo: false,
         sincronizando: false,
         actualizadoEn: sesion.actualizadoEn,
         pendientes: conteos.pendientes,
         conflictos: conteos.conflictos,
+        registrosEnConflicto: conteos.registrosEnConflicto,
       }
     }
     if (sesion.estado !== 'con-sesion' || sesion.usuario.debeCambiarPassword) {
@@ -316,11 +333,14 @@ export function ProveedorSesion() {
     }
     const base = copiaOffline?.usuarioId === sesion.usuario.id ? copiaOffline.estado : ESTADO_OFFLINE_INICIAL
     const conteos =
-      resumenPendientes?.usuarioId === sesion.usuario.id ? resumenPendientes : { pendientes: 0, conflictos: 0 }
+      resumenPendientes?.usuarioId === sesion.usuario.id
+        ? resumenPendientes
+        : { pendientes: 0, conflictos: 0, registrosEnConflicto: [] }
     return {
       ...base,
       pendientes: conteos.pendientes,
       conflictos: conteos.conflictos,
+      registrosEnConflicto: conteos.registrosEnConflicto,
     }
   }, [sesion, copiaOffline, resumenPendientes])
 

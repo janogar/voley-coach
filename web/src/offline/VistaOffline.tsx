@@ -6,6 +6,7 @@ import {
   Container,
   Group,
   Loader,
+  Modal,
   Stack,
   Text,
   Title,
@@ -16,9 +17,11 @@ import { Link } from 'react-router'
 import { fechaLarga } from '../entrenamientos/fechas'
 import type { EntrenamientoCompleto, EstadoEntrenamiento } from '../entrenamientos/tipos'
 import { useSesion } from '../sesion/contexto'
+import { useEstadoOffline } from './contexto'
 import {
   leerEntrenamientosLocales,
   leerRegistrosPendientes,
+  suscribirCambiosPendientes,
   type RegistroPendienteLocal,
 } from './copiaLocal'
 
@@ -35,6 +38,8 @@ interface ItemOffline {
   estado: EstadoEntrenamiento
   cantidadBloques: number
   tieneCancha: boolean
+  tienePendiente: boolean
+  enConflicto: boolean
 }
 
 function compararItems(a: ItemOffline, b: ItemOffline): number {
@@ -71,6 +76,8 @@ function armarItems(
       estado,
       cantidadBloques: e.bloques.length,
       tieneCancha: true,
+      tienePendiente: pendiente !== undefined,
+      enConflicto: pendiente?.conflicto ?? false,
     }
   })
 
@@ -88,6 +95,8 @@ function armarItems(
       estado: base.estado === 'CANCELADO' ? 'CANCELADO' : pendiente.cuerpo.realizado ? 'REALIZADO' : 'PLANIFICADO',
       cantidadBloques: base.bloques.length,
       tieneCancha: false,
+      tienePendiente: true,
+      enConflicto: pendiente.conflicto,
     })
   }
 
@@ -96,10 +105,18 @@ function armarItems(
 
 export function VistaOffline() {
   const { sesion, salir, reintentarConexion } = useSesion()
+  const { pendientes: pendientesContexto, conflictos: conflictosContexto } = useEstadoOffline()
   const usuarioId = sesion.estado === 'modo-offline' ? sesion.usuarioId : null
-  const [cargados, setCargados] = useState<{ usuarioId: number; lista: ItemOffline[] } | null>(null)
+  const [cargados, setCargados] = useState<{
+    usuarioId: number
+    lista: ItemOffline[]
+    pendientes: number
+    conflictos: number
+  } | null>(null)
   const [reintentando, setReintentando] = useState(false)
   const [errorReintento, setErrorReintento] = useState<string | null>(null)
+  const [confirmarSalida, setConfirmarSalida] = useState(false)
+  const [saliendo, setSaliendo] = useState(false)
   const montadoRef = useRef(true)
 
   useEffect(() => {
@@ -114,15 +131,25 @@ export function VistaOffline() {
       return
     }
     let vigente = true
-    void Promise.all([leerEntrenamientosLocales(usuarioId), leerRegistrosPendientes(usuarioId)]).then(
-      ([entrenamientos, pendientes]) => {
-        if (vigente) {
-          setCargados({ usuarioId, lista: armarItems(entrenamientos, pendientes) })
-        }
-      },
-    )
+    const cargar = () => {
+      void Promise.all([leerEntrenamientosLocales(usuarioId), leerRegistrosPendientes(usuarioId)]).then(
+        ([entrenamientos, pendientes]) => {
+          if (vigente) {
+            setCargados({
+              usuarioId,
+              lista: armarItems(entrenamientos, pendientes),
+              pendientes: pendientes.length,
+              conflictos: pendientes.filter((p) => p.conflicto).length,
+            })
+          }
+        },
+      )
+    }
+    cargar()
+    const desuscribir = suscribirCambiosPendientes(cargar)
     return () => {
       vigente = false
+      desuscribir()
     }
   }, [usuarioId])
 
@@ -131,6 +158,14 @@ export function VistaOffline() {
   }
 
   const items = cargados?.usuarioId === sesion.usuarioId ? cargados.lista : null
+  const cantidadPendientes = Math.max(
+    pendientesContexto,
+    cargados?.usuarioId === sesion.usuarioId ? cargados.pendientes : 0,
+  )
+  const cantidadConflictos = Math.max(
+    conflictosContexto,
+    cargados?.usuarioId === sesion.usuarioId ? cargados.conflictos : 0,
+  )
 
   async function manejarReintento() {
     setErrorReintento(null)
@@ -145,16 +180,51 @@ export function VistaOffline() {
     }
   }
 
+  async function manejarCerrarSesion() {
+    if (cantidadPendientes > 0) {
+      setConfirmarSalida(true)
+      return
+    }
+    if (usuarioId !== null) {
+      const lista = await leerRegistrosPendientes(usuarioId)
+      if (!montadoRef.current) {
+        return
+      }
+      if (lista.length > 0) {
+        setConfirmarSalida(true)
+        return
+      }
+    }
+    await salir()
+  }
+
+  async function confirmarYCerrarSesion() {
+    setSaliendo(true)
+    try {
+      await salir()
+    } finally {
+      if (montadoRef.current) {
+        setSaliendo(false)
+        setConfirmarSalida(false)
+      }
+    }
+  }
+
   return (
     <AppShell header={{ height: 56 }} padding="md">
       <AppShell.Header>
         <Group h="100%" px="md" justify="space-between" wrap="nowrap">
           <Text fw={700}>Voley Coach</Text>
           <Group gap="sm" wrap="nowrap">
+            {cantidadPendientes > 0 && (
+              <Badge variant="light" color={cantidadConflictos > 0 ? 'red' : 'yellow'} role="status">
+                Cambios sin enviar
+              </Badge>
+            )}
             <Badge variant="light" color="orange" role="status">
               Sin conexión
             </Badge>
-            <Button variant="default" onClick={() => void salir()}>
+            <Button variant="default" onClick={() => void manejarCerrarSesion()}>
               Cerrar sesión
             </Button>
           </Group>
@@ -211,6 +281,15 @@ export function VistaOffline() {
                               Realizado
                             </Badge>
                           )}
+                          {item.enConflicto ? (
+                            <Badge color="red" variant="light">
+                              En conflicto
+                            </Badge>
+                          ) : item.tienePendiente ? (
+                            <Badge color="yellow" variant="light">
+                              Pendiente de envío
+                            </Badge>
+                          ) : null}
                         </Group>
                         <Text size="sm">{fechaLarga(item.fecha)}</Text>
                         {item.hora !== null && <Text size="sm">{item.hora}</Text>}
@@ -246,6 +325,27 @@ export function VistaOffline() {
           </Stack>
         </Container>
       </AppShell.Main>
+
+      <Modal
+        opened={confirmarSalida}
+        onClose={() => {
+          if (!saliendo) setConfirmarSalida(false)
+        }}
+        title="Cerrar sesión con cambios sin enviar"
+        transitionProps={{ duration: 0 }}
+      >
+        <Stack>
+          <Text>Tenés cambios sin enviar en este dispositivo. Si cerrás sesión ahora, esos cambios se van a perder.</Text>
+          <Group justify="flex-end">
+            <Button variant="default" disabled={saliendo} onClick={() => setConfirmarSalida(false)}>
+              Cancelar
+            </Button>
+            <Button color="red" loading={saliendo} onClick={() => void confirmarYCerrarSesion()}>
+              Cerrar sesión igual
+            </Button>
+          </Group>
+        </Stack>
+      </Modal>
     </AppShell>
   )
 }
