@@ -584,4 +584,59 @@ class EquipoControllerTest extends ApiTest {
         pedir(otro, delete(ruta(equipo, ana))).andExpect(status().isNotFound());
         assertThat(jugadoras.existsById(ana)).isTrue();
     }
+
+    private ResultActions guardarRegistro(
+            Usuario usuario, int entrenamientoId, Integer version, List<Map<String, Object>> datosJugadoras)
+            throws Exception {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("realizado", false);
+        body.put("version", version);
+        body.put("bloques", List.of());
+        body.put("jugadoras", datosJugadoras);
+        return pedir(usuario, conCuerpo(put("/api/entrenamientos/" + entrenamientoId + "/registro"), body));
+    }
+
+    @Test
+    void unaJugadoraConAsistenciaONotaNoSePuedeBorrarPeroUnaSinDatosSi() throws Exception {
+        Usuario coach = usuario("coach-borrar-jug-reg@test", Rol.COACH);
+        Usuario otro = usuario("otro-borrar-jug-reg@test", Rol.COACH);
+        int equipo = equipoCreado(coach, datos("Sub 16"));
+        int conAsistencia = jugadoraCreada(coach, equipo, datos("Ana"));
+        int conNota = jugadoraCreada(coach, equipo, datos("Bea"));
+        int sinDatos = jugadoraCreada(coach, equipo, datos("Carla"));
+        int entrenamiento = leer(pedir(coach, conCuerpo(post("/api/entrenamientos"),
+                Map.of("equipoId", equipo, "fecha", "2026-06-05"))).andExpect(status().isCreated()), "$.id");
+
+        Map<String, Object> sinNada = new LinkedHashMap<>();
+        sinNada.put("jugadoraId", sinDatos);
+        sinNada.put("asistencia", null);
+        sinNada.put("nota", "   ");
+        guardarRegistro(coach, entrenamiento, null, List.of(
+                Map.of("jugadoraId", conAsistencia, "asistencia", "PRESENTE"),
+                Map.of("jugadoraId", conNota, "nota", "Buen saque"),
+                sinNada))
+                .andExpect(status().isOk());
+
+        // Con asistencia o nota da 409 y sigue existiendo.
+        for (int id : List.of(conAsistencia, conNota)) {
+            pedir(coach, delete(ruta(equipo, id)))
+                    .andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.detail").value(
+                            "Esta jugadora tiene asistencia o notas en un entrenamiento y no se puede borrar. Podés darla de baja."));
+            assertThat(jugadoras.existsById(id)).isTrue();
+        }
+        // Para otro usuario sigue siendo 404.
+        pedir(otro, delete(ruta(equipo, conAsistencia))).andExpect(status().isNotFound());
+
+        // Enviada sin asistencia ni nota no deja fila y sí se puede borrar.
+        pedir(coach, delete(ruta(equipo, sinDatos))).andExpect(status().isNoContent());
+        assertThat(jugadoras.existsById(sinDatos)).isFalse();
+
+        // Si se le limpian los datos del registro, sí se puede borrar.
+        guardarRegistro(coach, entrenamiento, 0, List.of(
+                Map.of("jugadoraId", conNota, "nota", "Buen saque")))
+                .andExpect(status().isOk());
+        pedir(coach, delete(ruta(equipo, conAsistencia))).andExpect(status().isNoContent());
+        assertThat(jugadoras.existsById(conAsistencia)).isFalse();
+    }
 }

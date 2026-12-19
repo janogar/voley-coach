@@ -22,10 +22,19 @@ public interface JugadoraRepository extends JpaRepository<Jugadora, Integer> {
     List<Jugadora> listarPlantel(@Param("equipoId") int equipoId, @Param("usuarioId") int usuarioId);
 
     // Si la jugadora está asignada en algún bloque, de un entrenamiento
-    // planificado o cancelado.
+    // planificado, realizado o cancelado.
     @Query("""
             SELECT COUNT(b) > 0 FROM Bloque b JOIN b.asignaciones j
             WHERE j.id = :id AND j.equipo.id = :equipoId AND j.equipo.usuario.id = :usuarioId
             """)
     boolean estaAsignada(@Param("id") int id, @Param("equipoId") int equipoId, @Param("usuarioId") int usuarioId);
+
+    // Si la jugadora tiene asistencia o nota en algún registro.
+    @Query("""
+            SELECT COUNT(r) > 0 FROM Registro r JOIN r.jugadoras j
+            WHERE KEY(j) = :id
+              AND r.entrenamiento.equipo.id = :equipoId
+              AND r.entrenamiento.equipo.usuario.id = :usuarioId
+            """)
+    boolean tieneRegistro(@Param("id") int id, @Param("equipoId") int equipoId, @Param("usuarioId") int usuarioId);
 }

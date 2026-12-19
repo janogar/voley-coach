@@ -1109,4 +1109,115 @@ class EntrenamientoControllerTest extends ApiTest {
                 .andExpect(jsonPath("$.version").value(version))
                 .andExpect(jsonPath("$.bloques[0].asignaciones[0].jugadoraNombre").value("Ana"));
     }
+
+    private int jugadoraCreadaEn(Usuario usuario, int equipoId, String nombre) throws Exception {
+        return leer(pedir(usuario, conCuerpo(post("/api/equipos/" + equipoId + "/jugadoras"), Map.of("nombre", nombre)))
+                .andExpect(status().isCreated()), "$.id");
+    }
+
+    private ResultActions guardarRegistro(
+            Usuario usuario, int entrenamientoId, boolean realizado, Integer version,
+            List<Map<String, Object>> bloques, List<Map<String, Object>> jugadoras) throws Exception {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("notaGeneral", "Buen entrenamiento");
+        body.put("realizado", realizado);
+        body.put("version", version);
+        body.put("bloques", bloques);
+        body.put("jugadoras", jugadoras);
+        return pedir(usuario, conCuerpo(put(ruta(entrenamientoId) + "/registro"), body));
+    }
+
+    @Test
+    void realizadoBloqueaElPlanHastaVolverAPlanificado() throws Exception {
+        Usuario coach = usuario("coach-plan-bloqueado@test", Rol.COACH);
+        int equipo = equipoCreado(coach, "Sub 18");
+        int ejercicio = ejercicioCreado(coach, "Recepción", 15);
+        int id = creado(coach, equipo, "2026-06-01");
+        guardar(coach, id, deEjercicio(ejercicio, null)).andExpect(status().isOk());
+        int bloque = leer(pedir(coach, get(ruta(id))), "$.bloques[0].id");
+
+        guardarRegistro(coach, id, true, null,
+                List.of(Map.of("bloqueId", bloque, "hecho", true, "minutosReales", 15)),
+                List.of())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.estado").value("REALIZADO"));
+        int version = versionDe(coach, id);
+
+        // PUT, actualizar bloque, cancelar y reactivar dan 409 sin cambiar nada.
+        guardarCambio(coach, id, cambio(version, deEjercicio(ejercicio, null)))
+                .andExpect(status().isConflict());
+        pedir(coach, conCuerpo(post(rutaBloque(id, bloque)), Map.of("version", version)))
+                .andExpect(status().isConflict());
+        pedir(coach, post(ruta(id) + "/cancelar")).andExpect(status().isConflict());
+        pedir(coach, post(ruta(id) + "/reactivar")).andExpect(status().isConflict());
+
+        pedir(coach, get(ruta(id)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.estado").value("REALIZADO"))
+                .andExpect(jsonPath("$.version").value(version));
+
+        // Al volver a planificado desde el registro, el plan vuelve a poder editarse.
+        guardarRegistro(coach, id, false, 0,
+                List.of(Map.of("bloqueId", bloque, "hecho", true, "minutosReales", 15)),
+                List.of())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.estado").value("PLANIFICADO"));
+
+        guardar(coach, id, libre("Cambio", 10, null))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.bloques[0].titulo").value("Cambio"));
+    }
+
+    @Test
+    void duplicarUnRealizadoCopiaSoloElPlanSinElRegistro() throws Exception {
+        Usuario coach = usuario("coach-dup-realizado@test", Rol.COACH);
+        int equipo = equipoCreado(coach, "Sub 18");
+        int ana = jugadoraCreadaEn(coach, equipo, "Ana");
+        int id = creado(coach, equipo, "2026-06-02");
+        guardar(coach, id, libre("Calor", 10, "Suave")).andExpect(status().isOk());
+        int bloque = leer(pedir(coach, get(ruta(id))), "$.bloques[0].id");
+        guardarRegistro(coach, id, true, null,
+                List.of(Map.of("bloqueId", bloque, "hecho", false, "minutosReales", 12)),
+                List.of(Map.of("jugadoraId", ana, "asistencia", "PRESENTE", "nota", "Muy bien")))
+                .andExpect(status().isOk());
+
+        int copiaId = leer(pedir(coach, conCuerpo(post(ruta(id) + "/duplicar"),
+                Map.of("fecha", "2026-06-09", "equipoId", equipo)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.estado").value("PLANIFICADO"))
+                .andExpect(jsonPath("$.bloques", hasSize(1))), "$.id");
+
+        pedir(coach, get(ruta(copiaId) + "/registro"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.estado").value("PLANIFICADO"))
+                .andExpect(jsonPath("$.notaGeneral").isEmpty())
+                .andExpect(jsonPath("$.version").isEmpty())
+                .andExpect(jsonPath("$.bloques[0].hecho").value(true))
+                .andExpect(jsonPath("$.bloques[0].minutosReales").isEmpty())
+                .andExpect(jsonPath("$.jugadoras[0].asistencia").isEmpty())
+                .andExpect(jsonPath("$.jugadoras[0].nota").isEmpty());
+    }
+
+    @Test
+    void borrarUnRealizadoBorraTambienSuRegistroEnCascada() throws Exception {
+        Usuario coach = usuario("coach-borrar-realizado@test", Rol.COACH);
+        int equipo = equipoCreado(coach, "Sub 18");
+        int ana = jugadoraCreadaEn(coach, equipo, "Ana");
+        int id = creado(coach, equipo, "2026-06-03");
+        guardar(coach, id, libre("Calor", 10, null)).andExpect(status().isOk());
+        int bloque = leer(pedir(coach, get(ruta(id))), "$.bloques[0].id");
+        guardarRegistro(coach, id, true, null,
+                List.of(Map.of("bloqueId", bloque, "hecho", true, "minutosReales", 10)),
+                List.of(Map.of("jugadoraId", ana, "asistencia", "PRESENTE", "nota", "Ok")))
+                .andExpect(status().isOk());
+
+        pedir(coach, delete(ruta(id))).andExpect(status().isNoContent());
+
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM registro WHERE entrenamiento_id = ?",
+                Integer.class, id)).isZero();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM registro_bloque WHERE bloque_id = ?",
+                Integer.class, bloque)).isZero();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM registro_jugadora WHERE jugadora_id = ?",
+                Integer.class, ana)).isZero();
+    }
 }
