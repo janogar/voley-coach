@@ -2,6 +2,13 @@
 
 Una entrada breve por sesión de trabajo, escrita con `/cierre`. La más nueva va primero.
 
+## 2026-12-19 — T28. App instalable y tiempo límite en los pedidos de la web
+
+- **Objetivo:** hacer instalable la web como PWA con app shell cacheado (sin cachear `/api/*`) y agregar tiempo límite a los pedidos de la web.
+- **Resultado:** instalada `vite-plugin-pwa`, creados los íconos opacos (`icono.svg`, `pwa-192x192.png`, `pwa-512x512.png`, `apple-touch-icon.png`) en `web/public/`, configurado el manifiesto en español, meta tags de iOS y service worker (`registerType: 'autoUpdate'`, `NavigationRoute` excluyendo `/api` y `/actuator`, sin `runtimeCaching`) en `web/vite.config.ts` y `web/index.html`; registrado el MIME `application/manifest+json` para `.webmanifest` en `SpaConfig.java` con tests en `SpaConfigTest.java`; agregado timeout de 15 s con `AbortController` y limpieza de timers en `web/src/api/cliente.ts` + `errorDeTiempoAgotado()` en `web/src/api/errores.ts` con tests en `cliente.test.ts`; actualizados `PROJECT_MAP.md`, `CURRENT_STATE.md` y `HISTORIAL.md`, y preparada T29 en `NEXT_ACTION.md`.
+- **Verificaciones:** `./mvnw clean verify` en verde (150 tests del backend y 364 de Vitest, 7 nuevos); `npm run lint` sin errores; inspeccionado `web/dist/` (manifiesto, íconos y `sw.js`). Instalación en tablet/iPad y MIME en Tomcat sin probar a mano.
+- **Pendientes:** ninguno.
+
 ## 2026-12-19 — T27. Dibujo a mano alzada sobre la cancha
 
 - **Objetivo:** sumar al modo cancha el dibujo temporal a mano alzada sobre la cancha con dedo, lápiz o mouse (decisión 47).

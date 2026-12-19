@@ -56,3 +56,4 @@ Aprobadas el 2026-12-18, con las decisiones 37 a 44.
 - Al salir del armado con cambios sin guardar, el calendario podía mostrar el dato anterior hasta recargar, y el inicio también. Ahora los dos esperan a que termine el guardado antes de pedir la lista. Resuelto en T23, 2026-12-19.
 - Si un puesto se repetía en el dibujo, el selector decía "Punta 1" y "Punta 2", pero los dos círculos mostraban solo "P". La animación del bloque ahora muestra "P1" y "P2". Resuelto en T23, 2026-12-19.
 - En tablet, la vista de mes del calendario escondía sábado y domingo en vertical, y en horizontal partía los nombres de equipo. Resuelto en T23, 2026-12-19.
+- Los pedidos de la web no tenían tiempo límite y con mala señal podían quedar cargando indefinidamente. Ahora cortan a los 15 segundos con `AbortController` y muestran un error en español. Resuelto en T28, 2026-12-19.

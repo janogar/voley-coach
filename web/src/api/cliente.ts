@@ -1,8 +1,15 @@
-import { type ErrorApi, errorDeCuerpoInvalido, errorDeRed, errorDeRespuesta } from './errores'
+import {
+  type ErrorApi,
+  errorDeCuerpoInvalido,
+  errorDeRed,
+  errorDeRespuesta,
+  errorDeTiempoAgotado,
+} from './errores'
 import { borrarToken, guardarToken, obtenerToken, terminarSesion } from './sesion'
 
 // Reglas del cliente:
 // - agrega el access token como Bearer;
+// - corta los pedidos que superan TIMEOUT_PEDIDO_MS;
 // - ante un 401 fuera de /api/auth/, hace un solo refresh compartido por todos
 //   los pedidos en curso y repite cada pedido una vez;
 // - toda respuesta que no es 2xx se lanza como ErrorApi.
@@ -17,6 +24,8 @@ interface Opciones {
   cuerpo?: unknown
 }
 
+export const TIMEOUT_PEDIDO_MS = 15_000
+
 const RUTAS_DE_AUTH = '/api/auth/'
 
 let refreshEnCurso: Promise<void> | null = null
@@ -29,14 +38,19 @@ async function enviar(ruta: string, opciones: Opciones, token: string | null): P
   if (token !== null) {
     headers.Authorization = `Bearer ${token}`
   }
+  const controlador = new AbortController()
+  const temporizador = setTimeout(() => controlador.abort(), TIMEOUT_PEDIDO_MS)
   try {
     return await fetch(ruta, {
       method: opciones.metodo ?? 'GET',
       headers,
       body: opciones.cuerpo === undefined ? undefined : JSON.stringify(opciones.cuerpo),
+      signal: controlador.signal,
     })
   } catch {
-    throw errorDeRed()
+    throw controlador.signal.aborted ? errorDeTiempoAgotado() : errorDeRed()
+  } finally {
+    clearTimeout(temporizador)
   }
 }
 

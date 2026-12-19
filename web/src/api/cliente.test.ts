@@ -1,11 +1,27 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import { apiFalsa, json, NO_AUTORIZADO, problema, sesionCon } from '../test/apiFalsa'
-import { cerrarSesion, pedir } from './cliente'
-import { DETALLE_GENERICO, ErrorApi } from './errores'
+import { cerrarSesion, pedir, renovar, TIMEOUT_PEDIDO_MS } from './cliente'
+import { DETALLE_GENERICO, ErrorApi, errorDeTiempoAgotado } from './errores'
 import { alTerminarSesion, borrarToken, guardarToken, obtenerToken } from './sesion'
 
 const esperar = (ms: number) => new Promise<void>((resolver) => setTimeout(resolver, ms))
+
+/** Reemplaza fetch por uno que no responde hasta que se aborta su señal. */
+function fetchQueSeCuelga(): AbortSignal[] {
+  const senales: AbortSignal[] = []
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((_ruta: string, init: RequestInit = {}) => {
+      const senal = init.signal
+      if (senal) senales.push(senal)
+      return new Promise<Response>((_resolver, rechazar) => {
+        senal?.addEventListener('abort', () => rechazar(new DOMException('Abortado', 'AbortError')))
+      })
+    }),
+  )
+  return senales
+}
 
 /** /api/yo responde 200 solo con el token dado; si no, 401. */
 function yoQueAcepta(tokenValido: string) {
@@ -274,5 +290,92 @@ describe('cliente de la API', () => {
     const error = await errorDe(pedir('/api/yo'))
 
     expect(error.status).toBe(0)
+  })
+
+  it('pedir corta al vencer el tiempo límite y no deja timers pendientes', async () => {
+    vi.useFakeTimers()
+    try {
+      const senales = fetchQueSeCuelga()
+      guardarToken('token-1')
+
+      const promesaError = errorDe(pedir('/api/yo'))
+      await vi.advanceTimersByTimeAsync(TIMEOUT_PEDIDO_MS)
+      const error = await promesaError
+
+      expect(senales).toHaveLength(1)
+      expect(senales[0].aborted).toBe(true)
+      expect(error.status).toBe(0)
+      expect(error.detalle).toBe(errorDeTiempoAgotado().detalle)
+      expect(vi.getTimerCount()).toBe(0)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('renovar corta al vencer el tiempo límite sin cerrar la sesión y limpia refreshEnCurso', async () => {
+    vi.useFakeTimers()
+    const aviso = vi.fn()
+    const quitar = alTerminarSesion(aviso)
+    try {
+      fetchQueSeCuelga()
+      guardarToken('token-vencido')
+
+      const promesaError = errorDe(renovar())
+      await vi.advanceTimersByTimeAsync(TIMEOUT_PEDIDO_MS)
+      const error = await promesaError
+
+      expect(error.status).toBe(0)
+      expect(error.detalle).toBe(errorDeTiempoAgotado().detalle)
+      expect(obtenerToken()).toBe('token-vencido')
+      expect(aviso).not.toHaveBeenCalled()
+      expect(vi.getTimerCount()).toBe(0)
+
+      // refreshEnCurso quedó limpio: un intento posterior vuelve a ejecutarse.
+      const pedidos = apiFalsa({ 'POST /api/auth/refresh': sesionCon('token-nuevo') })
+      await renovar()
+      expect(pedidos).toHaveLength(1)
+      expect(obtenerToken()).toBe('token-nuevo')
+    } finally {
+      quitar()
+      vi.useRealTimers()
+    }
+  })
+
+  it('cerrarSesion corta al vencer el tiempo límite en logout y deja el token borrado', async () => {
+    vi.useFakeTimers()
+    try {
+      const senales = fetchQueSeCuelga()
+      guardarToken('token-1')
+
+      const promesaError = errorDe(cerrarSesion())
+      await vi.advanceTimersByTimeAsync(TIMEOUT_PEDIDO_MS)
+      const error = await promesaError
+
+      expect(senales).toHaveLength(1)
+      expect(senales[0].aborted).toBe(true)
+      expect(error.status).toBe(0)
+      expect(error.detalle).toBe(errorDeTiempoAgotado().detalle)
+      expect(obtenerToken()).toBeNull()
+      expect(vi.getTimerCount()).toBe(0)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it.each([
+    ['responde 200', json({ nombre: 'Ana' })],
+    ['falla por red', new TypeError('sin red')],
+  ])('limpia el timer cuando pedir %s antes del tiempo límite', async (_, respuesta) => {
+    vi.useFakeTimers()
+    try {
+      apiFalsa({ 'GET /api/yo': respuesta })
+      guardarToken('token-1')
+
+      await pedir('/api/yo').catch(() => {})
+
+      expect(vi.getTimerCount()).toBe(0)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })
