@@ -90,3 +90,12 @@ Documentos relacionados: `diseno.md` (cómo es la app), `PROJECT_MAP.md` (dónde
 58. **Últimos realizados.** El inicio muestra los últimos 5, con fecha, equipo y objetivo; al tocar uno se abre su registro. Aprobada el 2026-12-19.
 59. **Registro sin conexión.** Cada cambio se guarda primero en el dispositivo y se envía solo al volver la red, con el aviso "Cambios sin enviar". Amplía la 49: también quedan disponibles sin red los realizados de hoy y los que tengan cambios sin enviar, aunque sean de días anteriores. Completa la 51: al cerrar sesión con cambios sin enviar, la app avisa que se van a perder y pide confirmar; si entra otra persona, se borran. Aprobada el 2026-12-19.
 60. **Registro cambiado en dos dispositivos.** La app avisa y el usuario elige cuál queda entero: el de ese dispositivo o el ya guardado. No se combinan. Aprobada el 2026-12-19.
+
+## Publicación en el servidor
+
+61. **Límite en el cambio de contraseña.** Amplía la 25: una contraseña actual incorrecta al cambiarla suma al mismo contador que el login. Con 5 errores seguidos, entre los dos, no se puede iniciar sesión ni cambiar la contraseña durante 15 minutos; las sesiones abiertas siguen. Aprobada el 2026-12-19.
+62. **Limpieza de sesiones.** Los refresh tokens vencidos o revocados se borran todos los días a las 04:00, hora de Argentina. Aprobada el 2026-12-19.
+63. **Despliegue.** Docker Compose, con los archivos en el repositorio y los secretos solo en el `.env` del servidor. Se actualiza a mano con un script; el despliegue automático queda para después. Aprobada el 2026-12-19.
+64. **Puerto público.** Completa la 20: el 8443 de Tailscale Funnel, o el 10000 si está ocupado. Aprobada el 2026-12-19.
+65. **Sin copias de seguridad.** No se hacen copias de la base, ni periódicas ni antes de actualizar. Si falla el disco o se dañan los datos, se pierde todo. Aprobada el 2026-12-19.
+66. **Datos iniciales.** La base del servidor empieza vacía; no se pasan los datos de la Mac. Aprobada el 2026-12-19.

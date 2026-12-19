@@ -71,7 +71,7 @@ PC / iPad / Android / notebook
 Servidor Linux
   Proxy inverso (HTTPS)
   Spring Boot
-  PostgreSQL + copia de seguridad diaria
+  PostgreSQL
 ```
 
 **Backend:** una sola aplicación Spring Boot dividida en módulos: `usuarios`, `equipos`, `ejercicios`, `entrenamientos` y `registro`. Se usa Flyway para versionar la base de datos. No hacen falta microservicios.

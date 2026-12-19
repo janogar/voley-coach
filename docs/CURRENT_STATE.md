@@ -2,14 +2,14 @@
 
 En qué punto está el proyecto. Se actualiza al cerrar cada tarea, en el mismo commit.
 
-**Última actualización:** 2026-12-19, se cerró T40 y el paso 5 (registro: qué se hizo, asistencia y notas). Siguiente: T41.
+**Última actualización:** 2026-12-19, se cerró T41 (tareas del paso 6). Siguiente: T42.
 
 ## Resumen
 
-- **Paso actual:** 6 (publicación en el servidor y copias de seguridad).
-- **Tarea actual:** T41, definir las tareas del paso 6 (ver `NEXT_ACTION.md`).
+- **Paso actual:** 6 (publicación en el servidor).
+- **Tarea actual:** T42, límite de intentos en el cambio de contraseña (ver `NEXT_ACTION.md`).
 - **Rama de trabajo:** `desarrollo`. Repositorio privado `janogar/voley-coach` conectado como `origin`; todavía no se subió nada.
-- **Tests:** 163 del backend y 463 de Vitest en verde (en `./mvnw clean verify`), y `npm run lint` sin errores (2026-12-19, T40).
+- **Tests:** 163 del backend y 463 de Vitest en verde (en `./mvnw clean verify`), y `npm run lint` sin errores (2026-12-19, T40). En T41 no cambió código: 163 del backend en verde.
 
 ## Hoja de ruta
 
@@ -20,7 +20,22 @@ En qué punto está el proyecto. Se actualiza al cerrar cada tarea, en el mismo 
 | 3 | Equipos, jugadoras, entrenamientos y calendario | Terminado el 2026-12-19 |
 | 4 | Modo cancha y uso sin conexión | Terminado el 2026-12-19 |
 | 5 | Registro: qué se hizo, asistencia y notas | Terminado el 2026-12-19 |
-| 6 | Publicación en el servidor y copias de seguridad | En curso |
+| 6 | Publicación en el servidor | En curso |
+
+## Paso 6: tareas
+
+Aprobadas el 2026-12-19, con las decisiones 61 a 66.
+
+- [x] **T41.** Definir las tareas del paso 6. Hecho: decisiones 61 a 66 y lista de tareas del paso 6 (T41 a T48) aprobadas el 2026-12-19.
+- [ ] **T42.** Límite de intentos en el cambio de contraseña (decisión 61).
+- [ ] **T43.** Borrado diario de los refresh tokens vencidos o revocados (decisión 62).
+- [ ] **T44.** Imagen y compose del servidor: `Dockerfile`, `.dockerignore`, compose aparte del de desarrollo y ejemplo de `.env`, probados en la Mac. No arranca si faltan `JWT_SECRET` o `DB_PASSWORD`; la base no publica su puerto y la app solo escucha en `127.0.0.1` del servidor (decisión 63).
+- [ ] **T45.** Script de actualización, probado en la Mac, y guía de despliegue (decisión 63).
+- [ ] **T46.** Preparar el servidor: medir memoria y disco libres, ver qué puertos están ocupados y hacer la primera instalación, todavía sin acceso desde internet. Pide permiso para entrar al servidor y el código subido a GitHub; el push lo hace el usuario.
+- [ ] **T47.** Publicar con Tailscale Funnel (decisiones 20 y 64) y comprobar el acceso por HTTPS. Pide permiso para entrar al servidor.
+- [ ] **T48.** Cierre del paso 6: prueba en la tablet con la dirección real (instalar, entrar, modo cancha y registro sin conexión) y reinicio del servidor. Pide permiso para entrar al servidor.
+
+**Queda para después:** despliegue automático, pantallas de usuarios y de auditoría, los problemas "Sin paso asignado" y lo pospuesto de los pasos anteriores.
 
 ## Problemas conocidos
 
