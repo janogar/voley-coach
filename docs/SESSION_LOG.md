@@ -2,6 +2,13 @@
 
 Una entrada breve por sesión de trabajo, escrita con `/cierre`. La más nueva va primero.
 
+## 2026-12-20 — T48. Cierre del paso 6 (en curso)
+
+- **Objetivo:** dar de alta el primer usuario `ADMIN` en el servidor, acompañar la prueba real en la tablet en `https://erreme.tail7a67d4.ts.net:8443` y comprobar la recuperación tras reiniciar el servidor (decisiones 20, 63, 64 y 66).
+- **Resultado:** con permiso del usuario se conectó por SSH a `servidor` (`~/voley-coach`), se creó el primer `ADMIN` (`garciajano07@gmail.com`) mediante `.env`, se vaciaron `ADMIN_EMAIL` y `ADMIN_PASSWORD` de `.env` (`chmod 600`) y se recreó `voley-coach-prod-app-1` sin credenciales temporales en el entorno. El usuario completó el primer inicio de sesión con cambio de contraseña (`debe_cambiar_password = f`). La sesión se cerró a medias dejando T48 abierta con su avance en `docs/NEXT_ACTION.md`. Commit `docs: avance de T48 y cierre de sesión 2026-12-20`.
+- **Verificaciones:** en el servidor `voley-coach-prod-app-1` y `voley-coach-prod-postgres-1` `Up (healthy)` con `unless-stopped`, `docker` y `tailscaled` en `enabled`, `tailscale funnel status` con `443` y `8443` activos, `http://127.0.0.1:8082/actuator/health` y `https://erreme.tail7a67d4.ts.net:8443/actuator/health` en `UP`, y fila `ADMIN` confirmada en tabla `usuario` (`debe_cambiar_password = f`). Localmente `./mvnw clean test` en verde (172 tests del backend).
+- **Pendientes:** en T48 queda pendiente la prueba completa en la tablet (instalar PWA, crear entrenamiento, modo cancha y registro sin conexión con sincronización) y el reinicio del servidor con verificación de recuperación automática y persistencia de datos.
+
 ## 2026-12-20 — T47. Publicar con Tailscale Funnel y comprobar el acceso por HTTPS
 
 - **Objetivo:** publicar `http://127.0.0.1:8082` en Tailscale Funnel puerto `8443` de forma persistente, comprobar el acceso externo por HTTPS sin afectar el Funnel en `443` y actualizar la sección 7 de `docs/DESPLIEGUE.md` (decisiones 20 y 64).
