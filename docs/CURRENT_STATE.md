@@ -2,14 +2,14 @@
 
 En qué punto está el proyecto. Se actualiza al cerrar cada tarea, en el mismo commit.
 
-**Última actualización:** 2026-12-20, ajustes visuales después del cierre del paso 7 (minutos en el inicio, biblioteca más compacta y miniaturas más legibles). Próximo paso a definir.
+**Última actualización:** 2026-12-20, después del cierre del paso 7, ajustes visuales y corrección del aviso "Listo para usar sin internet". Próximo paso a definir.
 
 ## Resumen
 
 - **Paso actual:** paso 7 terminado; próximo paso a definir (ver `NEXT_ACTION.md`).
 - **Tarea actual:** ninguna en curso; definir el próximo paso con el usuario.
-- **Rama de trabajo:** `desarrollo`. Repositorio privado `janogar/voley-coach` conectado como `origin` (subido hasta T54, `7202968`) y desplegado en el servidor (`~/voley-coach`).
-- **Tests:** 176 del backend y 492 de Vitest en verde en `./mvnw clean verify` y `npm --prefix web run lint` en verde (2026-12-20, ajustes visuales).
+- **Rama de trabajo:** `desarrollo`. Repositorio privado `janogar/voley-coach` conectado como `origin` (subido hasta los ajustes visuales, `c2c4408`) y desplegado en el servidor (`~/voley-coach`).
+- **Tests:** 176 del backend y 494 de Vitest en verde en `./mvnw clean verify` y `npm --prefix web run lint` en verde (2026-12-20, aviso sin internet).
 
 ## Hoja de ruta
 
@@ -50,8 +50,7 @@ En qué punto está el proyecto. Se actualiza al cerrar cada tarea, en el mismo 
 - Al correr `./mvnw clean verify`, algunos tests de Vitest (`Inicio.test.tsx`, `Calendario.test.tsx`) pueden fallar de forma intermitente por el timeout por defecto de 5000 ms bajo carga en paralelo, aunque pasan corriendo `npm test` directo.
 - En modo sin conexión, al abrir `/entrenamientos/:id/registro`, `Marco` sigue mostrando los enlaces de navegación online (que al tocarlos redirigen a `/` por `RequiereSesion`).
 - `npm ci` durante el build informa 4 vulnerabilidades moderadas en dependencias de `web/`.
-- En `web/src/sesion/ProveedorSesion.tsx`, el aviso `"Listo para usar sin internet"` depende solo de la copia local de entrenamientos y se muestra aunque falle el registro del service worker (`sw.js`).
-- En navegadores integrados sobre la app publicada, el registro de `sw.js` falló en el de Claude (`"An unknown error occurred when fetching the script"`) y no pudo inspeccionarse en el de Antigravity; queda pendiente comprobar una apertura real sin red de la PWA instalada en la tablet.
+- En navegadores integrados sobre la app publicada, el registro de `sw.js` falló en el de Claude (`"An unknown error occurred when fetching the script"`), aunque en `localhost` ese mismo navegador lo registra y el servidor entrega bien el archivo, y no pudo inspeccionarse en el de Antigravity; queda pendiente comprobar una apertura real sin red de la PWA instalada en la tablet.
 - Al entrar a `/` justo tras iniciar sesión en la app publicada, el primer `GET /api/entrenamientos?desde=...&hasta=...` llegó a cancelarse (`status: 0`) en la transición inicial, sin afectar el resto.
 - `web/index.html` no incluye `viewport-fit=cover` en `<meta name="viewport">`, necesario en iOS PWA instalada para que `env(safe-area-inset-bottom)` sea distinto de `0px`.
 - `web/src/main.tsx` configura `backgroundColor: 'var(--vc-superficie)'` en `AppShell.styles` para `header` y `navbar`, pero no para `footer` (resuelto localmente en `Marco.tsx`).

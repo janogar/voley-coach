@@ -152,7 +152,7 @@ El backend solo controla lo básico: versión 1, elementos con id único y tipo 
 | Cargar asistencia, notas y tiempos | Sí, se envían al volver la conexión |
 | Crear o editar ejercicios y planes | No en la primera versión |
 
-- La app descarga los entrenamientos planificados desde hoy hasta 14 días adelante, de todos los equipos, y muestra **"Listo para usar sin internet"**. Los actualiza al abrirla, al volver a ella y al recuperar la red.
+- La app descarga los entrenamientos planificados desde hoy hasta 14 días adelante, de todos los equipos, y muestra **"Listo para usar sin internet"** cuando además la app quedó guardada en el dispositivo y puede abrir sin red. Los actualiza al abrirla, al volver a ella y al recuperar la red.
 - Sin red se entra sin contraseña si ya se entró antes en ese dispositivo, y solo se ven los entrenamientos descargados y el modo cancha.
 - Cerrar sesión borra la copia local, también sin red. Si la sesión vence sola, la copia queda oculta hasta volver a entrar, y se borra si entra otra persona.
 - También quedan disponibles sin red los realizados de hoy y los que tengan cambios sin enviar, aunque sean de días anteriores.

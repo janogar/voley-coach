@@ -7,7 +7,7 @@ export interface ResumenRegistroConflicto {
 }
 
 export interface EstadoCopiaOffline {
-  /** true cuando hay una copia local sincronizada para el usuario actual. */
+  /** true cuando el usuario actual tiene su copia local y la app puede abrir sin red (service worker activo). */
   listo: boolean
   /** true mientras hay una descarga en curso. */
   sincronizando: boolean

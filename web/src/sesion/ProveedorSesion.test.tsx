@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
 
 import { MantineProvider } from '@mantine/core'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { StrictMode, type ReactNode } from 'react'
 import { RouterProvider } from 'react-router/dom'
 import { createMemoryRouter } from 'react-router'
@@ -148,7 +148,13 @@ function montar(inicial = '/', conMarco = false) {
   return router
 }
 
+/** jsdom no trae service workers: `ready` se resuelve cuando hay uno activo y, si el registro falla, nunca. */
+function simularServiceWorker(ready: Promise<unknown>) {
+  Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: { ready } })
+}
+
 beforeEach(async () => {
+  simularServiceWorker(Promise.resolve({}))
   localStorage.clear()
   limpiarLogoutPendiente()
   invalidarSincronizacion()
@@ -156,6 +162,7 @@ beforeEach(async () => {
 })
 
 afterEach(async () => {
+  Reflect.deleteProperty(navigator, 'serviceWorker')
   vi.restoreAllMocks()
   localStorage.clear()
   limpiarLogoutPendiente()
@@ -258,6 +265,43 @@ describe('ProveedorSesion', () => {
     expect(await screen.findByText('Página privada')).toBeInTheDocument()
     expect(await screen.findByRole('status')).toHaveTextContent('Listo para usar sin internet')
     expect((await leerEntrenamientosLocales(1)).map((e) => e.id)).toEqual([10])
+  })
+
+  it('con los entrenamientos descargados, el aviso espera a que el service worker esté activo', async () => {
+    let activar = () => {}
+    simularServiceWorker(new Promise<void>((resolver) => (activar = resolver)))
+    const e1 = resumenPrueba({ id: 10 })
+    apiFalsa({
+      'POST /api/auth/refresh': sesionCon(jwt({ sub: '1' })),
+      [RUTA_VENTANA()]: json([e1]),
+      'GET /api/entrenamientos/10': json(completoPrueba(e1)),
+      'GET /api/entrenamientos/10/registro': json(registroPrueba(e1)),
+    })
+
+    montar('/', true)
+    await waitFor(async () => expect(await leerEntrenamientosLocales(1)).toHaveLength(1))
+    await act(() => new Promise((r) => setTimeout(r, 20)))
+    expect(screen.queryByText('Listo para usar sin internet')).not.toBeInTheDocument()
+
+    await act(async () => activar())
+    expect(await screen.findByText('Listo para usar sin internet')).toBeInTheDocument()
+  })
+
+  it('si el navegador no tiene service workers, descarga los entrenamientos pero no muestra el aviso', async () => {
+    Reflect.deleteProperty(navigator, 'serviceWorker')
+    const e1 = resumenPrueba({ id: 10 })
+    apiFalsa({
+      'POST /api/auth/refresh': sesionCon(jwt({ sub: '1' })),
+      [RUTA_VENTANA()]: json([e1]),
+      'GET /api/entrenamientos/10': json(completoPrueba(e1)),
+      'GET /api/entrenamientos/10/registro': json(registroPrueba(e1)),
+    })
+
+    montar('/', true)
+    await waitFor(async () => expect(await leerEntrenamientosLocales(1)).toHaveLength(1))
+    await act(() => new Promise((r) => setTimeout(r, 20)))
+    expect(screen.getByText('Página privada')).toBeInTheDocument()
+    expect(screen.queryByText('Listo para usar sin internet')).not.toBeInTheDocument()
   })
 
   it('actualiza la copia al volver a la app (visibilitychange/focus) y al recuperar la red (online)', async () => {
