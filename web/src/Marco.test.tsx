@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
 
 import { MantineProvider } from '@mantine/core'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { createMemoryRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -40,12 +40,50 @@ function registroBasePrueba(parcial: Partial<RegistroResponse> = {}): RegistroRe
   }
 }
 
+const matchMediaOriginal = window.matchMedia
+
+function simularAncho(escritorioInicial: boolean) {
+  let escritorio = escritorioInicial
+  const oyentes = new Set<(evento: MediaQueryListEvent) => void>()
+
+  Object.defineProperty(window, 'matchMedia', {
+    writable: true,
+    value: (query: string) => ({
+      matches: query === '(min-width: 1200px)' ? escritorio : false,
+      media: query,
+      onchange: null,
+      addListener: () => {},
+      removeListener: () => {},
+      addEventListener: (tipo: string, callback: EventListenerOrEventListenerObject) => {
+        if (query === '(min-width: 1200px)' && tipo === 'change' && typeof callback === 'function') {
+          oyentes.add(callback as (evento: MediaQueryListEvent) => void)
+        }
+      },
+      removeEventListener: (tipo: string, callback: EventListenerOrEventListenerObject) => {
+        if (query === '(min-width: 1200px)' && tipo === 'change' && typeof callback === 'function') {
+          oyentes.delete(callback as (evento: MediaQueryListEvent) => void)
+        }
+      },
+      dispatchEvent: () => false,
+    }),
+  })
+
+  return (nuevoEscritorio: boolean) => {
+    escritorio = nuevoEscritorio
+    const evento = { matches: escritorio, media: '(min-width: 1200px)' } as MediaQueryListEvent
+    act(() => {
+      for (const oyente of oyentes) oyente(evento)
+    })
+  }
+}
+
 beforeEach(async () => {
   invalidarSincronizacion()
   await borrarCopiaLocal()
 })
 
 afterEach(async () => {
+  Object.defineProperty(window, 'matchMedia', { writable: true, value: matchMediaOriginal })
   invalidarSincronizacion()
   await borrarCopiaLocal()
   await cerrarBaseLocal()
@@ -263,5 +301,75 @@ describe('Marco', () => {
 
     expect(await screen.findByText('Pantalla de registro')).toBeInTheDocument()
     await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument())
+  })
+
+  it('en pantallas menores a 1200 px muestra el menú abajo con íconos, sin hamburguesa y reserva espacio inferior', async () => {
+    simularAncho(false)
+    apiFalsa({ 'POST /api/auth/refresh': sesionCon(jwt()) })
+    montar('/entrenamientos/5')
+
+    expect(await screen.findByText('Pantalla de un entrenamiento')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Abrir o cerrar el menú' })).not.toBeInTheDocument()
+
+    const pie = screen.getByRole('contentinfo')
+    const nav = within(pie).getByRole('navigation', { name: 'Navegación principal' })
+    const enlaces = within(nav).getAllByRole('link')
+    expect(enlaces.map((e) => e.textContent)).toEqual(['Inicio', 'Calendario', 'Biblioteca', 'Equipos'])
+    for (const enlace of enlaces) {
+      expect(enlace.querySelector('svg')).not.toBeNull()
+    }
+
+    expect(within(nav).getByRole('link', { name: 'Calendario' })).toHaveAttribute('data-active', 'true')
+    expect(within(nav).getByRole('link', { name: 'Calendario' })).toHaveAttribute('aria-current', 'page')
+    expect(within(nav).getByRole('link', { name: 'Inicio' })).not.toHaveAttribute('data-active')
+    expect(within(nav).getByRole('link', { name: 'Inicio' })).not.toHaveAttribute('aria-current')
+
+    const shell = pie.closest('[data-offset-footer]')
+    expect(shell).toHaveAttribute('data-offset-footer', 'true')
+
+    fireEvent.click(within(nav).getByRole('link', { name: 'Equipos' }))
+    expect(await screen.findByText('Pantalla de equipos')).toBeInTheDocument()
+    expect(within(nav).getByRole('link', { name: 'Equipos' })).toHaveAttribute('data-active', 'true')
+    expect(within(nav).getByRole('link', { name: 'Calendario' })).not.toHaveAttribute('data-active')
+  })
+
+  it('desde 1200 px muestra la barra lateral sin footer ni hamburguesa', async () => {
+    simularAncho(true)
+    apiFalsa({ 'POST /api/auth/refresh': sesionCon(jwt()) })
+    montar('/entrenamientos/5')
+
+    expect(await screen.findByText('Pantalla de un entrenamiento')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Abrir o cerrar el menú' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('contentinfo')).not.toBeInTheDocument()
+
+    const nav = screen.getByRole('navigation', { name: 'Navegación principal' })
+    expect(nav.closest('footer')).toBeNull()
+    expect(nav.closest('[data-offset-footer]')).toBeNull()
+    expect(within(nav).getByRole('link', { name: 'Calendario' })).toHaveAttribute('data-active', 'true')
+    expect(within(nav).getByRole('link', { name: 'Calendario' })).toHaveAttribute('aria-current', 'page')
+    expect(within(nav).getByRole('link', { name: 'Inicio' })).not.toHaveAttribute('data-active')
+
+    fireEvent.click(within(nav).getByRole('link', { name: 'Biblioteca' }))
+    expect(await screen.findByText('Pantalla de biblioteca')).toBeInTheDocument()
+    expect(within(nav).getByRole('link', { name: 'Biblioteca' })).toHaveAttribute('data-active', 'true')
+  })
+
+  it('al cruzar 1200 px cambia entre barra inferior y barra lateral conservando la sección activa', async () => {
+    const cambiarAncho = simularAncho(false)
+    apiFalsa({ 'POST /api/auth/refresh': sesionCon(jwt()) })
+    montar('/equipos/5')
+
+    expect(await screen.findByText('Pantalla de un equipo')).toBeInTheDocument()
+    expect(screen.getByRole('contentinfo')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Equipos' })).toHaveAttribute('data-active', 'true')
+
+    cambiarAncho(true)
+    expect(screen.queryByRole('contentinfo')).not.toBeInTheDocument()
+    expect(screen.getByRole('navigation', { name: 'Navegación principal' }).closest('footer')).toBeNull()
+    expect(screen.getByRole('link', { name: 'Equipos' })).toHaveAttribute('data-active', 'true')
+
+    cambiarAncho(false)
+    const pie = screen.getByRole('contentinfo')
+    expect(within(pie).getByRole('link', { name: 'Equipos' })).toHaveAttribute('data-active', 'true')
   })
 })

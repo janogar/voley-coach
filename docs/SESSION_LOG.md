@@ -2,6 +2,13 @@
 
 Una entrada breve por sesión de trabajo, escrita con `/cierre`. La más nueva va primero.
 
+## 2026-12-20 — T50. Menú abajo en pantallas menores a 1200 px
+
+- **Objetivo:** pasar la navegación principal (Inicio, Calendario, Biblioteca y Equipos) a una barra inferior fija con íconos en pantallas menores a 1200 px y mantener la barra lateral desde 1200 px, quitando la hamburguesa (decisión 71).
+- **Resultado:** en `web/src/Marco.tsx` se usó `useMediaQuery('(min-width: 1200px)')` para montar solo `AppShell.Navbar` desde 1200 px o solo `AppShell.Footer` (64 px con `data-offset-footer` y `env(safe-area-inset-bottom)` gestionado por Mantine) por debajo de 1200 px, se creó `web/src/Marco.css` con la grilla de 4 enlaces y estilos adaptados a claro/oscuro, se quitó el `Burger` y se mantuvieron los íconos, badges offline, "Mi cuenta" y el estado activo (incluido `/entrenamientos/*` -> Calendario). Se agregaron 3 tests responsivos en `web/src/Marco.test.tsx`. Commit `feat: menú inferior en pantallas menores a 1200 px (T50)`.
+- **Verificaciones:** `npm --prefix web run lint` sin errores; `./mvnw clean verify` en verde (`172` tests backend, `30` archivos / `466` tests frontend). Revisión visual real en navegador/tablet y safe area en iOS no probadas a mano.
+- **Pendientes:** ninguno nuevo (dos detalles anotados en "Sin paso asignado" de `CURRENT_STATE.md`).
+
 ## 2026-12-20 — T49. Base visual: colores, tipografía e íconos
 
 - **Objetivo:** aplicar la nueva paleta verde azulado en claro y oscuro automático, la tipografía local y los íconos locales sin conexión en el menú, los botones y las tarjetas, sin tocar los colores de la cancha ni la posición del menú (decisiones 67, 69 y 70).

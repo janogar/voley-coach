@@ -2,14 +2,14 @@
 
 En qué punto está el proyecto. Se actualiza al cerrar cada tarea, en el mismo commit.
 
-**Última actualización:** 2026-12-20, se cerró T49 (base visual: colores, tipografía e íconos). Siguiente: T50 (menú abajo en pantallas menores a 1200 px).
+**Última actualización:** 2026-12-20, se cerró T50 (menú abajo en pantallas menores a 1200 px). Siguiente: T51 (miniatura en la API).
 
 ## Resumen
 
 - **Paso actual:** 7 (aspecto nuevo, con los ejercicios en miniatura).
-- **Tarea actual:** T50, menú abajo, con íconos, en pantallas de menos de 1200 px de ancho (ver `NEXT_ACTION.md`).
+- **Tarea actual:** T51, miniatura en la API (ver `NEXT_ACTION.md`).
 - **Rama de trabajo:** `desarrollo`. Repositorio privado `janogar/voley-coach` conectado como `origin` (subido hasta T45, `c7cc3b9`) y clonado en el servidor (`~/voley-coach`).
-- **Tests:** 172 del backend y 463 de Vitest en verde en `./mvnw clean verify`, y `npm --prefix web run lint` sin errores (2026-12-20, T49).
+- **Tests:** 172 del backend y 466 de Vitest en verde en `./mvnw clean verify`, y `npm --prefix web run lint` sin errores (2026-12-20, T50).
 
 ## Hoja de ruta
 
@@ -28,7 +28,7 @@ En qué punto está el proyecto. Se actualiza al cerrar cada tarea, en el mismo 
 Aprobadas el 2026-12-20, con las decisiones 67 a 71.
 
 - [x] **T49.** Base visual: colores, tipografía e íconos en el menú, los botones y las tarjetas, en claro y en oscuro (decisiones 67, 69 y 70). La tipografía y los íconos van incluidos en la app, para que se vean sin conexión. Hecho: paleta verde azulado claro/oscuro automático, `Plus Jakarta Sans` local precacheada en `.woff2` e íconos `lucide-react` aplicados en menú, botones y tarjetas sin tocar `Cancha.tsx`.
-- [ ] **T50.** Menú abajo, con íconos, en pantallas de menos de 1200 px de ancho (decisión 71).
+- [x] **T50.** Menú abajo, con íconos, en pantallas de menos de 1200 px de ancho (decisión 71). Hecho: `Marco` usa `useMediaQuery('(min-width: 1200px)')` para mostrar barra inferior fija con íconos (`AppShell.Footer` + `Marco.css`) por debajo de 1200 px y barra lateral desde 1200 px, sin hamburguesa y reservando el espacio inferior (`data-offset-footer`).
 - [ ] **T51.** Miniatura en la API: cada ejercicio guarda una versión reducida de su dibujo, calculada al guardar, y la lista la devuelve. Una migración completa los que ya existen (decisión 68).
 - [ ] **T52.** Miniaturas en la biblioteca y en la ventana para agregar un ejercicio (decisiones 67 y 68).
 - [ ] **T53.** Miniatura en cada bloque con ejercicio del armado del entrenamiento (decisiones 67 y 68).
@@ -65,6 +65,8 @@ Aprobadas el 2026-12-20, con las decisiones 67 a 71.
 - En `web/src/sesion/ProveedorSesion.tsx`, el aviso `"Listo para usar sin internet"` depende solo de la copia local de entrenamientos y se muestra aunque falle el registro del service worker (`sw.js`).
 - En navegadores integrados sobre la app publicada, el registro de `sw.js` falló en el de Claude (`"An unknown error occurred when fetching the script"`) y no pudo inspeccionarse en el de Antigravity; queda pendiente comprobar una apertura real sin red de la PWA instalada en la tablet.
 - Al entrar a `/` justo tras iniciar sesión en la app publicada, el primer `GET /api/entrenamientos?desde=...&hasta=...` llegó a cancelarse (`status: 0`) en la transición inicial, sin afectar el resto.
+- `web/index.html` no incluye `viewport-fit=cover` en `<meta name="viewport">`, necesario en iOS PWA instalada para que `env(safe-area-inset-bottom)` sea distinto de `0px`.
+- `web/src/main.tsx` configura `backgroundColor: 'var(--vc-superficie)'` en `AppShell.styles` para `header` y `navbar`, pero no para `footer` (resuelto localmente en `Marco.tsx`).
 
 ### Se dejan así
 

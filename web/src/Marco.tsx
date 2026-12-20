@@ -1,5 +1,7 @@
-import { Alert, AppShell, Badge, Burger, Button, Group, Menu, Modal, NavLink, Stack, Text } from '@mantine/core'
-import { useDisclosure } from '@mantine/hooks'
+import './Marco.css'
+
+import { Alert, AppShell, Badge, Button, Group, Menu, Modal, NavLink, Stack, Text } from '@mantine/core'
+import { useMediaQuery } from '@mantine/hooks'
 import {
   AlertTriangle,
   BookOpen,
@@ -21,6 +23,9 @@ import { useEstadoOffline } from './offline/contexto'
 import { leerRegistrosPendientes } from './offline/copiaLocal'
 import { useSesion } from './sesion/contexto'
 
+const CONSULTA_ESCRITORIO = '(min-width: 1200px)'
+const ALTURA_BARRA_INFERIOR = 64
+
 const ENLACES = [
   { ruta: '/', texto: 'Inicio', Icono: Home },
   { ruta: '/calendario', texto: 'Calendario', Icono: Calendar },
@@ -40,7 +45,7 @@ export function Marco() {
   const { listo, pendientes, conflictos, registrosEnConflicto } = useEstadoOffline()
   const navigate = useNavigate()
   const { pathname } = useLocation()
-  const [menuAbierto, { toggle, close }] = useDisclosure(false)
+  const esEscritorio = useMediaQuery(CONSULTA_ESCRITORIO, undefined, { getInitialValueInEffect: false })
   const [confirmarSalida, setConfirmarSalida] = useState(false)
   const [saliendo, setSaliendo] = useState(false)
 
@@ -82,17 +87,15 @@ export function Marco() {
   return (
     <AppShell
       header={{ height: 56 }}
-      navbar={{ width: 220, breakpoint: 'sm', collapsed: { mobile: !menuAbierto } }}
+      navbar={esEscritorio ? { width: 220, breakpoint: 0 } : undefined}
+      footer={esEscritorio ? undefined : { height: ALTURA_BARRA_INFERIOR }}
       padding="md"
     >
       <AppShell.Header>
         <Group h="100%" px="md" justify="space-between">
-          <Group>
-            <Burger opened={menuAbierto} onClick={toggle} hiddenFrom="sm" size="sm" aria-label="Abrir o cerrar el menú" />
-            <Group gap="xs" wrap="nowrap">
-              <Volleyball size={20} color="var(--mantine-primary-color-filled)" aria-hidden="true" />
-              <Text fw={700}>Voley Coach</Text>
-            </Group>
+          <Group gap="xs" wrap="nowrap">
+            <Volleyball size={20} color="var(--mantine-primary-color-filled)" aria-hidden="true" />
+            <Text fw={700}>Voley Coach</Text>
           </Group>
           <Group gap="sm">
             {pendientes > 0 && (
@@ -149,19 +152,24 @@ export function Marco() {
           </Group>
         </Group>
       </AppShell.Header>
-      <AppShell.Navbar p="md">
-        {ENLACES.map(({ ruta, texto, Icono }) => (
-          <NavLink
-            key={ruta}
-            component={Link}
-            to={ruta}
-            label={texto}
-            leftSection={<Icono size={18} aria-hidden="true" />}
-            active={activo(ruta, pathname)}
-            onClick={close}
-          />
-        ))}
-      </AppShell.Navbar>
+      {esEscritorio && (
+        <AppShell.Navbar p="md" aria-label="Navegación principal">
+          {ENLACES.map(({ ruta, texto, Icono }) => {
+            const esActivo = activo(ruta, pathname)
+            return (
+              <NavLink
+                key={ruta}
+                component={Link}
+                to={ruta}
+                label={texto}
+                leftSection={<Icono size={18} aria-hidden="true" />}
+                active={esActivo}
+                aria-current={esActivo ? 'page' : undefined}
+              />
+            )
+          })}
+        </AppShell.Navbar>
+      )}
       <AppShell.Main>
         {conflictosPendientes.length > 0 && (
           <Alert color="red" role="alert" mb="md" title="Otro dispositivo guardó un registro">
@@ -190,6 +198,28 @@ export function Marco() {
         )}
         <Outlet />
       </AppShell.Main>
+
+      {!esEscritorio && (
+        <AppShell.Footer style={{ backgroundColor: 'var(--vc-superficie, var(--mantine-color-body))' }}>
+          <nav aria-label="Navegación principal" className="vc-barra-inferior">
+            {ENLACES.map(({ ruta, texto, Icono }) => {
+              const esActivo = activo(ruta, pathname)
+              return (
+                <Link
+                  key={ruta}
+                  to={ruta}
+                  className="vc-barra-inferior-enlace"
+                  data-active={esActivo ? 'true' : undefined}
+                  aria-current={esActivo ? 'page' : undefined}
+                >
+                  <Icono size={20} aria-hidden="true" />
+                  <span>{texto}</span>
+                </Link>
+              )
+            })}
+          </nav>
+        </AppShell.Footer>
+      )}
 
       <Modal
         opened={confirmarSalida}
