@@ -50,6 +50,11 @@ public class Ejercicio {
     @ColumnTransformer(write = "?::jsonb")
     private String dibujo;
 
+    // Versión reducida del dibujo para las listas (decisión 68).
+    @Column(columnDefinition = "jsonb")
+    @ColumnTransformer(write = "?::jsonb")
+    private String miniatura;
+
     private int cantidadJugadoras;
 
     @JdbcTypeCode(SqlTypes.ARRAY)
@@ -108,6 +113,10 @@ public class Ejercicio {
         return dibujo;
     }
 
+    public String getMiniatura() {
+        return miniatura;
+    }
+
     public int getCantidadJugadoras() {
         return cantidadJugadoras;
     }
@@ -153,8 +162,9 @@ public class Ejercicio {
     }
 
     // El dibujo y lo que se calcula de él cambian juntos.
-    public void setDibujo(String dibujo, int cantidadJugadoras, List<String> materiales) {
+    public void setDibujo(String dibujo, String miniatura, int cantidadJugadoras, List<String> materiales) {
         this.dibujo = dibujo;
+        this.miniatura = miniatura;
         this.cantidadJugadoras = cantidadJugadoras;
         this.materiales = materiales;
     }

@@ -16,11 +16,12 @@ public interface EjercicioRepository extends JpaRepository<Ejercicio, Integer> {
 
     Optional<Ejercicio> findByIdAndUsuarioId(int id, int usuarioId);
 
-    // Sin el dibujo, que puede pesar hasta 512 KB por ejercicio.
+    // Sin el dibujo completo, que puede pesar hasta 512 KB por ejercicio; solo su miniatura.
     @Query("""
             SELECT new com.voleycoach.dto.EjercicioResumenResponse(
                 e.id, e.nombre, e.objetivo, e.descripcion, e.nivel, e.duracionMinutos,
-                e.etiquetas, e.cantidadJugadoras, e.materiales, e.version, e.creadoEn, e.actualizadoEn)
+                e.etiquetas, e.cantidadJugadoras, e.materiales, e.version, e.creadoEn, e.actualizadoEn,
+                e.miniatura)
             FROM Ejercicio e
             WHERE e.usuario.id = :usuarioId
             ORDER BY e.actualizadoEn DESC, e.id DESC

@@ -11,11 +11,18 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import javax.sql.DataSource;
+
+import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
@@ -27,6 +34,7 @@ import com.voleycoach.model.Ejercicio;
 import com.voleycoach.model.Rol;
 import com.voleycoach.model.Usuario;
 import com.voleycoach.repository.EjercicioRepository;
+import com.voleycoach.service.ControlDibujo;
 import com.voleycoach.support.ApiTest;
 
 import tools.jackson.databind.json.JsonMapper;
@@ -40,6 +48,12 @@ class EjercicioControllerTest extends ApiTest {
 
     @Autowired
     EjercicioRepository ejercicios;
+
+    @Autowired
+    ControlDibujo controlDibujo;
+
+    @Autowired
+    DataSource dataSource;
 
     // Dos jugadoras, una coach, pelotas repetidas, un cono, una varilla y
     // marcas que no son material.
@@ -132,6 +146,14 @@ class EjercicioControllerTest extends ApiTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.version").value(version))
                 .andExpect(jsonPath("$.dibujo.pasos", hasSize(1)));
+        mvc.perform(get("/api/ejercicios").with(conCredenciales(coach)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(id))
+                .andExpect(jsonPath("$[0].dibujo").doesNotExist())
+                .andExpect(jsonPath("$[0].miniatura.version").value(1))
+                .andExpect(jsonPath("$[0].miniatura.elementos", empty()))
+                .andExpect(jsonPath("$[0].miniatura.pasos", hasSize(1)))
+                .andExpect(jsonPath("$[0].miniatura.pasos[0].posiciones").isMap());
     }
 
     @Test
@@ -152,7 +174,15 @@ class EjercicioControllerTest extends ApiTest {
                 .andExpect(jsonPath("$[0].id").value(id))
                 .andExpect(jsonPath("$[0].cantidadJugadoras").value(2))
                 .andExpect(jsonPath("$[0].materiales", contains("pelota", "cono", "varilla")))
-                .andExpect(jsonPath("$[0].dibujo").doesNotExist());
+                .andExpect(jsonPath("$[0].dibujo").doesNotExist())
+                .andExpect(jsonPath("$[0].miniatura.version").value(1))
+                .andExpect(jsonPath("$[0].miniatura.elementos[*].id", contains("j1", "p1")))
+                .andExpect(jsonPath("$[0].miniatura.pasos", hasSize(2)))
+                .andExpect(jsonPath("$[0].miniatura.pasos[0].duracionMs").doesNotExist())
+                .andExpect(jsonPath("$[0].miniatura.pasos[0].posiciones.j1.x").value(6.0))
+                .andExpect(jsonPath("$[0].miniatura.pasos[0].posiciones.p1.x").value(4.5))
+                .andExpect(jsonPath("$[0].miniatura.pasos[1].posiciones.p1.recorrido").value("pase"))
+                .andExpect(jsonPath("$[0].miniatura.pasos[1].posiciones.c1").doesNotExist());
     }
 
     @Test
@@ -202,6 +232,10 @@ class EjercicioControllerTest extends ApiTest {
                 .andExpect(jsonPath("$.dibujo.elementos", hasSize(9)));
         int versionNueva = leer(resultado, "$.version");
         assertThat(versionNueva).isGreaterThan(version);
+        mvc.perform(get("/api/ejercicios").with(conCredenciales(coach)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].miniatura.elementos[*].id", contains("j1", "p1")))
+                .andExpect(jsonPath("$[0].miniatura.pasos", hasSize(2)));
 
         // Con dibujo, lo reemplaza y recalcula.
         cambio.put("version", versionNueva);
@@ -219,6 +253,11 @@ class EjercicioControllerTest extends ApiTest {
         mvc.perform(get("/api/ejercicios/" + id).with(conCredenciales(coach)))
                 .andExpect(jsonPath("$.nombre").value("Cambiado"))
                 .andExpect(jsonPath("$.dibujo.elementos", hasSize(4)));
+        mvc.perform(get("/api/ejercicios").with(conCredenciales(coach)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].dibujo").doesNotExist())
+                .andExpect(jsonPath("$[0].miniatura.elementos[*].id", contains("j1")))
+                .andExpect(jsonPath("$[0].miniatura.pasos", hasSize(1)));
     }
 
     @Test
@@ -275,8 +314,11 @@ class EjercicioControllerTest extends ApiTest {
         int idCopia = leer(copia, "$.id");
         assertThat(idCopia).isNotEqualTo(id);
 
-        mvc.perform(get("/api/ejercicios").with(conCredenciales(coach)))
-                .andExpect(jsonPath("$[*].nombre", contains("Recepción (copia)", "Recepción")));
+        String lista = mvc.perform(get("/api/ejercicios").with(conCredenciales(coach)))
+                .andExpect(jsonPath("$[*].nombre", contains("Recepción (copia)", "Recepción")))
+                .andReturn().getResponse().getContentAsString();
+        assertThat((Object) JsonPath.read(lista, "$[0].miniatura"))
+                .isEqualTo(JsonPath.read(lista, "$[1].miniatura"));
     }
 
     @Test
@@ -487,6 +529,146 @@ class EjercicioControllerTest extends ApiTest {
     void sinTokenTodosDan401() throws Exception {
         for (MockHttpServletRequestBuilder endpoint : todosLosEndpoints()) {
             mvc.perform(endpoint).andExpect(status().isUnauthorized());
+        }
+    }
+
+    @Test
+    void migracionV8CompletaMiniaturaDeEjerciciosExistentes() throws Exception {
+        String esquema = "test_v8_migracion";
+        List<String> dibujos = List.of(
+                """
+                {
+                  "version": 1,
+                  "elementos": [
+                    { "id": "j1", "tipo": "jugadora", "puesto": "armadora" },
+                    { "id": "p1", "tipo": "pelota" },
+                    { "id": "c1", "tipo": "cono", "color": "naranja" },
+                    { "id": "o1", "tipo": "cono", "color": "amarillo" },
+                    { "id": "s1", "tipo": "pelota" }
+                  ],
+                  "pasos": [
+                    {
+                      "duracionMs": 1500,
+                      "posiciones": {
+                        "j1": { "x": 6, "y": 8.0 },
+                        "p1": { "x": 4.5, "y": 2.0 },
+                        "c1": { "x": 1.0, "y": 5.0 },
+                        "o1": { "x": 3.0, "y": 3.0, "visible": false }
+                      }
+                    },
+                    {
+                      "duracionMs": 1200,
+                      "posiciones": {
+                        "p1": { "x": 6.0, "y": 8.0, "recorrido": "pase", "curva": { "x": 5.5, "y": 5.0 } },
+                        "c1": { "x": 9.0, "y": 9.0, "visible": false },
+                        "j1": { "x": 6.0, "y": 8 },
+                        "s1": { "x": 1.0, "y": 1.0 }
+                      }
+                    },
+                    {
+                      "duracionMs": 1000,
+                      "posiciones": {
+                        "j1": { "x": 1.0, "y": 1.0 }
+                      }
+                    }
+                  ]
+                }
+                """,
+                """
+                {
+                  "version": 1,
+                  "elementos": [{ "id": "j1", "tipo": "jugadora", "puesto": "libero" }],
+                  "pasos": [{ "posiciones": { "j1": { "x": 4.5, "y": 12.0 } } }]
+                }
+                """,
+                """
+                {
+                  "version": 1,
+                  "elementos": [
+                    { "id": "j1", "tipo": "jugadora", "puesto": "punta" },
+                    { "id": "c1", "tipo": "cono" }
+                  ],
+                  "pasos": [
+                    { "posiciones": { "j1": { "x": 2, "y": 3.0 }, "c1": { "x": 1, "y": 1 } } },
+                    { "posiciones": { "j1": { "x": 2.0, "y": 3 }, "c1": { "visible": false } } }
+                  ]
+                }
+                """,
+                """
+                {
+                  "version": 1,
+                  "elementos": [{ "id": "p1", "tipo": "pelota" }],
+                  "pasos": [{}]
+                }
+                """);
+
+        try {
+            Flyway.configure()
+                    .dataSource(dataSource)
+                    .schemas(esquema)
+                    .createSchemas(true)
+                    .target("7")
+                    .load()
+                    .migrate();
+
+            List<Integer> ids = new ArrayList<>();
+            try (Connection conn = dataSource.getConnection()) {
+                int usuarioId;
+                try (PreparedStatement ps = conn.prepareStatement("""
+                        INSERT INTO test_v8_migracion.usuario (nombre, email, password_hash, rol, activo)
+                        VALUES ('Migracion', 'migracion@test', 'hash', 'COACH', true)
+                        RETURNING id
+                        """);
+                        ResultSet rs = ps.executeQuery()) {
+                    rs.next();
+                    usuarioId = rs.getInt(1);
+                }
+
+                try (PreparedStatement ps = conn.prepareStatement("""
+                        INSERT INTO test_v8_migracion.ejercicio (
+                            usuario_id, nombre, objetivo, nivel, etiquetas, dibujo,
+                            cantidad_jugadoras, materiales, version, creado_en, actualizado_en
+                        ) VALUES (?, ?, 'RECEPCION', 'INTERMEDIO', ARRAY[]::varchar[], ?::jsonb, 0,
+                                  ARRAY[]::varchar[], 0, now(), now())
+                        RETURNING id
+                        """)) {
+                    for (int i = 0; i < dibujos.size(); i++) {
+                        ps.setInt(1, usuarioId);
+                        ps.setString(2, "Ejercicio " + i);
+                        ps.setString(3, dibujos.get(i));
+                        try (ResultSet rs = ps.executeQuery()) {
+                            rs.next();
+                            ids.add(rs.getInt(1));
+                        }
+                    }
+                }
+            }
+
+            Flyway.configure()
+                    .dataSource(dataSource)
+                    .schemas(esquema)
+                    .target("8")
+                    .load()
+                    .migrate();
+
+            try (Connection conn = dataSource.getConnection();
+                    PreparedStatement ps = conn.prepareStatement(
+                            "SELECT miniatura::text FROM test_v8_migracion.ejercicio WHERE id = ?")) {
+                for (int i = 0; i < dibujos.size(); i++) {
+                    ps.setInt(1, ids.get(i));
+                    try (ResultSet rs = ps.executeQuery()) {
+                        assertThat(rs.next()).isTrue();
+                        String migrada = rs.getString(1);
+                        String esperada = controlDibujo.controlar(jsonMapper.readTree(dibujos.get(i))).miniatura();
+                        assertThat(jsonMapper.readTree(migrada)).isEqualTo(jsonMapper.readTree(esperada));
+                    }
+                }
+            }
+        } finally {
+            try (Connection conn = dataSource.getConnection();
+                    Statement st = conn.createStatement()) {
+                st.execute("DROP SCHEMA IF EXISTS " + esquema + " CASCADE");
+            }
         }
     }
 }

@@ -62,7 +62,7 @@ public class EjercicioService {
                 : controlDibujo.controlar(request.dibujo());
         Ejercicio ejercicio = new Ejercicio(usuarios.getReferenceById(usuarioId), ahora());
         copiarDatos(request, ejercicio);
-        ejercicio.setDibujo(dibujo.json(), dibujo.cantidadJugadoras(), dibujo.materiales());
+        ejercicio.setDibujo(dibujo.json(), dibujo.miniatura(), dibujo.cantidadJugadoras(), dibujo.materiales());
         return EjercicioResponse.de(ejercicios.saveAndFlush(ejercicio));
     }
 
@@ -79,7 +79,7 @@ public class EjercicioService {
         }
         copiarDatos(request, ejercicio);
         if (dibujo != null) {
-            ejercicio.setDibujo(dibujo.json(), dibujo.cantidadJugadoras(), dibujo.materiales());
+            ejercicio.setDibujo(dibujo.json(), dibujo.miniatura(), dibujo.cantidadJugadoras(), dibujo.materiales());
         }
         ejercicio.setActualizadoEn(ahora());
         try {
@@ -101,7 +101,8 @@ public class EjercicioService {
         copia.setNivel(original.getNivel());
         copia.setDuracionMinutos(original.getDuracionMinutos());
         copia.setEtiquetas(List.copyOf(original.getEtiquetas()));
-        copia.setDibujo(original.getDibujo(), original.getCantidadJugadoras(), List.copyOf(original.getMateriales()));
+        copia.setDibujo(original.getDibujo(), original.getMiniatura(), original.getCantidadJugadoras(),
+                List.copyOf(original.getMateriales()));
         return EjercicioResponse.de(ejercicios.saveAndFlush(copia));
     }
 

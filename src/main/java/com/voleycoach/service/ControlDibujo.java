@@ -12,6 +12,8 @@ import com.voleycoach.service.excepcion.DatosInvalidosException;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 
 // Control liviano del dibujo de un ejercicio (decisión 33) y lo que se calcula
 // de él al guardar (decisión 32). La forma de cada elemento (colores, tamaños,
@@ -36,14 +38,17 @@ public class ControlDibujo {
         this.jsonMapper = jsonMapper;
     }
 
-    // El dibujo listo para guardar, con la cantidad de jugadoras y los materiales.
-    public record DibujoControlado(String json, int cantidadJugadoras, List<String> materiales) {
+    // El dibujo listo para guardar, con su miniatura, la cantidad de jugadoras y los materiales.
+    public record DibujoControlado(String json, String miniatura, int cantidadJugadoras, List<String> materiales) {
     }
 
     // El de un ejercicio nuevo sin dibujo: versión 1, sin elementos y un paso
     // sin posiciones.
+    private static final String JSON_VACIO =
+            "{\"version\": 1, \"elementos\": [], \"pasos\": [{\"posiciones\": {}}]}";
+
     public static final DibujoControlado VACIO = new DibujoControlado(
-            "{\"version\": 1, \"elementos\": [], \"pasos\": [{\"posiciones\": {}}]}", 0, List.of());
+            JSON_VACIO, JSON_VACIO, 0, List.of());
 
     // DatosInvalidosException (400) si no pasa el control.
     public DibujoControlado controlar(JsonNode dibujo) {
@@ -107,7 +112,83 @@ public class ControlDibujo {
         }
 
         List<String> materiales = MATERIALES.stream().filter(tiposUsados::contains).toList();
-        return new DibujoControlado(json, cantidadJugadoras, materiales);
+        String miniatura = construirMiniatura(elementos, pasos);
+        return new DibujoControlado(json, miniatura, cantidadJugadoras, materiales);
+    }
+
+    // Posiciones iniciales visibles y flechas del primer movimiento (decisión 68).
+    private String construirMiniatura(JsonNode elementos, JsonNode pasos) {
+        ObjectNode paso0 = jsonMapper.createObjectNode();
+        JsonNode posiciones0 = pasos.get(0).get("posiciones");
+        if (posiciones0 != null && posiciones0.isObject()) {
+            for (Map.Entry<String, JsonNode> entrada : posiciones0.properties()) {
+                if (esPosicionVisible(entrada.getValue())) {
+                    paso0.set(entrada.getKey(), entrada.getValue());
+                }
+            }
+        }
+
+        ArrayNode elementosMiniatura = jsonMapper.createArrayNode();
+        for (JsonNode elemento : elementos) {
+            if (paso0.has(elemento.get("id").asString())) {
+                elementosMiniatura.add(elemento);
+            }
+        }
+
+        ObjectNode paso1 = jsonMapper.createObjectNode();
+        if (pasos.size() >= 2) {
+            JsonNode posiciones1 = pasos.get(1).get("posiciones");
+            if (posiciones1 != null && posiciones1.isObject()) {
+                for (Map.Entry<String, JsonNode> entrada : posiciones1.properties()) {
+                    JsonNode pos0 = paso0.get(entrada.getKey());
+                    JsonNode pos1 = entrada.getValue();
+                    if (pos0 != null && pos1.isObject() && !esOculto(pos1) && seMovio(pos0, pos1)) {
+                        paso1.set(entrada.getKey(), pos1);
+                    }
+                }
+            }
+        }
+
+        ArrayNode pasosMiniatura = jsonMapper.createArrayNode();
+        ObjectNode primerPaso = jsonMapper.createObjectNode();
+        primerPaso.set("posiciones", paso0);
+        pasosMiniatura.add(primerPaso);
+        if (!paso1.isEmpty()) {
+            ObjectNode segundoPaso = jsonMapper.createObjectNode();
+            segundoPaso.set("posiciones", paso1);
+            pasosMiniatura.add(segundoPaso);
+        }
+
+        ObjectNode miniatura = jsonMapper.createObjectNode();
+        miniatura.put("version", 1);
+        miniatura.set("elementos", elementosMiniatura);
+        miniatura.set("pasos", pasosMiniatura);
+        return jsonMapper.writeValueAsString(miniatura);
+    }
+
+    private static boolean esPosicionVisible(JsonNode posicion) {
+        return posicion.isObject()
+                && esNumero(posicion.get("x"))
+                && esNumero(posicion.get("y"))
+                && !esOculto(posicion);
+    }
+
+    private static boolean seMovio(JsonNode origen, JsonNode destino) {
+        return cambioCoordenada(origen.get("x"), destino.get("x"))
+                || cambioCoordenada(origen.get("y"), destino.get("y"));
+    }
+
+    private static boolean cambioCoordenada(JsonNode origen, JsonNode destino) {
+        return esNumero(destino) && origen.decimalValue().compareTo(destino.decimalValue()) != 0;
+    }
+
+    private static boolean esNumero(JsonNode valor) {
+        return valor != null && valor.isNumber();
+    }
+
+    private static boolean esOculto(JsonNode posicion) {
+        JsonNode visible = posicion.get("visible");
+        return visible != null && visible.isBoolean() && !visible.asBoolean();
     }
 
     private static boolean esCoach(JsonNode jugadora) {
