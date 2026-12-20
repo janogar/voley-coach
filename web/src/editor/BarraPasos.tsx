@@ -1,4 +1,5 @@
 import { Button, Group, NumberInput, Paper, Stack, Text } from '@mantine/core'
+import { Pause, Play } from 'lucide-react'
 
 import {
   DURACION_PASO_MAX_MS,
@@ -59,17 +60,18 @@ export function BarraPasos({
   }
 
   return (
-    <Paper withBorder p="xs">
-      <Stack gap="xs">
+    <Paper withBorder p="sm" style={{ boxShadow: 'var(--vc-sombra-tarjeta)' }}>
+      <Stack gap="sm">
         <Group justify="space-between" align="flex-end" wrap="wrap" gap="xs">
           <Group gap="xs" wrap="wrap">
-            <Group gap={4} role="group" aria-label="Steps">
+            <Group gap={6} role="group" aria-label="Steps">
               {Array.from({ length: cantidadPasos }, (_, i) => {
                 const activo = i === pasoIndice
                 return (
                   <Button
                     key={i}
                     size="xs"
+                    radius="md"
                     variant={activo ? 'filled' : 'default'}
                     aria-pressed={activo}
                     onClick={() => alSeleccionarPaso(i)}
@@ -80,7 +82,7 @@ export function BarraPasos({
               })}
             </Group>
 
-            <Button size="xs" variant="default" disabled={reproduciendo} onClick={alAgregarPaso}>
+            <Button size="xs" variant="light" disabled={reproduciendo} onClick={alAgregarPaso}>
               Add step
             </Button>
             <Button
@@ -103,7 +105,7 @@ export function BarraPasos({
             </Button>
             <Button
               size="xs"
-              variant="default"
+              variant="subtle"
               color="red"
               disabled={reproduciendo || cantidadPasos <= 1}
               onClick={() => alBorrarPaso(pasoIndice)}
@@ -128,11 +130,20 @@ export function BarraPasos({
           />
         </Group>
 
-        <Group justify="space-between" wrap="wrap" gap="xs">
+        <Group
+          justify="space-between"
+          wrap="wrap"
+          gap="xs"
+          pt="xs"
+          style={{ borderTop: '1px solid var(--mantine-color-default-border)' }}
+        >
           <Group gap="xs" wrap="wrap">
             <Button
-              size="xs"
-              variant={reproduciendo ? 'filled' : 'default'}
+              size="sm"
+              variant="filled"
+              leftSection={
+                reproduciendo ? <Pause size={14} aria-hidden="true" /> : <Play size={14} aria-hidden="true" />
+              }
               disabled={cantidadPasos < 2}
               onClick={alAlternarReproduccion}
             >
@@ -156,18 +167,17 @@ export function BarraPasos({
             </Button>
             <Button
               size="xs"
-              variant={repetir ? 'filled' : 'default'}
+              variant={repetir ? 'light' : 'default'}
               aria-pressed={repetir}
               onClick={alAlternarRepetir}
+              style={repetir ? { border: '1px solid var(--vc-acento-borde)' } : undefined}
             >
               Loop
             </Button>
           </Group>
 
           <Group gap="xs" align="center">
-            <Text size="xs" fw={600}>
-              Speed
-            </Text>
+            <Text className="vc-section-label">Speed</Text>
             <Group gap={4} role="group" aria-label="Speed">
               {VELOCIDADES_REPRODUCCION.map((v) => {
                 const activo = v === velocidad
@@ -175,6 +185,7 @@ export function BarraPasos({
                   <Button
                     key={v}
                     size="compact-xs"
+                    radius="xl"
                     variant={activo ? 'filled' : 'default'}
                     aria-pressed={activo}
                     onClick={() => alCambiarVelocidad(v)}

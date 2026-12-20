@@ -1,10 +1,11 @@
-import { Alert, Button, Card, Loader, Stack, Text, Title, UnstyledButton } from '@mantine/core'
-import { RotateCw } from 'lucide-react'
+import { Alert, Badge, Button, Card, Group, Loader, Stack, Text, Title, UnstyledButton } from '@mantine/core'
+import { Check, RotateCw } from 'lucide-react'
 import { useCallback, useEffect, useId, useState } from 'react'
 import { Link } from 'react-router'
 
 import { pedir } from '../api/cliente'
 import { detalleDe } from '../api/errores'
+import { colorDeEquipo } from '../ui/colores'
 import { fechaLarga, hoy, sumarDias } from './fechas'
 import { trasGuardar } from './guardadoPendiente'
 import type { EntrenamientoResumen } from './tipos'
@@ -60,7 +61,7 @@ export function UltimosRealizados() {
   }, [])
 
   return (
-    <Stack component="section" aria-labelledby={id} w="100%">
+    <Stack component="section" aria-labelledby={id} w="100%" gap="sm">
       <Title order={2} size="h3" id={id}>
         Recent completed
       </Title>
@@ -80,30 +81,54 @@ export function UltimosRealizados() {
       ) : realizados === null ? (
         <Loader aria-label="Loading recent completed practices" />
       ) : realizados.length === 0 ? (
-        <Text>No completed practices yet.</Text>
+        <Card withBorder padding="lg">
+          <Text c="dimmed">No completed practices yet.</Text>
+        </Card>
       ) : (
-        realizados.map((e) => (
-          <Card key={e.id} withBorder w="100%" p={0} style={{ minWidth: 0 }}>
-            <UnstyledButton
-              component={Link}
-              to={`/entrenamientos/${e.id}/registro`}
-              w="100%"
-              p="md"
-            >
-              <Stack gap={2}>
-                <Text fw={600} style={{ overflowWrap: 'anywhere' }}>
-                  {e.equipoNombre}
-                </Text>
-                <Text size="sm">{fechaLarga(e.fecha)}</Text>
-                {e.objetivo !== null && (
-                  <Text size="sm" c="dimmed" style={{ overflowWrap: 'anywhere' }}>
-                    {e.objetivo}
-                  </Text>
-                )}
-              </Stack>
-            </UnstyledButton>
-          </Card>
-        ))
+        <Stack gap="xs">
+          {realizados.map((e) => {
+            const acento = colorDeEquipo(e.equipoId)
+            return (
+              <Card
+                key={e.id}
+                withBorder
+                w="100%"
+                p="md"
+                className="vc-card-interactiva"
+                style={{ minWidth: 0, borderLeft: `4px solid ${acento.hex}` }}
+              >
+                <Group justify="space-between" align="flex-start" gap="sm" wrap="wrap">
+                  <UnstyledButton
+                    component={Link}
+                    to={`/entrenamientos/${e.id}/registro`}
+                    style={{ flex: 1, minWidth: 0 }}
+                  >
+                    <Stack gap={2} style={{ minWidth: 0 }}>
+                      <Text fw={700} style={{ overflowWrap: 'anywhere' }}>
+                        {e.equipoNombre}
+                      </Text>
+                      <Text size="sm" c="dimmed">
+                        {fechaLarga(e.fecha)}
+                      </Text>
+                      {e.objetivo !== null && (
+                        <Text size="sm" c="dimmed" style={{ overflowWrap: 'anywhere' }}>
+                          {e.objetivo}
+                        </Text>
+                      )}
+                    </Stack>
+                  </UnstyledButton>
+                  <Badge
+                    color="green"
+                    variant="light"
+                    leftSection={<Check size={12} aria-hidden="true" />}
+                  >
+                    Completed
+                  </Badge>
+                </Group>
+              </Card>
+            )
+          })}
+        </Stack>
       )}
     </Stack>
   )

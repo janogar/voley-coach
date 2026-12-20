@@ -1,4 +1,4 @@
-import { Box, Button, Group, NumberInput, Stack, Text, TextInput } from '@mantine/core'
+import { Box, Button, Card, Group, NumberInput, SimpleGrid, Stack, Text, TextInput } from '@mantine/core'
 import type { DragEvent } from 'react'
 
 import {
@@ -112,54 +112,63 @@ export function Paleta({
     if (!Number.isFinite(numero) || numero < TAMANO_MIN_ZONA) return
     alCambiarTamano(clave === 'ancho' ? { ancho: numero } : { alto: numero })
   }
-  return (
-    <Stack w={190} gap="md" style={{ flexShrink: 0 }}>
-      <Stack gap="xs">
-        <Text size="sm" fw={600}>
-          Players
-        </Text>
-        {PUESTOS.map((puesto) => {
-          const estilo = ESTILO_PUESTO[puesto]
-          const item: ItemPaleta = { tipo: 'jugadora', puesto }
-          return (
-            <Button
-              key={puesto}
-              variant="default"
-              justify="flex-start"
-              disabled={deshabilitado}
-              draggable={!deshabilitado}
-              onClick={() => alAgregar(item)}
-              onDragStart={(e) => iniciarArrastre(e, item)}
-              leftSection={
-                <Box
-                  aria-hidden="true"
-                  style={{
-                    width: 24,
-                    height: 24,
-                    borderRadius: estilo.forma === 'circulo' ? '50%' : 4,
-                    backgroundColor: estilo.color,
-                    color: '#ffffff',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontSize: estilo.inicial.length >= 2 ? 10 : 12,
-                    fontWeight: 700,
-                  }}
-                >
-                  {estilo.inicial}
-                </Box>
-              }
-            >
-              {estilo.nombre}
-            </Button>
-          )
-        })}
-      </Stack>
+  const hayInspector =
+    (coloresDisponibles !== null && colorActual !== null) ||
+    trazoActual !== null ||
+    tamanoRect !== null ||
+    esTexto ||
+    (esRotable && rotacionActual !== null) ||
+    (elementoSeleccionado !== null && estadoSeleccionado !== null)
 
-      <Stack gap="xs">
-        <Text size="sm" fw={600}>
-          Equipment
-        </Text>
+  return (
+    <Card withBorder padding="sm" w={248} style={{ flexShrink: 0 }}>
+      <Stack gap="md">
+        <Stack gap="xs">
+          <Text className="vc-section-label">Players</Text>
+          <SimpleGrid cols={2} spacing={6}>
+            {PUESTOS.map((puesto) => {
+              const estilo = ESTILO_PUESTO[puesto]
+              const item: ItemPaleta = { tipo: 'jugadora', puesto }
+              return (
+                <Button
+                  key={puesto}
+                  variant="default"
+                  size="xs"
+                  px={6}
+                  justify="flex-start"
+                  disabled={deshabilitado}
+                  draggable={!deshabilitado}
+                  onClick={() => alAgregar(item)}
+                  onDragStart={(e) => iniciarArrastre(e, item)}
+                  leftSection={
+                    <Box
+                      aria-hidden="true"
+                      style={{
+                        width: 22,
+                        height: 22,
+                        borderRadius: estilo.forma === 'circulo' ? '50%' : 5,
+                        backgroundColor: estilo.color,
+                        color: '#ffffff',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        fontSize: estilo.inicial.length >= 2 ? 9 : 11,
+                        fontWeight: 800,
+                      }}
+                    >
+                      {estilo.inicial}
+                    </Box>
+                  }
+                >
+                  {estilo.nombre}
+                </Button>
+              )
+            })}
+          </SimpleGrid>
+        </Stack>
+
+        <Stack gap={6}>
+          <Text className="vc-section-label">Equipment</Text>
         <Button
           variant="default"
           justify="flex-start"
@@ -296,10 +305,8 @@ export function Paleta({
         </Button>
       </Stack>
 
-      <Stack gap="xs">
-        <Text size="sm" fw={600}>
-          Markings
-        </Text>
+      <Stack gap={6}>
+        <Text className="vc-section-label">Markings</Text>
         <Button
           variant="default"
           justify="flex-start"
@@ -413,7 +420,20 @@ export function Paleta({
         </Button>
       </Stack>
 
-      {coloresDisponibles !== null && colorActual !== null && (
+      <Box
+        p={hayInspector ? 'xs' : 0}
+        style={
+          hayInspector
+            ? {
+                borderRadius: 12,
+                backgroundColor: 'var(--vc-acento-suave)',
+                border: '1px solid var(--vc-acento-borde)',
+              }
+            : undefined
+        }
+      >
+        <Stack gap="xs">
+          {coloresDisponibles !== null && colorActual !== null && (
         <Stack gap={6}>
           <Text size="xs" fw={600}>
             Color
@@ -630,6 +650,7 @@ export function Paleta({
 
       <Button
         variant="default"
+        size="xs"
         disabled={
           deshabilitado ||
           elementoSeleccionado === null ||
@@ -641,13 +662,17 @@ export function Paleta({
       </Button>
 
       <Button
-        variant="default"
+        variant="subtle"
+        size="xs"
         color="red"
         disabled={deshabilitado || elementoSeleccionado === null}
         onClick={alBorrarSeleccionado}
       >
         Delete selected
       </Button>
-    </Stack>
+      </Stack>
+      </Box>
+      </Stack>
+    </Card>
   )
 }

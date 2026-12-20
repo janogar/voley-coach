@@ -13,7 +13,6 @@ import {
   LogOut,
   User,
   Users,
-  Volleyball,
 } from 'lucide-react'
 import { useState } from 'react'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router'
@@ -22,6 +21,8 @@ import { fechaLarga } from './entrenamientos/fechas'
 import { useEstadoOffline } from './offline/contexto'
 import { leerRegistrosPendientes } from './offline/copiaLocal'
 import { useSesion } from './sesion/contexto'
+import { BotonTema } from './ui/BotonTema'
+import { LogoVolley } from './ui/LogoVolley'
 
 const CONSULTA_ESCRITORIO = '(min-width: 1200px)'
 const ALTURA_BARRA_INFERIOR = 64
@@ -86,18 +87,20 @@ export function Marco() {
 
   return (
     <AppShell
-      header={{ height: 56 }}
-      navbar={esEscritorio ? { width: 220, breakpoint: 0 } : undefined}
+      header={{ height: 60 }}
+      navbar={esEscritorio ? { width: 232, breakpoint: 0 } : undefined}
       footer={esEscritorio ? undefined : { height: ALTURA_BARRA_INFERIOR }}
       padding="md"
     >
       <AppShell.Header>
-        <Group h="100%" px="md" justify="space-between">
+        <Group h="100%" px="md" justify="space-between" wrap="nowrap">
           <Group gap="xs" wrap="nowrap">
-            <Volleyball size={20} color="var(--mantine-primary-color-filled)" aria-hidden="true" />
-            <Text fw={700}>Volley Coach</Text>
+            <LogoVolley size={30} />
+            <Text fw={800} size="lg" style={{ letterSpacing: '-0.025em' }}>
+              Volley Coach
+            </Text>
           </Group>
-          <Group gap="sm">
+          <Group gap="xs" wrap="nowrap">
             {pendientes > 0 && (
               <Badge
                 variant="light"
@@ -117,13 +120,14 @@ export function Marco() {
             {listo && (
               <Badge
                 variant="light"
-                color="green"
+                color="teal"
                 leftSection={<CheckCircle2 size={14} aria-hidden="true" />}
                 role="status"
               >
                 Ready to use offline
               </Badge>
             )}
+            <BotonTema />
             <Menu position="bottom-end">
               <Menu.Target>
                 <Button
@@ -154,20 +158,28 @@ export function Marco() {
       </AppShell.Header>
       {esEscritorio && (
         <AppShell.Navbar p="md" aria-label="Main navigation">
-          {ENLACES.map(({ ruta, texto, Icono }) => {
-            const esActivo = activo(ruta, pathname)
-            return (
-              <NavLink
-                key={ruta}
-                component={Link}
-                to={ruta}
-                label={texto}
-                leftSection={<Icono size={18} aria-hidden="true" />}
-                active={esActivo}
-                aria-current={esActivo ? 'page' : undefined}
-              />
-            )
-          })}
+          <Stack gap="xs">
+            <Text className="vc-section-label" px="xs" pb={4}>
+              Workspace
+            </Text>
+            <Stack gap={4}>
+              {ENLACES.map(({ ruta, texto, Icono }) => {
+                const esActivo = activo(ruta, pathname)
+                return (
+                  <NavLink
+                    key={ruta}
+                    component={Link}
+                    to={ruta}
+                    label={texto}
+                    leftSection={<Icono size={18} aria-hidden="true" />}
+                    active={esActivo}
+                    className="vc-nav-link"
+                    aria-current={esActivo ? 'page' : undefined}
+                  />
+                )
+              })}
+            </Stack>
+          </Stack>
         </AppShell.Navbar>
       )}
       <AppShell.Main>
@@ -200,7 +212,14 @@ export function Marco() {
       </AppShell.Main>
 
       {!esEscritorio && (
-        <AppShell.Footer style={{ backgroundColor: 'var(--vc-superficie, var(--mantine-color-body))' }}>
+        <AppShell.Footer
+          style={{
+            backgroundColor: 'var(--vc-superficie-vidrio, var(--mantine-color-body))',
+            backdropFilter: 'blur(12px)',
+            WebkitBackdropFilter: 'blur(12px)',
+            borderColor: 'var(--mantine-color-default-border)',
+          }}
+        >
           <nav aria-label="Main navigation" className="vc-barra-inferior">
             {ENLACES.map(({ ruta, texto, Icono }) => {
               const esActivo = activo(ruta, pathname)

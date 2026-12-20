@@ -4,6 +4,7 @@ import {
   Badge,
   Box,
   Button,
+  Card,
   Container,
   Group,
   Loader,
@@ -37,6 +38,7 @@ import {
   leerTiemposCronometro,
 } from '../offline/copiaLocal'
 import { ContextoSesion } from '../sesion/contexto'
+import { BotonTema } from '../ui/BotonTema'
 
 const DIBUJO_VACIO = normalizarDibujo(null)
 const sinAccion = () => {}
@@ -237,7 +239,7 @@ function VistaBloques({
         display: 'flex',
         flexDirection: 'column',
         overflow: 'hidden',
-        backgroundColor: 'var(--mantine-color-body)',
+        background: 'var(--vc-fondo-pagina, var(--mantine-color-body))',
       }}
     >
       <Box
@@ -246,6 +248,7 @@ function VistaBloques({
         py="xs"
         style={{
           flexShrink: 0,
+          backgroundColor: 'var(--vc-superficie)',
           borderBottom: '1px solid var(--mantine-color-default-border)',
         }}
       >
@@ -259,16 +262,16 @@ function VistaBloques({
             >
               Exit
             </Button>
-            <Text size="sm" c="dimmed" fw={500}>
+            <Badge variant="default" size="lg">
               {`Block ${indice + 1} of ${bloques.length}`}
-            </Text>
+            </Badge>
             {esEjercicio && (
               <Title order={1} size="h3" style={{ overflowWrap: 'anywhere' }}>
                 {bloque.titulo}
               </Title>
             )}
             {bloque.duracionMinutos !== null && (
-              <Badge variant="light" size="lg">
+              <Badge variant="light" color="teal" size="lg">
                 {`${bloque.duracionMinutos} min`}
               </Badge>
             )}
@@ -278,6 +281,7 @@ function VistaBloques({
             <Button component={Link} to={`/entrenamientos/${id}/registro`} variant="default" size="md">
               Open Log
             </Button>
+            <BotonTema />
             {puedePantallaCompleta && (
               <Button variant="default" size="md" onClick={() => void alternarPantallaCompleta()}>
                 {enPantallaCompleta ? 'Exit fullscreen' : 'Fullscreen'}
@@ -292,7 +296,7 @@ function VistaBloques({
               Previous
             </Button>
             <Button
-              variant="default"
+              variant="filled"
               size="md"
               disabled={indice >= bloques.length - 1}
               onClick={() => irABloque(indice + 1)}
@@ -327,11 +331,11 @@ function VistaBloques({
             }}
           >
             <Box
+              className="vc-cancha-marco"
               style={{
                 position: 'relative',
                 width: 'min(100cqw, calc(100cqh * 28 / 15))',
                 maxWidth: '100%',
-                lineHeight: 0,
               }}
             >
               <Cancha
@@ -369,16 +373,23 @@ function VistaBloques({
             }}
           >
             <Container size="md" py="xl" w="100%">
-              <Stack gap="lg">
-                <Title order={1} fz={{ base: 32, sm: 44 }} style={{ overflowWrap: 'anywhere' }}>
-                  {bloque.titulo}
-                </Title>
-                {tieneNotas && (
-                  <Text fz={{ base: 22, sm: 28 }} style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
-                    {bloque.notas}
-                  </Text>
-                )}
-              </Stack>
+              <Card
+                withBorder
+                padding="xl"
+                style={{ borderTop: '4px solid var(--mantine-primary-color-filled)' }}
+              >
+                <Stack gap="lg">
+                  <Text className="vc-eyebrow">Free block</Text>
+                  <Title order={1} fz={{ base: 32, sm: 44 }} style={{ overflowWrap: 'anywhere' }}>
+                    {bloque.titulo}
+                  </Title>
+                  {tieneNotas && (
+                    <Text fz={{ base: 22, sm: 28 }} style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
+                      {bloque.notas}
+                    </Text>
+                  )}
+                </Stack>
+              </Card>
             </Container>
           </Box>
         )}
@@ -390,6 +401,7 @@ function VistaBloques({
         py="xs"
         style={{
           flexShrink: 0,
+          backgroundColor: 'var(--vc-superficie)',
           borderTop: '1px solid var(--mantine-color-default-border)',
         }}
       >
@@ -437,10 +449,11 @@ function VistaBloques({
               </Button>
               <Button
                 size="md"
-                variant={reproduccion.repetir ? 'filled' : 'default'}
+                variant={reproduccion.repetir ? 'light' : 'default'}
                 aria-pressed={reproduccion.repetir}
                 disabled={unSoloPaso}
                 onClick={reproduccion.alternarRepetir}
+                style={reproduccion.repetir ? { border: '1px solid var(--vc-acento-borde)' } : undefined}
               >
                 Loop
               </Button>
@@ -452,17 +465,9 @@ function VistaBloques({
               role="timer"
               aria-label="Block timer"
               data-excedido={cronometro.excedido ? 'true' : 'false'}
-              px="xs"
-              py={2}
-              style={{
-                borderRadius: 'var(--mantine-radius-sm)',
-                backgroundColor: cronometro.excedido ? 'var(--mantine-color-red-light)' : undefined,
-                color: cronometro.excedido ? 'var(--mantine-color-red-light-color)' : undefined,
-                minWidth: '6.5ch',
-                textAlign: 'center',
-              }}
+              className="vc-reloj-cancha"
             >
-              <Text component="span" fw={700} fz="xl" style={{ fontVariantNumeric: 'tabular-nums' }}>
+              <Text component="span" fw={800} fz="xl" style={{ fontVariantNumeric: 'tabular-nums' }}>
                 {cronometro.texto}
               </Text>
             </Box>
@@ -486,9 +491,7 @@ function VistaBloques({
           {esEjercicio && (
             <Group gap="sm" align="center" wrap="wrap">
               <Group gap="xs" align="center" wrap="wrap">
-                <Text size="sm" fw={600}>
-                  Speed
-                </Text>
+                <Text className="vc-section-label">Speed</Text>
                 <Group gap={4} role="group" aria-label="Speed">
                   {VELOCIDADES_REPRODUCCION.map((v) => {
                     const activo = v === reproduccion.velocidad
@@ -496,6 +499,7 @@ function VistaBloques({
                       <Button
                         key={v}
                         size="md"
+                        radius="xl"
                         variant={activo ? 'filled' : 'default'}
                         aria-pressed={activo}
                         disabled={unSoloPaso}
@@ -513,6 +517,11 @@ function VistaBloques({
                 variant={dibujoActivo ? 'filled' : 'default'}
                 aria-pressed={dibujoActivo}
                 onClick={() => setDibujoActivo((prev) => !prev)}
+                style={
+                  dibujoActivo
+                    ? { boxShadow: '0 0 0 2px var(--vc-acento-borde)' }
+                    : undefined
+                }
               >
                 Draw
               </Button>

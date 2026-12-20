@@ -16,7 +16,7 @@ export function DatosEjercicio({ ejercicio: e }: Props) {
     ...(e.duracionMinutos !== null ? [`${e.duracionMinutos} min`] : []),
   ]
   return (
-    <Text size="sm">
+    <Text size="xs" c="dimmed" fw={500}>
       {datos.map((dato, i) => (
         <Fragment key={dato}>
           {i > 0 && ' · '}

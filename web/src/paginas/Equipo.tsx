@@ -2,6 +2,7 @@ import {
   Alert,
   Anchor,
   Badge,
+  Box,
   Button,
   Card,
   Checkbox,
@@ -23,6 +24,7 @@ import { detalleDe, ErrorApi } from '../api/errores'
 import { FormularioJugadora } from '../equipos/FormularioJugadora'
 import { NOMBRES_PUESTO } from '../equipos/textos'
 import type { Equipo as EquipoCompleto, Jugadora } from '../equipos/tipos'
+import { colorDeEquipo, estiloDePuesto } from '../ui/colores'
 
 type Formulario = { jugadora: Jugadora | null } | null
 
@@ -100,30 +102,59 @@ function EquipoActivo({ id }: { id: number }) {
 
   const visibles = equipo === null ? [] : equipo.jugadoras.filter((j) => verBajas || j.activa)
 
+  const acentoEquipo = colorDeEquipo(id)
+
   return (
     <Container size="lg" py="md">
-      <Stack>
-        <Anchor component={Link} to="/equipos" style={{ alignSelf: 'flex-start' }}>
+      <Stack gap="lg">
+        <Anchor component={Link} to="/equipos" style={{ alignSelf: 'flex-start' }} fw={600} size="sm">
           Back to Teams
         </Anchor>
 
         {equipo !== null && (
-          <Stack gap="xs">
-            <Group justify="space-between">
-              <Group>
-                <Title order={1}>{equipo.nombre}</Title>
-                {equipo.archivado && <Badge color="gray">Archived</Badge>}
-              </Group>
+          <Card withBorder padding="lg" style={{ borderLeft: `4px solid ${acentoEquipo.hex}` }}>
+            <Group justify="space-between" align="center" wrap="wrap" gap="md">
+              <Stack gap={4}>
+                <Text className="vc-eyebrow">Team roster</Text>
+                <Group gap="sm" wrap="wrap">
+                  <Title order={1} fz={{ base: 26, sm: 34 }}>
+                    {equipo.nombre}
+                  </Title>
+                  {equipo.archivado && (
+                    <Badge color="gray" variant="light">
+                      Archived
+                    </Badge>
+                  )}
+                </Group>
+                {(equipo.categoria !== null || equipo.temporada !== null) && (
+                  <Group gap={6} wrap="wrap">
+                    {equipo.categoria !== null && (
+                      <Text size="sm" c="dimmed">
+                        {equipo.categoria}
+                      </Text>
+                    )}
+                    {equipo.categoria !== null && equipo.temporada !== null && (
+                      <Text size="sm" c="dimmed" aria-hidden="true">
+                        ·
+                      </Text>
+                    )}
+                    {equipo.temporada !== null && (
+                      <Text size="sm" c="dimmed">
+                        {equipo.temporada}
+                      </Text>
+                    )}
+                  </Group>
+                )}
+              </Stack>
               <Button
+                size="md"
                 leftSection={<UserPlus size={16} aria-hidden="true" />}
                 onClick={() => setFormulario({ jugadora: null })}
               >
                 Add player
               </Button>
             </Group>
-            {equipo.categoria !== null && <Text size="sm">{equipo.categoria}</Text>}
-            {equipo.temporada !== null && <Text size="sm">{equipo.temporada}</Text>}
-          </Stack>
+          </Card>
         )}
 
         <Checkbox
@@ -133,14 +164,14 @@ function EquipoActivo({ id }: { id: number }) {
         />
 
         {errorAccion !== null && (
-          <Alert color="red" role="alert">
+          <Alert color="red" radius="lg" role="alert">
             {errorAccion}
           </Alert>
         )}
 
         {errorCarga !== null && (
           <>
-            <Alert color="red" role="alert">
+            <Alert color="red" radius="lg" role="alert">
               {errorCarga}
             </Alert>
             <Button
@@ -158,72 +189,119 @@ function EquipoActivo({ id }: { id: number }) {
 
         {equipo === null && errorCarga === null && <Loader aria-label="Loading" />}
 
-        {equipo !== null && equipo.jugadoras.length === 0 && <Text>This team does not have any players yet.</Text>}
+        {equipo !== null && equipo.jugadoras.length === 0 && (
+          <Card withBorder padding="xl">
+            <Text c="dimmed">This team does not have any players yet.</Text>
+          </Card>
+        )}
         {equipo !== null && equipo.jugadoras.length > 0 && visibles.length === 0 && (
-          <Text>All players are inactive.</Text>
+          <Card withBorder padding="xl">
+            <Text c="dimmed">All players are inactive.</Text>
+          </Card>
         )}
 
         {visibles.length > 0 && (
-          <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }}>
-            {visibles.map((j) => (
-              <Card key={j.id} withBorder>
-                <Stack gap="xs">
-                  <Title order={3} size="h4">
-                    {j.nombre}
-                  </Title>
-                  {!j.activa && (
-                    <Group gap="xs">
-                      <Badge color="gray">Inactive</Badge>
+          <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing="md">
+            {visibles.map((j) => {
+              const avatar = estiloDePuesto(j.puesto)
+              return (
+                <Card key={j.id} withBorder padding="md" className="vc-card-interactiva">
+                  <Stack gap="sm" h="100%">
+                    <Group gap="sm" wrap="nowrap" style={{ flex: 1 }}>
+                      <Box
+                        aria-hidden="true"
+                        style={{
+                          width: 42,
+                          height: 42,
+                          borderRadius: '50%',
+                          backgroundColor: j.activa ? avatar.color : 'var(--mantine-color-gray-5)',
+                          color: '#ffffff',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          fontWeight: 800,
+                          fontSize: avatar.inicial.length > 1 ? 12 : 14,
+                          flexShrink: 0,
+                        }}
+                      >
+                        {avatar.inicial}
+                      </Box>
+                      <Stack gap={4} style={{ minWidth: 0 }}>
+                        <Group gap="xs" wrap="wrap">
+                          <Title order={3} size="h4" style={{ overflowWrap: 'anywhere' }}>
+                            {j.nombre}
+                          </Title>
+                          {!j.activa && (
+                            <Badge color="gray" variant="light" size="xs">
+                              Inactive
+                            </Badge>
+                          )}
+                        </Group>
+                        <Group gap={6} wrap="wrap">
+                          {j.numero !== null && (
+                            <Badge variant="default" size="sm">
+                              #{j.numero}
+                            </Badge>
+                          )}
+                          {j.puesto !== null && (
+                            <Badge variant="light" size="sm">
+                              {NOMBRES_PUESTO[j.puesto]}
+                            </Badge>
+                          )}
+                        </Group>
+                      </Stack>
                     </Group>
-                  )}
-                  {j.numero !== null && <Text size="sm">#{j.numero}</Text>}
-                  {j.puesto !== null && <Text size="sm">{NOMBRES_PUESTO[j.puesto]}</Text>}
-                  <Group gap="xs">
-                    <Button
-                      variant="default"
-                      size="xs"
-                      leftSection={<Pencil size={14} aria-hidden="true" />}
-                      aria-label={`Edit ${j.nombre}`}
-                      onClick={() => setFormulario({ jugadora: j })}
+                    <Group
+                      gap="xs"
+                      pt="xs"
+                      style={{ borderTop: '1px solid var(--mantine-color-default-border)' }}
                     >
-                      Edit
-                    </Button>
-                    <Button
-                      variant="default"
-                      size="xs"
-                      leftSection={
-                        j.activa ? (
-                          <UserMinus size={14} aria-hidden="true" />
-                        ) : (
-                          <UserCheck size={14} aria-hidden="true" />
-                        )
-                      }
-                      aria-label={`${j.activa ? 'Deactivate' : 'Reactivate'} ${j.nombre}`}
-                      disabled={trabajando}
-                      onClick={() =>
-                        accion(() =>
-                          pedir(`/api/equipos/${id}/jugadoras/${j.id}/${j.activa ? 'baja' : 'alta'}`, {
-                            metodo: 'POST',
-                          }),
-                        )
-                      }
-                    >
-                      {j.activa ? 'Deactivate' : 'Reactivate'}
-                    </Button>
-                    <Button
-                      variant="default"
-                      color="red"
-                      size="xs"
-                      leftSection={<Trash2 size={14} aria-hidden="true" />}
-                      aria-label={`Delete ${j.nombre}`}
-                      onClick={() => setABorrar(j)}
-                    >
-                      Delete
-                    </Button>
-                  </Group>
-                </Stack>
-              </Card>
-            ))}
+                      <Button
+                        variant="default"
+                        size="xs"
+                        leftSection={<Pencil size={14} aria-hidden="true" />}
+                        aria-label={`Edit ${j.nombre}`}
+                        onClick={() => setFormulario({ jugadora: j })}
+                      >
+                        Edit
+                      </Button>
+                      <Button
+                        variant="default"
+                        size="xs"
+                        leftSection={
+                          j.activa ? (
+                            <UserMinus size={14} aria-hidden="true" />
+                          ) : (
+                            <UserCheck size={14} aria-hidden="true" />
+                          )
+                        }
+                        aria-label={`${j.activa ? 'Deactivate' : 'Reactivate'} ${j.nombre}`}
+                        disabled={trabajando}
+                        onClick={() =>
+                          accion(() =>
+                            pedir(`/api/equipos/${id}/jugadoras/${j.id}/${j.activa ? 'baja' : 'alta'}`, {
+                              metodo: 'POST',
+                            }),
+                          )
+                        }
+                      >
+                        {j.activa ? 'Deactivate' : 'Reactivate'}
+                      </Button>
+                      <Button
+                        variant="subtle"
+                        color="red"
+                        size="xs"
+                        leftSection={<Trash2 size={14} aria-hidden="true" />}
+                        aria-label={`Delete ${j.nombre}`}
+                        onClick={() => setABorrar(j)}
+                      >
+                        Delete
+                      </Button>
+                    </Group>
+                  </Stack>
+                </Card>
+              )
+            })}
           </SimpleGrid>
         )}
       </Stack>
