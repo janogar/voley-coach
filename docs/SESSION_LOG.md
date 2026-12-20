@@ -2,6 +2,13 @@
 
 Una entrada breve por sesión de trabajo, escrita con `/cierre`. La más nueva va primero.
 
+## 2026-12-20 — T45. Script de actualización y guía de despliegue
+
+- **Objetivo:** crear el script manual de actualización (probado en la Mac) y la guía de despliegue con los pasos de instalación y operación (decisiones 63 y 65).
+- **Resultado:** creados `scripts/actualizar.sh` (ejecutable: verifica `.env` y herramientas, valida `docker-compose.prod.yml` con `config -q`, corre `git pull --ff-only` salvo `--sin-pull` y revalida, reconstruye y levanta con `docker compose --env-file .env -f docker-compose.prod.yml up -d --build`, espera `/actuator/health` = `UP` con timeout configurable `ESPERA_SALUD_SEGUNDOS` y ante fallo imprime estado y últimos 80 logs de `app` saliendo con código `1`) y `docs/DESPLIEGUE.md` (requisitos, clonado, `.env`, primer arranque, actualización manual, operación/logs/salud, referencia a Tailscale Funnel para T47 y aviso de que no hay copias de seguridad). Sin cambios en archivos existentes ni en `docker-compose.yml`. Commit `chore: agregar script de actualización y guía de despliegue (T45)`.
+- **Verificaciones:** `bash -n scripts/actualizar.sh` OK; en la Mac con `--sin-pull`: sin `.env` (`exit=1`), con `.env.example` vacío (`exit=1`), con `JWT_SECRET=corto` y `ESPERA_SALUD_SEGUNDOS=15` (`exit=1`, mostró estado y logs de `app`), y con `.env` válido y volumen limpio (`exit=0`, `/actuator/health` `UP`); entorno de prueba limpiado con `down -v` y `.env` eliminado. `./mvnw clean test` en verde (172 tests del backend). No se corrieron los de la web, que no cambió.
+- **Pendientes:** ninguno.
+
 ## 2026-12-20 — T44. Imagen y compose del servidor
 
 - **Objetivo:** crear la imagen Docker de la app (backend + web), el compose de producción aparte del de desarrollo y el ejemplo de `.env`, probados en la Mac (decisión 63).

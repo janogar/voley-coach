@@ -2,34 +2,31 @@
 
 La próxima sesión empieza acá.
 
-## T45. Script de actualización y guía de despliegue
+## T46. Preparar el servidor y primera instalación
 
-Quinta tarea del paso 6 (publicación en el servidor). Crea el script para actualizar la app a mano en el servidor (probado en la Mac) y la guía de despliegue con los pasos de instalación y operación (decisión 63).
+Sexta tarea del paso 6 (publicación en el servidor). Mide memoria y disco libres, revisa puertos ocupados y hace la primera instalación en el servidor siguiendo `docs/DESPLIEGUE.md`, todavía sin acceso desde internet (decisiones 63, 65 y 66).
 
 ### Qué hacer
 
-- Aplicar la decisión 63 (actualización manual con script; el despliegue automático queda para después) y la decisión 65 (sin copias de seguridad).
-- Crear un script de actualización ejecutable (por ejemplo `scripts/actualizar.sh` o `actualizar.sh` en la raíz):
-  - Verifica que exista `.env` y que `docker-compose.prod.yml` sea válido (`config`).
-  - Trae los últimos cambios del repositorio (`git pull --ff-only`, permitiendo omitirlo para poder probar en local en la Mac).
-  - Reconstruye y levanta el stack con `docker compose -f docker-compose.prod.yml up -d --build`.
-  - Espera a que `/actuator/health` responda `UP` (devolviendo código distinto de 0 y mostrando logs si no levanta).
-- Crear una guía de despliegue (por ejemplo `docs/DESPLIEGUE.md`): requisitos en el servidor (Docker, Compose, Git), clonado del repo, armado de `.env` a partir de `.env.example` (`openssl rand -base64 48` para `JWT_SECRET`, `DB_PASSWORD` y el primer admin opcional), primer arranque, cómo actualizar con el script, cómo ver logs y estado, y aclaración de que la app solo escucha en `127.0.0.1` lista para publicar con Tailscale Funnel (T47) y que no hay copias de seguridad (decisión 65).
-- Probar el script en la Mac contra `docker-compose.prod.yml` con un `.env` temporal y limpiar contenedores, volúmenes y el `.env` temporal al terminar.
+- Antes de conectarse al servidor: pedir permiso explícito al usuario para entrar por SSH y confirmar que el usuario ya hizo `git push` del código a GitHub (`origin`, decisión 3). Si falta el push o el permiso, frenar y esperar.
+- En el servidor, medir memoria libre (`free -h`), disco libre (`df -h`), verificar Docker, Docker Compose v2, Git, `curl` y `openssl`, y listar puertos ocupados (en especial `8082` para la app y los puertos candidatos de Tailscale Funnel para T47).
+- Clonar el repositorio, crear `.env` a partir de `.env.example` con permisos `600`, generar `DB_PASSWORD` y `JWT_SECRET` (`openssl rand -base64 48`), configurar `PUERTO` y el primer `ADMIN` opcional, empezando con la base vacía (decisión 66).
+- Levantar el stack con `./scripts/actualizar.sh --sin-pull` (o `./scripts/actualizar.sh`) y comprobar en el servidor que `postgres` y `app` queden saludables, que `http://127.0.0.1:<PUERTO>/actuator/health` responda `UP` y que PostgreSQL no exponga puertos al host.
+- Dejar la app escuchando solo en `127.0.0.1` sin abrir todavía acceso desde internet.
 
 ### Archivos
 
-- Nuevos: script de actualización (por ejemplo `scripts/actualizar.sh`) y guía de despliegue (por ejemplo `docs/DESPLIEGUE.md`).
-- Para consultar, sin cambios: `docker-compose.prod.yml`, `Dockerfile`, `.env.example`.
+- Para consultar, sin cambios previstos: `docs/DESPLIEGUE.md`, `scripts/actualizar.sh`, `docker-compose.prod.yml`, `.env.example`.
 
 ### Terminado cuando
 
-- El script falla claramente si falta `.env` o si las variables obligatorias no están configuradas.
-- El script construye/actualiza el stack en la Mac, espera hasta que `/actuator/health` responde `UP` y sale con código 0; si falla, devuelve código distinto de 0.
-- La guía de despliegue cubre instalación inicial, configuración de `.env`, actualización manual, revisión de logs/salud y referencia a Tailscale Funnel (sin entrar aún al servidor).
-- No quedan contenedores, volúmenes ni archivos `.env` de prueba en el repo y `docker-compose.yml` de desarrollo sigue intacto.
+- Se midieron y anotaron memoria libre, disco libre y puertos ocupados en el servidor.
+- El repo está clonado en el servidor con `.env` propio (`chmod 600`) y base vacía (decisión 66).
+- `voley-coach-prod` corre con `postgres` y `app` saludables y `http://127.0.0.1:<PUERTO>/actuator/health` responde `UP`.
+- La app escucha solo en `127.0.0.1` (sin acceso desde internet) y PostgreSQL no expone puertos al host.
 
 ### Fuera de alcance
 
-- Acceso al servidor, instalación remota y configuración de Tailscale Funnel (T46 a T48).
-- Copias de seguridad (descartadas en decisión 65) y despliegue automático.
+- Publicación con Tailscale Funnel (T47).
+- Prueba en la tablet y reinicio del servidor (T48).
+- Copias de seguridad (decisión 65) y `git push` desde el agente (decisión 3).
