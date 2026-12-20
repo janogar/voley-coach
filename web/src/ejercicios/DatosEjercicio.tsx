@@ -11,8 +11,8 @@ interface Props {
 /** Jugadoras, materiales y duración en una sola línea, separados por un punto. */
 export function DatosEjercicio({ ejercicio: e }: Props) {
   const datos = [
-    e.cantidadJugadoras === 1 ? '1 jugadora' : `${e.cantidadJugadoras} jugadoras`,
-    e.materiales.length === 0 ? 'Sin materiales' : e.materiales.map(nombreDeMaterial).join(', '),
+    e.cantidadJugadoras === 1 ? '1 player' : `${e.cantidadJugadoras} players`,
+    e.materiales.length === 0 ? 'No equipment' : e.materiales.map(nombreDeMaterial).join(', '),
     ...(e.duracionMinutos !== null ? [`${e.duracionMinutos} min`] : []),
   ]
   return (

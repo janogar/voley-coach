@@ -36,17 +36,17 @@ export const COLORES_TAPE: ColorTape[] = ['blanco', ...COLORES_MATERIAL]
 export const COLORES_FLECHA_TEXTO: ColorFlechaTexto[] = ['negro', ...COLORES_MATERIAL]
 
 export const ESTILO_COLOR_MATERIAL: Record<ColorMaterial, { nombre: string; hex: string }> = {
-  naranja: { nombre: 'Naranja', hex: '#f97316' },
-  amarillo: { nombre: 'Amarillo', hex: '#eab308' },
-  azul: { nombre: 'Azul', hex: '#2563eb' },
-  rojo: { nombre: 'Rojo', hex: '#dc2626' },
-  verde: { nombre: 'Verde', hex: '#16a34a' },
+  naranja: { nombre: 'Orange', hex: '#f97316' },
+  amarillo: { nombre: 'Yellow', hex: '#eab308' },
+  azul: { nombre: 'Blue', hex: '#2563eb' },
+  rojo: { nombre: 'Red', hex: '#dc2626' },
+  verde: { nombre: 'Green', hex: '#16a34a' },
 }
 
 export const ESTILO_COLOR: Record<ColorMarca, { nombre: string; hex: string }> = {
   ...ESTILO_COLOR_MATERIAL,
-  blanco: { nombre: 'Blanco', hex: '#ffffff' },
-  negro: { nombre: 'Negro', hex: '#0f172a' },
+  blanco: { nombre: 'White', hex: '#ffffff' },
+  negro: { nombre: 'Black', hex: '#0f172a' },
 }
 
 export const COLOR_POR_DEFECTO_CONO: ColorMaterial = 'naranja'
@@ -65,7 +65,7 @@ export type EsquinaRectangulo = 'nw' | 'ne' | 'sw' | 'se'
 export const LARGO_POR_DEFECTO_SEGMENTO = 3
 export const TAMANO_MIN_ZONA = 0.5
 export const TAMANO_POR_DEFECTO_ZONA = { ancho: 3, alto: 3 } as const
-export const TEXTO_POR_DEFECTO = 'Texto'
+export const TEXTO_POR_DEFECTO = 'Text'
 export const TRAZOS_FLECHA: TrazoFlecha[] = ['continua', 'punteada']
 export const TAMANOS_TEXTO: TamanoTexto[] = ['chico', 'mediano', 'grande']
 export const PASO_ROTACION_GRADOS = 15
@@ -232,12 +232,12 @@ export interface EstiloPuesto {
 export const PUESTOS: Puesto[] = ['armadora', 'central', 'punta', 'opuesta', 'libero', 'coach']
 
 export const ESTILO_PUESTO: Record<Puesto, EstiloPuesto> = {
-  armadora: { nombre: 'Armadora', inicial: 'A', color: '#2563eb', forma: 'circulo' },
-  central: { nombre: 'Central', inicial: 'C', color: '#dc2626', forma: 'circulo' },
-  punta: { nombre: 'Punta', inicial: 'P', color: '#16a34a', forma: 'circulo' },
-  opuesta: { nombre: 'Opuesta', inicial: 'O', color: '#9333ea', forma: 'circulo' },
-  libero: { nombre: 'Líbero', inicial: 'L', color: '#d97706', forma: 'circulo' },
-  coach: { nombre: 'Coach', inicial: 'E', color: '#64748b', forma: 'cuadrado' },
+  armadora: { nombre: 'Setter', inicial: 'S', color: '#2563eb', forma: 'circulo' },
+  central: { nombre: 'Middle', inicial: 'M', color: '#dc2626', forma: 'circulo' },
+  punta: { nombre: 'Outside', inicial: 'OH', color: '#16a34a', forma: 'circulo' },
+  opuesta: { nombre: 'Opposite', inicial: 'OP', color: '#9333ea', forma: 'circulo' },
+  libero: { nombre: 'Libero', inicial: 'L', color: '#d97706', forma: 'circulo' },
+  coach: { nombre: 'Coach', inicial: 'C', color: '#64748b', forma: 'cuadrado' },
 }
 
 function esObjeto(valor: unknown): valor is Record<string, unknown> {

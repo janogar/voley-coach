@@ -43,11 +43,11 @@ export function Login() {
       <Card withBorder p="xl">
         <Group gap="xs" mb="lg" wrap="nowrap">
           <Volleyball size={26} color="var(--mantine-primary-color-filled)" aria-hidden="true" />
-          <Title order={1}>Voley Coach</Title>
+          <Title order={1}>Volley Coach</Title>
         </Group>
         {sesion.estado === 'sin-sesion' && sesion.motivo === 'terminada' && (
           <Alert color="yellow" mb="md">
-            Tu sesión terminó, volvé a entrar
+            Your session expired. Please sign in again.
           </Alert>
         )}
         <form onSubmit={enviar}>
@@ -61,7 +61,7 @@ export function Login() {
               onChange={(e) => setEmail(e.currentTarget.value)}
             />
             <PasswordInput
-              label="Contraseña"
+              label="Password"
               autoComplete="current-password"
               required
               value={password}
@@ -79,7 +79,7 @@ export function Login() {
               leftSection={<LogIn size={18} aria-hidden="true" />}
               loading={enviando}
             >
-              Entrar
+              Sign in
             </Button>
           </Stack>
         </form>

@@ -41,7 +41,7 @@ const UN_PASO = { ...DIBUJO, pasos: [DIBUJO.pasos[0]] }
 function abrir(dibujo: unknown = DIBUJO, nombres: Record<string, string> = { j1: 'Ana' }) {
   return render(
     <MantineProvider env="test">
-      <AnimacionBloque titulo="Saque" dibujo={dibujo} nombres={nombres} alCerrar={() => {}} />
+      <AnimacionBloque titulo="Serve" dibujo={dibujo} nombres={nombres} alCerrar={() => {}} />
     </MantineProvider>,
   )
 }
@@ -64,8 +64,8 @@ afterEach(() => {
 describe('AnimacionBloque', () => {
   it('muestra el título, el dibujo quieto y el botón Reproducir', () => {
     abrir()
-    expect(screen.getByRole('dialog', { name: 'Saque' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Reproducir' })).toBeEnabled()
+    expect(screen.getByRole('dialog', { name: 'Serve' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Play' })).toBeEnabled()
     expect(screen.getByTestId('grupo-j1')).toBeInTheDocument()
   })
 
@@ -74,21 +74,21 @@ describe('AnimacionBloque', () => {
     vi.useFakeTimers()
     const inicio = posicion()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Reproducir' }))
-    expect(screen.getByRole('button', { name: 'Pausar' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Play' }))
+    expect(screen.getByRole('button', { name: 'Pause' })).toBeInTheDocument()
     await avanzar(500)
     const mitad = posicion()
     expect(mitad).not.toBe(inicio)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Pausar' }))
-    expect(screen.getByRole('button', { name: 'Reproducir' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Pause' }))
+    expect(screen.getByRole('button', { name: 'Play' })).toBeInTheDocument()
     await avanzar(2000)
     expect(posicion()).toBe(mitad)
 
     // Al reanudar sigue donde estaba y termina en el último fotograma sin repetir.
-    fireEvent.click(screen.getByRole('button', { name: 'Reproducir' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Play' }))
     await avanzar(2000)
-    expect(screen.getByRole('button', { name: 'Reproducir' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Play' })).toBeInTheDocument()
     const final = posicion()
     expect(final).not.toBe(inicio)
     expect(final).not.toBe(mitad)
@@ -96,17 +96,17 @@ describe('AnimacionBloque', () => {
     expect(posicion()).toBe(final)
 
     // "Reproducir" arranca de nuevo desde el principio.
-    fireEvent.click(screen.getByRole('button', { name: 'Reproducir' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Play' }))
     expect(posicion()).toBe(inicio)
     await avanzar(500)
-    expect(screen.getByRole('button', { name: 'Pausar' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Pause' })).toBeInTheDocument()
     expect(posicion()).not.toBe(inicio)
     expect(posicion()).not.toBe(final)
   })
 
   it('con un solo paso el botón está deshabilitado y el dibujo queda quieto', () => {
     abrir(UN_PASO)
-    expect(screen.getByRole('button', { name: 'Reproducir' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Play' })).toBeDisabled()
     expect(screen.getByTestId('grupo-j1')).toBeInTheDocument()
   })
 
@@ -125,10 +125,10 @@ describe('AnimacionBloque', () => {
       },
       {},
     )
-    expect(screen.getByText('P1')).toBeInTheDocument()
-    expect(screen.getByText('P2')).toBeInTheDocument()
+    expect(screen.getByText('OH1')).toBeInTheDocument()
+    expect(screen.getByText('OH2')).toBeInTheDocument()
     expect(screen.getByText('L')).toBeInTheDocument()
-    expect(screen.queryByText('C1')).not.toBeInTheDocument()
+    expect(screen.queryByText('M1')).not.toBeInTheDocument()
   })
 
   it('sin asignaciones no hay nombres', () => {

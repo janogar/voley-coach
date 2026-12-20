@@ -22,7 +22,7 @@ import com.voleycoach.service.excepcion.ConflictoException;
 @Transactional
 public class UsuarioService {
 
-    private static final String EMAIL_REPETIDO = "Ya existe un usuario con ese email.";
+    private static final String EMAIL_REPETIDO = "A user with that email already exists.";
 
     private final UsuarioRepository usuarios;
     private final PasswordEncoder passwordEncoder;

@@ -72,15 +72,15 @@ describe('Equipo', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Sub 16' })).toBeInTheDocument()
     expect(screen.getByText('Juvenil')).toBeInTheDocument()
     expect(screen.getByText('2026')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Volver a equipos' })).toHaveAttribute('href', '/equipos')
+    expect(screen.getByRole('link', { name: 'Back to Teams' })).toHaveAttribute('href', '/equipos')
     expect(titulos()).toEqual(['Lucía', 'Camila', 'Sofi'])
-    expect(screen.getByText('N.º 7')).toBeInTheDocument()
-    expect(screen.getByText('Armadora')).toBeInTheDocument()
-    expect(screen.getByText('N.º 0')).toBeInTheDocument()
-    expect(screen.getByText('Líbero')).toBeInTheDocument()
-    expect(screen.getAllByText(/^N\.º /)).toHaveLength(2)
-    expect(screen.queryByText('Punta')).not.toBeInTheDocument()
-    expect(screen.queryByText('Archivado')).not.toBeInTheDocument()
+    expect(screen.getByText('#7')).toBeInTheDocument()
+    expect(screen.getByText('Setter')).toBeInTheDocument()
+    expect(screen.getByText('#0')).toBeInTheDocument()
+    expect(screen.getByText('Libero')).toBeInTheDocument()
+    expect(screen.getAllByText(/^#/)).toHaveLength(2)
+    expect(screen.queryByText('Outside')).not.toBeInTheDocument()
+    expect(screen.queryByText('Archived')).not.toBeInTheDocument()
   })
 
   it('muestra la etiqueta de archivado y no muestra categoría ni temporada si no hay', async () => {
@@ -90,7 +90,7 @@ describe('Equipo', () => {
 
     montar()
 
-    expect(await screen.findByText('Archivado')).toBeInTheDocument()
+    expect(await screen.findByText('Archived')).toBeInTheDocument()
     expect(screen.queryByText('Juvenil')).not.toBeInTheDocument()
     expect(screen.queryByText('2026')).not.toBeInTheDocument()
   })
@@ -100,13 +100,13 @@ describe('Equipo', () => {
     montar()
     await screen.findByRole('heading', { name: 'Lucía' })
 
-    fireEvent.click(screen.getByLabelText('Mostrar dadas de baja'))
+    fireEvent.click(screen.getByLabelText('Show inactive'))
 
     expect(titulos()).toEqual(['Lucía', 'Camila', 'Sofi', 'Ana'])
-    expect(screen.getAllByText('De baja')).toHaveLength(1)
-    expect(screen.getByText('Punta')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Dar de alta Ana' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Dar de baja Lucía' })).toBeInTheDocument()
+    expect(screen.getAllByText('Inactive')).toHaveLength(1)
+    expect(screen.getByText('Outside')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Reactivate Ana' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Deactivate Lucía' })).toBeInTheDocument()
   })
 
   it('una jugadora sin número ni puesto no muestra ninguno', async () => {
@@ -116,23 +116,23 @@ describe('Equipo', () => {
 
     const tarjeta = (await screen.findByRole('heading', { name: 'Sofi' })).closest('.mantine-Card-root') as HTMLElement
     expect(within(tarjeta).queryByText(/^N\.º/)).not.toBeInTheDocument()
-    expect(within(tarjeta).queryByText('Armadora')).not.toBeInTheDocument()
+    expect(within(tarjeta).queryByText('Setter')).not.toBeInTheDocument()
     expect(within(tarjeta).getAllByRole('button')).toHaveLength(3)
   })
 
   it('sin jugadoras muestra el estado vacío', async () => {
     apiFalsa({ 'GET /api/equipos/5': json(equipoCon([])) })
     montar()
-    expect(await screen.findByText('Este equipo todavía no tiene jugadoras.')).toBeInTheDocument()
+    expect(await screen.findByText('This team does not have any players yet.')).toBeInTheDocument()
   })
 
   it('con todas de baja avisa y se ven al marcar la casilla', async () => {
     apiFalsa({ 'GET /api/equipos/5': json(equipoCon([ANA])) })
     montar()
 
-    expect(await screen.findByText('Todas las jugadoras están dadas de baja.')).toBeInTheDocument()
-    expect(screen.queryByText('Este equipo todavía no tiene jugadoras.')).not.toBeInTheDocument()
-    fireEvent.click(screen.getByLabelText('Mostrar dadas de baja'))
+    expect(await screen.findByText('All players are inactive.')).toBeInTheDocument()
+    expect(screen.queryByText('This team does not have any players yet.')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByLabelText('Show inactive'))
     expect(screen.getByRole('heading', { name: 'Ana' })).toBeInTheDocument()
   })
 
@@ -149,9 +149,9 @@ describe('Equipo', () => {
     montar()
     await screen.findByRole('heading', { name: 'Lucía' })
 
-    const formulario = await abrirFormulario('Agregar jugadora')
-    fireEvent.change(formulario.getByLabelText(/^Nombre/), { target: { value: ' Paula ' } })
-    fireEvent.click(formulario.getByRole('button', { name: 'Guardar' }))
+    const formulario = await abrirFormulario('Add player')
+    fireEvent.change(formulario.getByLabelText(/^Name/), { target: { value: ' Paula ' } })
+    fireEvent.click(formulario.getByRole('button', { name: 'Save' }))
 
     expect(await screen.findByRole('heading', { name: 'Paula' })).toBeInTheDocument()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
@@ -168,11 +168,11 @@ describe('Equipo', () => {
     montar()
     await screen.findByRole('heading', { name: 'Lucía' })
 
-    const formulario = await abrirFormulario('Agregar jugadora')
-    fireEvent.change(formulario.getByLabelText(/^Nombre/), { target: { value: 'Paula' } })
-    fireEvent.change(formulario.getByLabelText('Número'), { target: { value: '12' } })
-    fireEvent.change(formulario.getByLabelText('Puesto'), { target: { value: 'CENTRAL' } })
-    fireEvent.click(formulario.getByRole('button', { name: 'Guardar' }))
+    const formulario = await abrirFormulario('Add player')
+    fireEvent.change(formulario.getByLabelText(/^Name/), { target: { value: 'Paula' } })
+    fireEvent.change(formulario.getByLabelText('Number'), { target: { value: '12' } })
+    fireEvent.change(formulario.getByLabelText('Position'), { target: { value: 'CENTRAL' } })
+    fireEvent.click(formulario.getByRole('button', { name: 'Save' }))
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     expect(pedidos.find((p) => p.metodo === 'POST')?.cuerpo).toEqual({ nombre: 'Paula', numero: 12, puesto: 'CENTRAL' })
@@ -186,10 +186,10 @@ describe('Equipo', () => {
     montar()
     await screen.findByRole('heading', { name: 'Lucía' })
 
-    const formulario = await abrirFormulario('Agregar jugadora')
-    fireEvent.change(formulario.getByLabelText(/^Nombre/), { target: { value: 'Paula' } })
-    fireEvent.change(formulario.getByLabelText('Número'), { target: { value: '07' } })
-    fireEvent.click(formulario.getByRole('button', { name: 'Guardar' }))
+    const formulario = await abrirFormulario('Add player')
+    fireEvent.change(formulario.getByLabelText(/^Name/), { target: { value: 'Paula' } })
+    fireEvent.change(formulario.getByLabelText('Number'), { target: { value: '07' } })
+    fireEvent.click(formulario.getByRole('button', { name: 'Save' }))
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     expect(pedidos.find((p) => p.metodo === 'POST')?.cuerpo).toMatchObject({ numero: 7 })
@@ -203,10 +203,10 @@ describe('Equipo', () => {
     montar()
     await screen.findByRole('heading', { name: 'Lucía' })
 
-    const formulario = await abrirFormulario('Agregar jugadora')
-    fireEvent.change(formulario.getByLabelText(/^Nombre/), { target: { value: 'Paula' } })
-    fireEvent.change(formulario.getByLabelText('Número'), { target: { value: '7' } })
-    fireEvent.click(formulario.getByRole('button', { name: 'Guardar' }))
+    const formulario = await abrirFormulario('Add player')
+    fireEvent.change(formulario.getByLabelText(/^Name/), { target: { value: 'Paula' } })
+    fireEvent.change(formulario.getByLabelText('Number'), { target: { value: '7' } })
+    fireEvent.click(formulario.getByRole('button', { name: 'Save' }))
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     expect(pedidos.find((p) => p.metodo === 'POST')?.cuerpo).toMatchObject({ numero: 7 })
@@ -217,12 +217,12 @@ describe('Equipo', () => {
     montar()
     await screen.findByRole('heading', { name: 'Lucía' })
 
-    const formulario = await abrirFormulario('Agregar jugadora')
-    fireEvent.change(formulario.getByLabelText(/^Nombre/), { target: { value: 'Paula' } })
-    fireEvent.change(formulario.getByLabelText('Número'), { target: { value: '100' } })
-    fireEvent.click(formulario.getByRole('button', { name: 'Guardar' }))
+    const formulario = await abrirFormulario('Add player')
+    fireEvent.change(formulario.getByLabelText(/^Name/), { target: { value: 'Paula' } })
+    fireEvent.change(formulario.getByLabelText('Number'), { target: { value: '100' } })
+    fireEvent.click(formulario.getByRole('button', { name: 'Save' }))
 
-    expect(await formulario.findByRole('alert')).toHaveTextContent('El número va de 0 a 99')
+    expect(await formulario.findByRole('alert')).toHaveTextContent('Jersey number must be between 0 and 99')
     expect(pedidos.filter((p) => p.metodo !== 'GET')).toHaveLength(0)
   })
 
@@ -231,11 +231,11 @@ describe('Equipo', () => {
     montar()
     await screen.findByRole('heading', { name: 'Lucía' })
 
-    const formulario = await abrirFormulario('Agregar jugadora')
-    fireEvent.change(formulario.getByLabelText(/^Nombre/), { target: { value: '   ' } })
-    fireEvent.click(formulario.getByRole('button', { name: 'Guardar' }))
+    const formulario = await abrirFormulario('Add player')
+    fireEvent.change(formulario.getByLabelText(/^Name/), { target: { value: '   ' } })
+    fireEvent.click(formulario.getByRole('button', { name: 'Save' }))
 
-    expect(await formulario.findByRole('alert')).toHaveTextContent('El nombre es obligatorio')
+    expect(await formulario.findByRole('alert')).toHaveTextContent('Name is required')
     expect(pedidos.filter((p) => p.metodo !== 'GET')).toHaveLength(0)
   })
 
@@ -247,12 +247,12 @@ describe('Equipo', () => {
     montar()
     await screen.findByRole('heading', { name: 'Camila' })
 
-    const formulario = await abrirFormulario('Editar Camila')
-    expect(formulario.getByLabelText(/^Nombre/)).toHaveValue('Camila')
-    expect(formulario.getByLabelText('Número')).toHaveValue('0')
-    expect(formulario.getByLabelText('Puesto')).toHaveValue('LIBERO')
-    fireEvent.change(formulario.getByLabelText(/^Nombre/), { target: { value: 'Cami' } })
-    fireEvent.click(formulario.getByRole('button', { name: 'Guardar' }))
+    const formulario = await abrirFormulario('Edit Camila')
+    expect(formulario.getByLabelText(/^Name/)).toHaveValue('Camila')
+    expect(formulario.getByLabelText('Number')).toHaveValue('0')
+    expect(formulario.getByLabelText('Position')).toHaveValue('LIBERO')
+    fireEvent.change(formulario.getByLabelText(/^Name/), { target: { value: 'Cami' } })
+    fireEvent.click(formulario.getByRole('button', { name: 'Save' }))
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     const put = pedidos.find((p) => p.metodo === 'PUT')
@@ -268,10 +268,10 @@ describe('Equipo', () => {
     montar()
     await screen.findByRole('heading', { name: 'Sofi' })
 
-    const formulario = await abrirFormulario('Editar Sofi')
-    expect(formulario.getByLabelText('Número')).toHaveValue('')
-    expect(formulario.getByLabelText('Puesto')).toHaveValue('')
-    fireEvent.click(formulario.getByRole('button', { name: 'Guardar' }))
+    const formulario = await abrirFormulario('Edit Sofi')
+    expect(formulario.getByLabelText('Number')).toHaveValue('')
+    expect(formulario.getByLabelText('Position')).toHaveValue('')
+    fireEvent.click(formulario.getByRole('button', { name: 'Save' }))
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     expect(pedidos.find((p) => p.metodo === 'PUT')?.cuerpo).toEqual({ nombre: 'Sofi', numero: null, puesto: null })
@@ -285,13 +285,13 @@ describe('Equipo', () => {
     montar()
     await screen.findByRole('heading', { name: 'Lucía' })
 
-    const formulario = await abrirFormulario('Agregar jugadora')
-    fireEvent.change(formulario.getByLabelText(/^Nombre/), { target: { value: 'Paula' } })
-    fireEvent.click(formulario.getByRole('button', { name: 'Guardar' }))
+    const formulario = await abrirFormulario('Add player')
+    fireEvent.change(formulario.getByLabelText(/^Name/), { target: { value: 'Paula' } })
+    fireEvent.click(formulario.getByRole('button', { name: 'Save' }))
 
     expect(await formulario.findByRole('alert')).toHaveTextContent('Falló el guardado')
     expect(screen.getByRole('dialog')).toBeInTheDocument()
-    expect(formulario.getByLabelText(/^Nombre/)).toHaveValue('Paula')
+    expect(formulario.getByLabelText(/^Name/)).toHaveValue('Paula')
     await waitFor(() => expect(lecturas(pedidos)).toBe(2))
   })
 
@@ -311,16 +311,16 @@ describe('Equipo', () => {
     montar()
     await screen.findByRole('heading', { name: 'Lucía' })
 
-    fireEvent.click(screen.getByRole('button', { name: 'Dar de baja Lucía' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Deactivate Lucía' }))
 
     await waitFor(() => expect(screen.queryByRole('heading', { name: 'Lucía' })).not.toBeInTheDocument())
     expect(pedidos.some((p) => p.metodo === 'POST' && p.ruta === '/api/equipos/5/jugadoras/10/baja')).toBe(true)
 
-    fireEvent.click(screen.getByLabelText('Mostrar dadas de baja'))
-    expect(screen.getByText('De baja')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Dar de alta Lucía' }))
+    fireEvent.click(screen.getByLabelText('Show inactive'))
+    expect(screen.getByText('Inactive')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Reactivate Lucía' }))
 
-    await waitFor(() => expect(screen.queryByText('De baja')).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.queryByText('Inactive')).not.toBeInTheDocument())
     expect(pedidos.some((p) => p.metodo === 'POST' && p.ruta === '/api/equipos/5/jugadoras/10/alta')).toBe(true)
   })
 
@@ -336,15 +336,15 @@ describe('Equipo', () => {
     montar()
     await screen.findByRole('heading', { name: 'Lucía' })
 
-    fireEvent.click(screen.getByRole('button', { name: 'Borrar Lucía' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Delete Lucía' }))
     const confirmacion = within(await screen.findByRole('dialog'))
-    expect(confirmacion.getByText('¿Borrar «Lucía»? El borrado es definitivo.')).toBeInTheDocument()
-    fireEvent.click(confirmacion.getByRole('button', { name: 'Cancelar' }))
+    expect(confirmacion.getByText('Delete “Lucía”? This action cannot be undone.')).toBeInTheDocument()
+    fireEvent.click(confirmacion.getByRole('button', { name: 'Cancel' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     expect(pedidos.some((p) => p.metodo === 'DELETE')).toBe(false)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Borrar Lucía' }))
-    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Borrar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Delete Lucía' }))
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Delete' }))
 
     await waitFor(() => expect(screen.queryByRole('heading', { name: 'Lucía' })).not.toBeInTheDocument())
     expect(pedidos.filter((p) => p.metodo === 'DELETE')).toHaveLength(1)
@@ -360,7 +360,7 @@ describe('Equipo', () => {
     montar()
     await screen.findByRole('heading', { name: 'Lucía' })
 
-    fireEvent.click(screen.getByRole('button', { name: 'Dar de baja Lucía' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Deactivate Lucía' }))
 
     expect(await screen.findByRole('heading', { name: 'Paula' })).toBeInTheDocument()
     expect(lecturas(pedidos)).toBe(2)
@@ -371,27 +371,27 @@ describe('Equipo', () => {
     let llamadas = 0
     apiFalsa({
       'GET /api/equipos/5': () =>
-        ++llamadas === 1 ? json(equipoCon(PLANTEL)) : problema(404, 'Not Found', 'Equipo no encontrado'),
+        ++llamadas === 1 ? json(equipoCon(PLANTEL)) : problema(404, 'Not Found', 'Team not found'),
       'POST /api/equipos/5/jugadoras/10/baja': problema(500, 'Internal Server Error', 'No se pudo dar de baja'),
     })
     montar()
     await screen.findByRole('heading', { name: 'Lucía' })
 
-    fireEvent.click(screen.getByRole('button', { name: 'Dar de baja Lucía' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Deactivate Lucía' }))
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Equipo no encontrado' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Team not found' })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Lucía' })).not.toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Volver a equipos' })).toHaveAttribute('href', '/equipos')
+    expect(screen.getByRole('link', { name: 'Back to Teams' })).toHaveAttribute('href', '/equipos')
   })
 
   it('con un 404 en la carga muestra el aviso y el enlace a la lista', async () => {
-    apiFalsa({ 'GET /api/equipos/5': problema(404, 'Not Found', 'Equipo no encontrado') })
+    apiFalsa({ 'GET /api/equipos/5': problema(404, 'Not Found', 'Team not found') })
 
     montar()
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Equipo no encontrado' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Volver a equipos' })).toHaveAttribute('href', '/equipos')
-    expect(screen.queryByRole('button', { name: 'Agregar jugadora' })).not.toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Team not found' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Back to Teams' })).toHaveAttribute('href', '/equipos')
+    expect(screen.queryByRole('button', { name: 'Add player' })).not.toBeInTheDocument()
   })
 
   it('un id que no es un número muestra el aviso sin llamar a la API', () => {
@@ -399,7 +399,7 @@ describe('Equipo', () => {
 
     montar('/equipos/abc')
 
-    expect(screen.getByRole('heading', { level: 1, name: 'Equipo no encontrado' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Team not found' })).toBeInTheDocument()
     expect(pedidos).toHaveLength(0)
   })
 
@@ -413,7 +413,7 @@ describe('Equipo', () => {
     montar()
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Falló la consulta')
-    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
 
     expect(await screen.findByRole('heading', { name: 'Lucía' })).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()

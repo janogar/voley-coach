@@ -52,28 +52,28 @@ export function ElegirEjercicio({ alElegir, alCerrar }: Props) {
   }
 
   return (
-    <Modal opened onClose={alCerrar} title="Agregar de la biblioteca" size="xl" transitionProps={{ duration: 0 }}>
+    <Modal opened onClose={alCerrar} title="Add from library" size="xl" transitionProps={{ duration: 0 }}>
       <Stack>
         <Group align="flex-end">
           <TextInput
-            label="Buscar"
+            label="Search"
             value={filtros.texto}
             onChange={(e) => cambiar({ texto: e.currentTarget.value })}
           />
           <NativeSelect
-            label="Objetivo"
+            label="Goal"
             value={filtros.objetivo}
             onChange={(e) => cambiar({ objetivo: e.currentTarget.value as Objetivo | '' })}
-            data={[{ value: '', label: 'Todos' }, ...OBJETIVOS.map((o) => ({ value: o, label: NOMBRES_OBJETIVO[o] }))]}
+            data={[{ value: '', label: 'All' }, ...OBJETIVOS.map((o) => ({ value: o, label: NOMBRES_OBJETIVO[o] }))]}
           />
           <NativeSelect
-            label="Nivel"
+            label="Level"
             value={filtros.nivel}
             onChange={(e) => cambiar({ nivel: e.currentTarget.value as Nivel | '' })}
-            data={[{ value: '', label: 'Todos' }, ...NIVELES.map((n) => ({ value: n, label: NOMBRES_NIVEL[n] }))]}
+            data={[{ value: '', label: 'All' }, ...NIVELES.map((n) => ({ value: n, label: NOMBRES_NIVEL[n] }))]}
           />
           <NumberInput
-            label="Hasta jugadoras"
+            label="Max players"
             min={0}
             allowDecimal={false}
             allowNegative={false}
@@ -85,7 +85,7 @@ export function ElegirEjercicio({ alElegir, alCerrar }: Props) {
         <Chip.Group multiple value={filtros.materiales} onChange={(materiales) => cambiar({ materiales })}>
           <Group gap="xs">
             <Text size="sm" fw={500}>
-              Material
+              Equipment
             </Text>
             {MATERIALES.map((m) => (
               <Chip key={m} value={m}>
@@ -107,16 +107,16 @@ export function ElegirEjercicio({ alElegir, alCerrar }: Props) {
               }}
               style={{ alignSelf: 'flex-start' }}
             >
-              Reintentar
+              Retry
             </Button>
           </>
         )}
 
-        {ejercicios === null && errorCarga === null && <Loader aria-label="Cargando" />}
+        {ejercicios === null && errorCarga === null && <Loader aria-label="Loading" />}
 
-        {ejercicios !== null && ejercicios.length === 0 && <Text>Todavía no tenés ejercicios.</Text>}
+        {ejercicios !== null && ejercicios.length === 0 && <Text>You do not have any drills yet.</Text>}
         {ejercicios !== null && ejercicios.length > 0 && visibles.length === 0 && (
-          <Text>Ningún ejercicio coincide con la búsqueda.</Text>
+          <Text>No drills match your search.</Text>
         )}
 
         {visibles.map((e) => (
@@ -127,7 +127,7 @@ export function ElegirEjercicio({ alElegir, alCerrar }: Props) {
                   w={{ base: '100%', xs: 220 }}
                   style={{ flexShrink: 0, borderRadius: 'var(--mantine-radius-sm)', overflow: 'hidden' }}
                 >
-                  <MiniaturaCancha dibujo={e.miniatura} etiqueta={`Cancha de ${e.nombre}`} jugadorasGrandes />
+                  <MiniaturaCancha dibujo={e.miniatura} etiqueta={`Court diagram for ${e.nombre}`} jugadorasGrandes />
                 </Box>
                 <Stack gap="xs" style={{ minWidth: 0 }}>
                   <Title order={3} size="h4">
@@ -140,8 +140,8 @@ export function ElegirEjercicio({ alElegir, alCerrar }: Props) {
                   <DatosEjercicio ejercicio={e} />
                 </Stack>
               </Group>
-              <Button size="xs" aria-label={`Agregar ${e.nombre}`} onClick={() => alElegir(e)}>
-                Agregar
+              <Button size="xs" aria-label={`Add ${e.nombre}`} onClick={() => alElegir(e)}>
+                Add
               </Button>
             </Group>
           </Card>

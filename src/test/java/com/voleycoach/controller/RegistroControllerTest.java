@@ -34,7 +34,7 @@ import tools.jackson.databind.json.JsonMapper;
 // envío atrasado, validaciones 400 y aislamiento por usuario.
 class RegistroControllerTest extends ApiTest {
 
-    private static final String DATOS_INVALIDOS = "Revisá los datos: falta alguno o no es válido.";
+    private static final String DATOS_INVALIDOS = "Please check the fields: some data is missing or invalid.";
 
     @Autowired
     JsonMapper jsonMapper;

@@ -39,14 +39,14 @@ import {
 } from './modelo'
 
 const ETIQUETA_TRAZO: Record<TrazoFlecha, string> = {
-  continua: 'Continua',
-  punteada: 'Punteada',
+  continua: 'Solid',
+  punteada: 'Dashed',
 }
 
 const ETIQUETA_TAMANO_TEXTO: Record<TamanoTexto, string> = {
-  chico: 'Chico',
-  mediano: 'Mediano',
-  grande: 'Grande',
+  chico: 'Small',
+  mediano: 'Medium',
+  grande: 'Large',
 }
 
 interface Props {
@@ -116,7 +116,7 @@ export function Paleta({
     <Stack w={190} gap="md" style={{ flexShrink: 0 }}>
       <Stack gap="xs">
         <Text size="sm" fw={600}>
-          Jugadoras
+          Players
         </Text>
         {PUESTOS.map((puesto) => {
           const estilo = ESTILO_PUESTO[puesto]
@@ -142,7 +142,7 @@ export function Paleta({
                     display: 'inline-flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    fontSize: 12,
+                    fontSize: estilo.inicial.length >= 2 ? 10 : 12,
                     fontWeight: 700,
                   }}
                 >
@@ -158,7 +158,7 @@ export function Paleta({
 
       <Stack gap="xs">
         <Text size="sm" fw={600}>
-          Materiales
+          Equipment
         </Text>
         <Button
           variant="default"
@@ -180,7 +180,7 @@ export function Paleta({
             />
           }
         >
-          Pelota
+          Ball
         </Button>
 
         <Button
@@ -202,7 +202,7 @@ export function Paleta({
             </svg>
           }
         >
-          Carrito
+          Ball cart
         </Button>
 
         <Button
@@ -224,7 +224,7 @@ export function Paleta({
             </svg>
           }
         >
-          Cono
+          Cone
         </Button>
 
         <Button
@@ -246,7 +246,7 @@ export function Paleta({
             />
           }
         >
-          Aro
+          Hoop
         </Button>
 
         <Button
@@ -264,7 +264,7 @@ export function Paleta({
             </svg>
           }
         >
-          Aro de básquet
+          Basketball hoop
         </Button>
 
         <Button
@@ -283,7 +283,7 @@ export function Paleta({
             </svg>
           }
         >
-          Varilla
+          Antenna
         </Button>
 
         <Button
@@ -292,13 +292,13 @@ export function Paleta({
           disabled={deshabilitado || !hayVarillas}
           onClick={alRepartirVarillas}
         >
-          Repartir varillas
+          Space antennas evenly
         </Button>
       </Stack>
 
       <Stack gap="xs">
         <Text size="sm" fw={600}>
-          Marcas
+          Markings
         </Text>
         <Button
           variant="default"
@@ -313,7 +313,7 @@ export function Paleta({
             </svg>
           }
         >
-          Tape línea
+          Tape line
         </Button>
 
         <Button
@@ -330,7 +330,7 @@ export function Paleta({
             </svg>
           }
         >
-          Tape zona
+          Tape box
         </Button>
 
         <Button
@@ -355,7 +355,7 @@ export function Paleta({
             </svg>
           }
         >
-          Flecha
+          Arrow
         </Button>
 
         <Button
@@ -381,7 +381,7 @@ export function Paleta({
             </svg>
           }
         >
-          Zona
+          Zone
         </Button>
 
         <Button
@@ -409,7 +409,7 @@ export function Paleta({
             </Box>
           }
         >
-          Texto
+          Text
         </Button>
       </Stack>
 
@@ -452,9 +452,9 @@ export function Paleta({
       {trazoActual !== null && (
         <Stack gap={6}>
           <Text size="xs" fw={600}>
-            Trazo
+            Line style
           </Text>
-          <Group gap={4} role="group" aria-label="Trazo">
+          <Group gap={4} role="group" aria-label="Line style">
             {TRAZOS_FLECHA.map((trazo) => {
               const activo = trazo === trazoActual
               return (
@@ -478,7 +478,7 @@ export function Paleta({
         <Stack gap={6}>
           <NumberInput
             size="xs"
-            label="Ancho (m)"
+            label="Width (m)"
             min={TAMANO_MIN_ZONA}
             max={AREA_LARGO}
             step={0.5}
@@ -491,7 +491,7 @@ export function Paleta({
           />
           <NumberInput
             size="xs"
-            label="Alto (m)"
+            label="Height (m)"
             min={TAMANO_MIN_ZONA}
             max={AREA_ANCHO}
             step={0.5}
@@ -509,16 +509,16 @@ export function Paleta({
         <Stack gap={6}>
           <TextInput
             size="xs"
-            label="Texto"
+            label="Text"
             maxLength={120}
             disabled={deshabilitado}
             value={textoDeElemento(elementoSeleccionado)}
             onChange={(e) => alCambiarTexto(e.currentTarget.value)}
           />
           <Text size="xs" fw={600}>
-            Tamaño
+            Size
           </Text>
-          <Group gap={4} role="group" aria-label="Tamaño">
+          <Group gap={4} role="group" aria-label="Size">
             {TAMANOS_TEXTO.map((tamano) => {
               const activo = tamano === tamanoTextoDeElemento(elementoSeleccionado)
               return (
@@ -542,13 +542,13 @@ export function Paleta({
         <Stack gap={6}>
           <Group justify="space-between" align="center">
             <Text size="xs" fw={600}>
-              Rotación
+              Rotation
             </Text>
             <Text size="xs" c="dimmed" data-testid="indicador-rotacion">
               {rotacionActual}°
             </Text>
           </Group>
-          <Group gap={4} role="group" aria-label="Rotación">
+          <Group gap={4} role="group" aria-label="Rotation">
             <Button
               size="compact-xs"
               variant="default"
@@ -577,15 +577,15 @@ export function Paleta({
             disabled={deshabilitado}
             onClick={alAlternarVisibilidad}
           >
-            {estadoSeleccionado.visible ? 'Ocultar en este paso' : 'Mostrar en este paso'}
+            {estadoSeleccionado.visible ? 'Hide in this step' : 'Show in this step'}
           </Button>
 
           {estadoSeleccionado.seMovio && (
             <Stack gap={6}>
               <Text size="xs" fw={600}>
-                Recorrido
+                Path
               </Text>
-              <Group gap={4} role="group" aria-label="Recorrido">
+              <Group gap={4} role="group" aria-label="Path">
                 {TIPOS_RECORRIDO.map((tipo) => {
                   const estilo = ESTILO_RECORRIDO[tipo]
                   const activo = tipo === estadoSeleccionado.recorrido
@@ -621,7 +621,7 @@ export function Paleta({
                 disabled={deshabilitado || !estadoSeleccionado.curva}
                 onClick={alQuitarCurva}
               >
-                Recto
+                Straight
               </Button>
             </Stack>
           )}
@@ -637,7 +637,7 @@ export function Paleta({
         }
         onClick={alDuplicarSeleccionado}
       >
-        Duplicar
+        Duplicate
       </Button>
 
       <Button
@@ -646,7 +646,7 @@ export function Paleta({
         disabled={deshabilitado || elementoSeleccionado === null}
         onClick={alBorrarSeleccionado}
       >
-        Borrar seleccionado
+        Delete selected
       </Button>
     </Stack>
   )

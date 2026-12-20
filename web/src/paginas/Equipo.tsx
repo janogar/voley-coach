@@ -30,9 +30,9 @@ function NoEncontrado() {
   return (
     <Container size="sm" py="xl">
       <Stack align="flex-start">
-        <Title order={1}>Equipo no encontrado</Title>
+        <Title order={1}>Team not found</Title>
         <Anchor component={Link} to="/equipos">
-          Volver a equipos
+          Back to Teams
         </Anchor>
       </Stack>
     </Container>
@@ -104,7 +104,7 @@ function EquipoActivo({ id }: { id: number }) {
     <Container size="lg" py="md">
       <Stack>
         <Anchor component={Link} to="/equipos" style={{ alignSelf: 'flex-start' }}>
-          Volver a equipos
+          Back to Teams
         </Anchor>
 
         {equipo !== null && (
@@ -112,13 +112,13 @@ function EquipoActivo({ id }: { id: number }) {
             <Group justify="space-between">
               <Group>
                 <Title order={1}>{equipo.nombre}</Title>
-                {equipo.archivado && <Badge color="gray">Archivado</Badge>}
+                {equipo.archivado && <Badge color="gray">Archived</Badge>}
               </Group>
               <Button
                 leftSection={<UserPlus size={16} aria-hidden="true" />}
                 onClick={() => setFormulario({ jugadora: null })}
               >
-                Agregar jugadora
+                Add player
               </Button>
             </Group>
             {equipo.categoria !== null && <Text size="sm">{equipo.categoria}</Text>}
@@ -127,7 +127,7 @@ function EquipoActivo({ id }: { id: number }) {
         )}
 
         <Checkbox
-          label="Mostrar dadas de baja"
+          label="Show inactive"
           checked={verBajas}
           onChange={(e) => setVerBajas(e.currentTarget.checked)}
         />
@@ -151,16 +151,16 @@ function EquipoActivo({ id }: { id: number }) {
               }}
               style={{ alignSelf: 'flex-start' }}
             >
-              Reintentar
+              Retry
             </Button>
           </>
         )}
 
-        {equipo === null && errorCarga === null && <Loader aria-label="Cargando" />}
+        {equipo === null && errorCarga === null && <Loader aria-label="Loading" />}
 
-        {equipo !== null && equipo.jugadoras.length === 0 && <Text>Este equipo todavía no tiene jugadoras.</Text>}
+        {equipo !== null && equipo.jugadoras.length === 0 && <Text>This team does not have any players yet.</Text>}
         {equipo !== null && equipo.jugadoras.length > 0 && visibles.length === 0 && (
-          <Text>Todas las jugadoras están dadas de baja.</Text>
+          <Text>All players are inactive.</Text>
         )}
 
         {visibles.length > 0 && (
@@ -173,20 +173,20 @@ function EquipoActivo({ id }: { id: number }) {
                   </Title>
                   {!j.activa && (
                     <Group gap="xs">
-                      <Badge color="gray">De baja</Badge>
+                      <Badge color="gray">Inactive</Badge>
                     </Group>
                   )}
-                  {j.numero !== null && <Text size="sm">N.º {j.numero}</Text>}
+                  {j.numero !== null && <Text size="sm">#{j.numero}</Text>}
                   {j.puesto !== null && <Text size="sm">{NOMBRES_PUESTO[j.puesto]}</Text>}
                   <Group gap="xs">
                     <Button
                       variant="default"
                       size="xs"
                       leftSection={<Pencil size={14} aria-hidden="true" />}
-                      aria-label={`Editar ${j.nombre}`}
+                      aria-label={`Edit ${j.nombre}`}
                       onClick={() => setFormulario({ jugadora: j })}
                     >
-                      Editar
+                      Edit
                     </Button>
                     <Button
                       variant="default"
@@ -198,7 +198,7 @@ function EquipoActivo({ id }: { id: number }) {
                           <UserCheck size={14} aria-hidden="true" />
                         )
                       }
-                      aria-label={`${j.activa ? 'Dar de baja' : 'Dar de alta'} ${j.nombre}`}
+                      aria-label={`${j.activa ? 'Deactivate' : 'Reactivate'} ${j.nombre}`}
                       disabled={trabajando}
                       onClick={() =>
                         accion(() =>
@@ -208,17 +208,17 @@ function EquipoActivo({ id }: { id: number }) {
                         )
                       }
                     >
-                      {j.activa ? 'Dar de baja' : 'Dar de alta'}
+                      {j.activa ? 'Deactivate' : 'Reactivate'}
                     </Button>
                     <Button
                       variant="default"
                       color="red"
                       size="xs"
                       leftSection={<Trash2 size={14} aria-hidden="true" />}
-                      aria-label={`Borrar ${j.nombre}`}
+                      aria-label={`Delete ${j.nombre}`}
                       onClick={() => setABorrar(j)}
                     >
-                      Borrar
+                      Delete
                     </Button>
                   </Group>
                 </Stack>
@@ -244,14 +244,14 @@ function EquipoActivo({ id }: { id: number }) {
       <Modal
         opened={aBorrar !== null}
         onClose={() => setABorrar(null)}
-        title="Borrar jugadora"
+        title="Delete player"
         transitionProps={{ duration: 0 }}
       >
         <Stack>
-          <Text>¿Borrar «{aBorrar?.nombre}»? El borrado es definitivo.</Text>
+          <Text>Delete “{aBorrar?.nombre}”? This action cannot be undone.</Text>
           <Group justify="flex-end">
             <Button variant="default" onClick={() => setABorrar(null)}>
-              Cancelar
+              Cancel
             </Button>
             <Button
               color="red"
@@ -264,7 +264,7 @@ function EquipoActivo({ id }: { id: number }) {
                 )
               }
             >
-              Borrar
+              Delete
             </Button>
           </Group>
         </Stack>

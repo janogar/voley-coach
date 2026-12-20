@@ -105,36 +105,36 @@ export function Biblioteca() {
     <Container size="lg" py="md">
       <Stack>
         <Group justify="space-between">
-          <Title order={1}>Biblioteca</Title>
+          <Title order={1}>Library</Title>
           <Button
             leftSection={<Plus size={16} aria-hidden="true" />}
             onClick={() => setFormulario({ ejercicio: null })}
           >
-            Nuevo ejercicio
+            New drill
           </Button>
         </Group>
 
         <Group align="flex-end">
           <TextInput
-            label="Buscar"
+            label="Search"
             leftSection={<Search size={16} aria-hidden="true" />}
             value={filtros.texto}
             onChange={(e) => cambiar({ texto: e.currentTarget.value })}
           />
           <NativeSelect
-            label="Objetivo"
+            label="Goal"
             value={filtros.objetivo}
             onChange={(e) => cambiar({ objetivo: e.currentTarget.value as Objetivo | '' })}
-            data={[{ value: '', label: 'Todos' }, ...OBJETIVOS.map((o) => ({ value: o, label: NOMBRES_OBJETIVO[o] }))]}
+            data={[{ value: '', label: 'All' }, ...OBJETIVOS.map((o) => ({ value: o, label: NOMBRES_OBJETIVO[o] }))]}
           />
           <NativeSelect
-            label="Nivel"
+            label="Level"
             value={filtros.nivel}
             onChange={(e) => cambiar({ nivel: e.currentTarget.value as Nivel | '' })}
-            data={[{ value: '', label: 'Todos' }, ...NIVELES.map((n) => ({ value: n, label: NOMBRES_NIVEL[n] }))]}
+            data={[{ value: '', label: 'All' }, ...NIVELES.map((n) => ({ value: n, label: NOMBRES_NIVEL[n] }))]}
           />
           <NumberInput
-            label="Hasta jugadoras"
+            label="Max players"
             min={0}
             allowDecimal={false}
             allowNegative={false}
@@ -146,7 +146,7 @@ export function Biblioteca() {
         <Chip.Group multiple value={filtros.materiales} onChange={(materiales) => cambiar({ materiales })}>
           <Group gap="xs">
             <Text size="sm" fw={500}>
-              Material
+              Equipment
             </Text>
             {MATERIALES.map((m) => (
               <Chip key={m} value={m}>
@@ -175,16 +175,16 @@ export function Biblioteca() {
               }}
               style={{ alignSelf: 'flex-start' }}
             >
-              Reintentar
+              Retry
             </Button>
           </>
         )}
 
-        {ejercicios === null && errorCarga === null && <Loader aria-label="Cargando" />}
+        {ejercicios === null && errorCarga === null && <Loader aria-label="Loading" />}
 
-        {ejercicios !== null && ejercicios.length === 0 && <Text>Todavía no tenés ejercicios.</Text>}
+        {ejercicios !== null && ejercicios.length === 0 && <Text>You do not have any drills yet.</Text>}
         {ejercicios !== null && ejercicios.length > 0 && visibles.length === 0 && (
-          <Text>Ningún ejercicio coincide con la búsqueda.</Text>
+          <Text>No drills match your search.</Text>
         )}
 
         {visibles.length > 0 && (
@@ -192,7 +192,7 @@ export function Biblioteca() {
             {visibles.map((e) => (
               <Card key={e.id} withBorder>
                 <Card.Section withBorder>
-                  <MiniaturaCancha dibujo={e.miniatura} etiqueta={`Cancha de ${e.nombre}`} />
+                  <MiniaturaCancha dibujo={e.miniatura} etiqueta={`Court diagram for ${e.nombre}`} />
                 </Card.Section>
                 <Stack gap="xs" mt="sm">
                   <Title order={3} size="h4">
@@ -209,38 +209,38 @@ export function Biblioteca() {
                       to={`/ejercicios/${e.id}`}
                       size="xs"
                       leftSection={<ExternalLink size={14} aria-hidden="true" />}
-                      aria-label={`Abrir ${e.nombre}`}
+                      aria-label={`Open ${e.nombre}`}
                     >
-                      Abrir
+                      Open
                     </Button>
                     <Button
                       variant="default"
                       size="xs"
                       leftSection={<Pencil size={14} aria-hidden="true" />}
-                      aria-label={`Editar ${e.nombre}`}
+                      aria-label={`Edit ${e.nombre}`}
                       onClick={() => setFormulario({ ejercicio: e })}
                     >
-                      Editar
+                      Edit
                     </Button>
                     <Button
                       variant="default"
                       size="xs"
                       leftSection={<Copy size={14} aria-hidden="true" />}
-                      aria-label={`Duplicar ${e.nombre}`}
+                      aria-label={`Duplicate ${e.nombre}`}
                       disabled={trabajando}
                       onClick={() => duplicar(e)}
                     >
-                      Duplicar
+                      Duplicate
                     </Button>
                     <Button
                       variant="default"
                       color="red"
                       size="xs"
                       leftSection={<Trash2 size={14} aria-hidden="true" />}
-                      aria-label={`Borrar ${e.nombre}`}
+                      aria-label={`Delete ${e.nombre}`}
                       onClick={() => setABorrar(e)}
                     >
-                      Borrar
+                      Delete
                     </Button>
                   </Group>
                 </Stack>
@@ -261,17 +261,17 @@ export function Biblioteca() {
       <Modal
         opened={aBorrar !== null}
         onClose={() => setABorrar(null)}
-        title="Borrar ejercicio"
+        title="Delete drill"
         transitionProps={{ duration: 0 }}
       >
         <Stack>
-          <Text>¿Borrar «{aBorrar?.nombre}»? El borrado es definitivo.</Text>
+          <Text>Delete “{aBorrar?.nombre}”? This action cannot be undone.</Text>
           <Group justify="flex-end">
             <Button variant="default" onClick={() => setABorrar(null)}>
-              Cancelar
+              Cancel
             </Button>
             <Button color="red" loading={trabajando} onClick={() => aBorrar !== null && borrar(aBorrar)}>
-              Borrar
+              Delete
             </Button>
           </Group>
         </Stack>

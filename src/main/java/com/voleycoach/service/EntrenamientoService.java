@@ -48,10 +48,10 @@ import tools.jackson.databind.json.JsonMapper;
 public class EntrenamientoService {
 
     private static final String VERSION_VIEJA =
-            "Este entrenamiento se guardó desde otro lado. Recargalo para ver los últimos cambios.";
+            "This practice was saved from another device. Reload it to see the latest changes.";
 
     private static final String PLAN_BLOQUEADO =
-            "Este entrenamiento ya está realizado y el plan no se puede cambiar. Volvelo a planificado primero.";
+            "This practice is already completed and its plan cannot be changed. Reopen it as planned first.";
 
     private final EntrenamientoRepository entrenamientos;
     private final EquipoRepository equipos;
@@ -124,14 +124,14 @@ public class EntrenamientoService {
         controlarVersion(entrenamiento, version);
         Bloque bloque = buscarBloque(entrenamiento, bloqueId);
         if (bloque.getTipo() == TipoBloque.LIBRE) {
-            throw new DatosInvalidosException("Un bloque libre no viene de la biblioteca: no hay nada que actualizar.");
+            throw new DatosInvalidosException("A free block does not come from the library: there is nothing to update.");
         }
         Ejercicio ejercicio = bloque.getEjercicioId() == null
                 ? null
                 : ejercicios.findByIdAndUsuarioId(bloque.getEjercicioId(), usuarioId).orElse(null);
         if (ejercicio == null) {
             throw new DatosInvalidosException(
-                    "El ejercicio de este bloque ya no está en la biblioteca: se queda con su copia.");
+                    "The drill for this block is no longer in the library: keeping its existing copy.");
         }
         bloque.setEjercicio(ejercicio.getNombre(), copiaDe(ejercicio));
         // Solo siguen las asignaciones de elementos que todavía son jugadoras.
@@ -207,7 +207,7 @@ public class EntrenamientoService {
             if (request.id() != null) {
                 Bloque existente = buscarBloque(entrenamiento, request.id());
                 if (!repetidos.add(request.id())) {
-                    throw new DatosInvalidosException("Un bloque aparece más de una vez.");
+                    throw new DatosInvalidosException("A block appears more than once.");
                 }
                 if (existente.getTipo() == TipoBloque.LIBRE) {
                     controlarTitulo(request);
@@ -217,7 +217,7 @@ public class EntrenamientoService {
                                 : dibujoDe(existente.getEjercicioCopia()), existente, plantel)));
             } else if (request.ejercicioId() != null) {
                 Ejercicio ejercicio = ejercicios.findByIdAndUsuarioId(request.ejercicioId(), usuarioId)
-                        .orElseThrow(() -> new RecursoNoEncontradoException("Ejercicio no encontrado"));
+                        .orElseThrow(() -> new RecursoNoEncontradoException("Drill not found"));
                 resueltos.add(new Pedido(request, null, ejercicio,
                         resolverAsignaciones(request, ejercicio.getDibujo(), null, plantel)));
             } else {
@@ -242,7 +242,7 @@ public class EntrenamientoService {
             return new HashMap<>();
         }
         if (dibujo == null) {
-            throw new DatosInvalidosException("Un bloque libre no tiene jugadoras del dibujo para asignar.");
+            throw new DatosInvalidosException("A free block has no players on the court to assign.");
         }
         Set<String> delDibujo = idsDeJugadoras(dibujo);
         Map<String, Jugadora> guardadas = existente == null ? Map.of() : existente.getAsignaciones();
@@ -252,22 +252,22 @@ public class EntrenamientoService {
             String elemento = pedida.elementoId();
             if (!delDibujo.contains(elemento)) {
                 throw new DatosInvalidosException(
-                        "El elemento " + elemento + " no es una jugadora del dibujo de este bloque.");
+                        "Element " + elemento + " is not a player in this block's drill.");
             }
             if (resueltas.containsKey(elemento)) {
-                throw new DatosInvalidosException("El elemento " + elemento + " aparece más de una vez.");
+                throw new DatosInvalidosException("Element " + elemento + " appears more than once.");
             }
             Jugadora jugadora = plantel.get(pedida.jugadoraId());
             if (jugadora == null) {
-                throw new RecursoNoEncontradoException("Una jugadora asignada no está en el plantel de este equipo.");
+                throw new RecursoNoEncontradoException("An assigned player is not on this team's roster.");
             }
             if (!usadas.add(jugadora.getId())) {
-                throw new DatosInvalidosException(jugadora.getNombre() + " está asignada más de una vez en el bloque.");
+                throw new DatosInvalidosException(jugadora.getNombre() + " is assigned more than once in this block.");
             }
             Jugadora anterior = guardadas.get(elemento);
             boolean yaEstabaAsi = anterior != null && anterior.getId() == jugadora.getId();
             if (!jugadora.isActiva() && !yaEstabaAsi) {
-                throw new DatosInvalidosException(jugadora.getNombre() + " está dada de baja y no se puede asignar.");
+                throw new DatosInvalidosException(jugadora.getNombre() + " is inactive and cannot be assigned.");
             }
             resueltas.put(elemento, jugadora);
         }
@@ -306,7 +306,7 @@ public class EntrenamientoService {
 
     private static void controlarTitulo(BloqueRequest request) {
         if (request.titulo() == null) {
-            throw new DatosInvalidosException("Un bloque libre necesita un título.");
+            throw new DatosInvalidosException("A free block requires a title.");
         }
     }
 
@@ -378,18 +378,18 @@ public class EntrenamientoService {
 
     private Equipo buscarEquipo(int usuarioId, int equipoId) {
         return equipos.findByIdAndUsuarioId(equipoId, usuarioId)
-                .orElseThrow(() -> new RecursoNoEncontradoException("Equipo no encontrado"));
+                .orElseThrow(() -> new RecursoNoEncontradoException("Team not found"));
     }
 
     private static Bloque buscarBloque(Entrenamiento entrenamiento, int bloqueId) {
         return entrenamiento.getBloques().stream()
                 .filter(b -> b.getId() == bloqueId)
                 .findFirst()
-                .orElseThrow(() -> new RecursoNoEncontradoException("Bloque no encontrado"));
+                .orElseThrow(() -> new RecursoNoEncontradoException("Block not found"));
     }
 
     private static RecursoNoEncontradoException entrenamientoNoEncontrado() {
-        return new RecursoNoEncontradoException("Entrenamiento no encontrado");
+        return new RecursoNoEncontradoException("Practice not found");
     }
 
     // En microsegundos, como los guarda PostgreSQL: la respuesta muestra lo

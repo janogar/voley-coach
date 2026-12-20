@@ -2,14 +2,14 @@
 
 En qué punto está el proyecto. Se actualiza al cerrar cada tarea, en el mismo commit.
 
-**Última actualización:** 2026-12-20, después del cierre del paso 7, ajustes visuales y corrección del aviso "Listo para usar sin internet". Próximo paso a definir.
+**Última actualización:** 2026-12-20, traducción completa de la interfaz y mensajes de la API al inglés (**Volley Coach**). Próximo paso a definir.
 
 ## Resumen
 
 - **Paso actual:** paso 7 terminado; próximo paso a definir (ver `NEXT_ACTION.md`).
 - **Tarea actual:** ninguna en curso; definir el próximo paso con el usuario.
 - **Rama de trabajo:** `desarrollo`. Repositorio privado `janogar/voley-coach` conectado como `origin` (subido hasta los ajustes visuales, `c2c4408`) y desplegado en el servidor (`~/voley-coach`).
-- **Tests:** 176 del backend y 494 de Vitest en verde en `./mvnw clean verify` y `npm --prefix web run lint` en verde (2026-12-20, aviso sin internet).
+- **Tests:** 176 del backend y 494 de Vitest en verde en `./mvnw clean verify` y `npm --prefix web run lint` en verde (2026-12-20, app en inglés **Volley Coach**).
 
 ## Hoja de ruta
 

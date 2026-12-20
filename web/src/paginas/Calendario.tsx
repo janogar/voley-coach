@@ -105,7 +105,7 @@ function Dia({
           <ActionIcon
             variant="subtle"
             size="sm"
-            aria-label={`Nuevo entrenamiento el ${largo}`}
+            aria-label={`New practice on ${largo}`}
             disabled={!puedeCrear}
             onClick={alCrear}
           >
@@ -146,25 +146,25 @@ function Dia({
                     )}
                     {cancelado && recortar && (
                       <Text fz={{ base: 9, md: 'xs' }} c="dimmed">
-                        Cancelado
+                        Canceled
                       </Text>
                     )}
                     {cancelado && !recortar && (
                       <Group gap="xs">
                         <Badge color="gray" size="xs" px={4} tt="none">
-                          Cancelado
+                          Canceled
                         </Badge>
                       </Group>
                     )}
                     {realizado && recortar && (
                       <Text fz={{ base: 9, md: 'xs' }} c="green">
-                        Realizado
+                        Completed
                       </Text>
                     )}
                     {realizado && !recortar && (
                       <Group gap="xs">
                         <Badge color="green" size="xs" px={4} tt="none">
-                          Realizado
+                          Completed
                         </Badge>
                       </Group>
                     )}
@@ -173,19 +173,19 @@ function Dia({
               </Menu.Target>
               <Menu.Dropdown>
                 <Menu.Item component={Link} to={`/entrenamientos/${e.id}`}>
-                  Abrir
+                  Open
                 </Menu.Item>
                 <Menu.Item component={Link} to={`/entrenamientos/${e.id}/registro`}>
-                  Registro
+                  Session Log
                 </Menu.Item>
-                <Menu.Item onClick={() => alDuplicar(e)}>Duplicar</Menu.Item>
+                <Menu.Item onClick={() => alDuplicar(e)}>Duplicate</Menu.Item>
                 {!realizado && (
                   <Menu.Item disabled={trabajando} onClick={() => alCambiarEstado(e)}>
-                    {cancelado ? 'Reactivar' : 'Cancelar entrenamiento'}
+                    {cancelado ? 'Reactivate' : 'Cancel practice'}
                   </Menu.Item>
                 )}
                 <Menu.Item color="red" onClick={() => alBorrar(e)}>
-                  Borrar
+                  Delete
                 </Menu.Item>
               </Menu.Dropdown>
             </Menu>
@@ -287,7 +287,7 @@ export function Calendario() {
     recargar()
   }
 
-  const nombreVista = vista === 'semana' ? 'Semana' : 'Mes'
+  const nombreVista = vista === 'semana' ? 'week' : 'month'
 
   function dibujarDia(dia: string, conNombre: boolean) {
     return (
@@ -319,13 +319,13 @@ export function Calendario() {
     <Container size="xl" py="md">
       <Stack>
         <Group justify="space-between">
-          <Title order={1}>Calendario</Title>
+          <Title order={1}>Calendar</Title>
           <Button
             leftSection={<Plus size={16} aria-hidden="true" />}
             disabled={!puedeCrear}
             onClick={() => setFormulario({ original: null, fechaInicial: proponerFecha(), equipoInicial: equipoFiltrado })}
           >
-            Nuevo entrenamiento
+            New practice
           </Button>
         </Group>
 
@@ -335,41 +335,41 @@ export function Calendario() {
               value={vista}
               onChange={(v) => setVista(v as Vista)}
               data={[
-                { label: 'Semana', value: 'semana' },
-                { label: 'Mes', value: 'mes' },
+                { label: 'Week', value: 'semana' },
+                { label: 'Month', value: 'mes' },
               ]}
             />
             <Group gap="xs">
               <Button
                 variant="default"
                 leftSection={<ChevronLeft size={16} aria-hidden="true" />}
-                aria-label={`${nombreVista} anterior`}
+                aria-label={`Previous ${nombreVista}`}
                 onClick={() => mover(-1)}
               >
-                Anterior
+                Previous
               </Button>
-              <Button variant="default" aria-label="Hoy" onClick={() => setFecha(hoyTexto)}>
-                Hoy
+              <Button variant="default" aria-label="Today" onClick={() => setFecha(hoyTexto)}>
+                Today
               </Button>
               <Button
                 variant="default"
                 rightSection={<ChevronRight size={16} aria-hidden="true" />}
-                aria-label={`${nombreVista} siguiente`}
+                aria-label={`Next ${nombreVista}`}
                 onClick={() => mover(1)}
               >
-                Siguiente
+                Next
               </Button>
             </Group>
           </Group>
           <NativeSelect
-            label="Equipo"
+            label="Team"
             value={equipoFiltrado === null ? '' : String(equipoFiltrado)}
             onChange={(e) => setFiltro(e.currentTarget.value === '' ? null : Number(e.currentTarget.value))}
             data={[
-              { value: '', label: 'Todos los equipos' },
+              { value: '', label: 'All teams' },
               ...(equipos ?? []).map((e) => ({
                 value: String(e.id),
-                label: e.archivado ? `${e.nombre} (archivado)` : e.nombre,
+                label: e.archivado ? `${e.nombre} (archived)` : e.nombre,
               })),
             ]}
           />
@@ -398,12 +398,12 @@ export function Calendario() {
               }}
               style={{ alignSelf: 'flex-start' }}
             >
-              Reintentar
+              Retry
             </Button>
           </>
         )}
 
-        {lista === null && errorCarga === null && <Loader aria-label="Cargando" />}
+        {lista === null && errorCarga === null && <Loader aria-label="Loading" />}
 
         {vista === 'semana' ? (
           <SimpleGrid cols={{ base: 1, md: 7 }} spacing="xs">
@@ -442,17 +442,17 @@ export function Calendario() {
       <Modal
         opened={aBorrar !== null}
         onClose={() => setABorrar(null)}
-        title="Borrar entrenamiento"
+        title="Delete practice"
         transitionProps={{ duration: 0 }}
       >
         <Stack>
           <Text>
             {aBorrar !== null &&
-              `¿Borrar el entrenamiento de ${aBorrar.equipoNombre} del ${fechaLarga(aBorrar.fecha)}? El borrado es definitivo y se borran también sus bloques.`}
+              `Delete ${aBorrar.equipoNombre}'s practice on ${fechaLarga(aBorrar.fecha)}? This action cannot be undone and will also delete its blocks.`}
           </Text>
           <Group justify="flex-end">
             <Button variant="default" onClick={() => setABorrar(null)}>
-              Cancelar
+              Cancel
             </Button>
             <Button
               color="red"
@@ -465,7 +465,7 @@ export function Calendario() {
                 )
               }
             >
-              Borrar
+              Delete
             </Button>
           </Group>
         </Stack>

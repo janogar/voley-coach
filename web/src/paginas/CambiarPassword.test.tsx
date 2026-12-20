@@ -41,10 +41,10 @@ function campo(nombre: string) {
 }
 
 function completar(actual: string, nueva: string, repetida: string) {
-  fireEvent.change(campo('Contraseña actual'), { target: { value: actual } })
-  fireEvent.change(campo('Contraseña nueva'), { target: { value: nueva } })
-  fireEvent.change(campo('Repetí la contraseña nueva'), { target: { value: repetida } })
-  fireEvent.click(screen.getByRole('button', { name: 'Cambiar contraseña' }))
+  fireEvent.change(campo('Current password'), { target: { value: actual } })
+  fireEvent.change(campo('New password'), { target: { value: nueva } })
+  fireEvent.change(campo('Confirm new password'), { target: { value: repetida } })
+  fireEvent.click(screen.getByRole('button', { name: 'Change password' }))
 }
 
 describe('CambiarPassword', () => {
@@ -55,7 +55,7 @@ describe('CambiarPassword', () => {
       'POST /api/yo/password': sesionCon(tokenNuevo),
     })
     montar()
-    await screen.findByRole('heading', { name: 'Cambiar contraseña' })
+    await screen.findByRole('heading', { name: 'Change password' })
 
     completar('temporal-1', 'clave-nueva-larga', 'clave-nueva-larga')
 
@@ -70,22 +70,22 @@ describe('CambiarPassword', () => {
   it('con la repetición distinta avisa sin llamar a la API', async () => {
     const pedidos = apiFalsa({ 'POST /api/auth/refresh': sesionCon(jwt()) })
     montar()
-    await screen.findByRole('heading', { name: 'Cambiar contraseña' })
+    await screen.findByRole('heading', { name: 'Change password' })
 
     completar('actual-larga-1', 'clave-nueva-larga', 'clave-nueva-otra')
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Las contraseñas nuevas no coinciden')
+    expect(await screen.findByRole('alert')).toHaveTextContent('New passwords do not match')
     expect(pedidos.some((p) => p.ruta === '/api/yo/password')).toBe(false)
   })
 
   it('con la nueva de menos de 10 caracteres avisa sin llamar a la API', async () => {
     const pedidos = apiFalsa({ 'POST /api/auth/refresh': sesionCon(jwt()) })
     montar()
-    await screen.findByRole('heading', { name: 'Cambiar contraseña' })
+    await screen.findByRole('heading', { name: 'Change password' })
 
     completar('actual-larga-1', 'corta', 'corta')
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('al menos 10 caracteres')
+    expect(await screen.findByRole('alert')).toHaveTextContent('at least 10 characters')
     expect(pedidos.some((p) => p.ruta === '/api/yo/password')).toBe(false)
   })
 
@@ -99,7 +99,7 @@ describe('CambiarPassword', () => {
       ),
     })
     montar()
-    await screen.findByRole('heading', { name: 'Cambiar contraseña' })
+    await screen.findByRole('heading', { name: 'Change password' })
 
     completar('misma-clave-larga', 'misma-clave-larga', 'misma-clave-larga')
 
@@ -115,10 +115,10 @@ describe('CambiarPassword', () => {
     })
     montar()
 
-    expect(await screen.findByText(/tenés que elegir una contraseña nueva/)).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'Volver al inicio' })).not.toBeInTheDocument()
+    expect(await screen.findByText(/choose a new password/)).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Back to Home' })).not.toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Cerrar sesión' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Sign out' }))
 
     expect(await screen.findByText('Pantalla de login')).toBeInTheDocument()
     expect(pedidos.some((p) => p.ruta === '/api/auth/logout')).toBe(true)
@@ -129,8 +129,8 @@ describe('CambiarPassword', () => {
     apiFalsa({ 'POST /api/auth/refresh': sesionCon(jwt()) })
     montar()
 
-    expect(await screen.findByRole('link', { name: 'Volver al inicio' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Cerrar sesión' })).not.toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: 'Back to Home' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Sign out' })).not.toBeInTheDocument()
     expect(screen.queryByText(/tenés que elegir/)).not.toBeInTheDocument()
   })
 })

@@ -360,6 +360,7 @@ function renderizarElemento(el: ElementoDibujo, estado: EstadoElementoEnPaso, au
     }
 
     const radio = ESCALA * 0.58 * aumento
+    const factorFuente = estilo.inicial.length >= 2 ? 0.44 : 0.58
     return (
       <g key={el.id} data-elemento={el.id} transform={transform}>
         <circle r={radio} fill={estilo.color} stroke="#ffffff" strokeWidth={1} />
@@ -370,7 +371,7 @@ function renderizarElemento(el: ElementoDibujo, estado: EstadoElementoEnPaso, au
           dominantBaseline="central"
           fill="#ffffff"
           fontWeight="bold"
-          fontSize={ESCALA * 0.58 * aumento}
+          fontSize={ESCALA * factorFuente * aumento}
           aria-hidden="true"
         >
           {estilo.inicial}

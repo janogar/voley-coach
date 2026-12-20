@@ -266,14 +266,14 @@ describe('BarraDibujoLibre', () => {
       />,
     )
 
-    const colores = within(screen.getByRole('group', { name: 'Color del trazo' }))
-    expect(colores.getByRole('button', { name: 'Rojo' })).toHaveAttribute('aria-pressed', 'true')
-    expect(colores.getByRole('button', { name: 'Azul' })).toHaveAttribute('aria-pressed', 'false')
-    expect(colores.getByRole('button', { name: 'Amarillo' })).toHaveAttribute('aria-pressed', 'false')
-    expect(screen.getByRole('button', { name: 'Deshacer' })).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'Borrar todo' })).toBeDisabled()
+    const colores = within(screen.getByRole('group', { name: 'Stroke color' }))
+    expect(colores.getByRole('button', { name: 'Red' })).toHaveAttribute('aria-pressed', 'true')
+    expect(colores.getByRole('button', { name: 'Blue' })).toHaveAttribute('aria-pressed', 'false')
+    expect(colores.getByRole('button', { name: 'Yellow' })).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Clear all' })).toBeDisabled()
 
-    fireEvent.click(colores.getByRole('button', { name: 'Amarillo' }))
+    fireEvent.click(colores.getByRole('button', { name: 'Yellow' }))
     expect(alElegirColor).toHaveBeenCalledWith('amarillo')
 
     rerender(
@@ -288,10 +288,10 @@ describe('BarraDibujoLibre', () => {
       </MantineProvider>,
     )
 
-    expect(screen.getByRole('button', { name: 'Deshacer' })).toBeEnabled()
-    expect(screen.getByRole('button', { name: 'Borrar todo' })).toBeEnabled()
-    fireEvent.click(screen.getByRole('button', { name: 'Deshacer' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Borrar todo' }))
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Clear all' })).toBeEnabled()
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Clear all' }))
     expect(alDeshacer).toHaveBeenCalledTimes(1)
     expect(alBorrarTodo).toHaveBeenCalledTimes(1)
   })

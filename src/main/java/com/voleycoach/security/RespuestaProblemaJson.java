@@ -29,12 +29,12 @@ public class RespuestaProblemaJson {
 
     public AuthenticationEntryPoint noAutenticado() {
         return (HttpServletRequest request, HttpServletResponse response, AuthenticationException e) -> escribir(
-                request, response, HttpStatus.UNAUTHORIZED, "Credenciales ausentes o inválidas");
+                request, response, HttpStatus.UNAUTHORIZED, "Missing or invalid credentials");
     }
 
     public AccessDeniedHandler accesoDenegado() {
         return (HttpServletRequest request, HttpServletResponse response, AccessDeniedException e) -> escribir(
-                request, response, HttpStatus.FORBIDDEN, "No tenés permiso para este recurso");
+                request, response, HttpStatus.FORBIDDEN, "You do not have permission to access this resource");
     }
 
     private void escribir(HttpServletRequest request, HttpServletResponse response,

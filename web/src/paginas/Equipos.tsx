@@ -63,17 +63,17 @@ export function Equipos() {
     <Container size="lg" py="md">
       <Stack>
         <Group justify="space-between">
-          <Title order={1}>Equipos</Title>
+          <Title order={1}>Teams</Title>
           <Button
             leftSection={<Plus size={16} aria-hidden="true" />}
             onClick={() => setFormulario({ equipo: null })}
           >
-            Nuevo equipo
+            New team
           </Button>
         </Group>
 
         <Checkbox
-          label="Mostrar archivados"
+          label="Show archived"
           checked={verArchivados}
           onChange={(e) => setVerArchivados(e.currentTarget.checked)}
         />
@@ -97,16 +97,16 @@ export function Equipos() {
               }}
               style={{ alignSelf: 'flex-start' }}
             >
-              Reintentar
+              Retry
             </Button>
           </>
         )}
 
-        {equipos === null && errorCarga === null && <Loader aria-label="Cargando" />}
+        {equipos === null && errorCarga === null && <Loader aria-label="Loading" />}
 
-        {equipos !== null && equipos.length === 0 && <Text>Todavía no tenés equipos.</Text>}
+        {equipos !== null && equipos.length === 0 && <Text>You do not have any teams yet.</Text>}
         {equipos !== null && equipos.length > 0 && visibles.length === 0 && (
-          <Text>Todos tus equipos están archivados.</Text>
+          <Text>All your teams are archived.</Text>
         )}
 
         {visibles.length > 0 && (
@@ -119,13 +119,13 @@ export function Equipos() {
                   </Title>
                   {e.archivado && (
                     <Group gap="xs">
-                      <Badge color="gray">Archivado</Badge>
+                      <Badge color="gray">Archived</Badge>
                     </Group>
                   )}
                   {e.categoria !== null && <Text size="sm">{e.categoria}</Text>}
                   {e.temporada !== null && <Text size="sm">{e.temporada}</Text>}
                   <Text size="sm">
-                    {e.jugadorasActivas === 1 ? '1 jugadora activa' : `${e.jugadorasActivas} jugadoras activas`}
+                    {e.jugadorasActivas === 1 ? '1 active player' : `${e.jugadorasActivas} active players`}
                   </Text>
                   <Group gap="xs">
                     <Button
@@ -133,18 +133,18 @@ export function Equipos() {
                       to={`/equipos/${e.id}`}
                       size="xs"
                       leftSection={<ArrowRight size={14} aria-hidden="true" />}
-                      aria-label={`Abrir ${e.nombre}`}
+                      aria-label={`Open ${e.nombre}`}
                     >
-                      Abrir
+                      Open
                     </Button>
                     <Button
                       variant="default"
                       size="xs"
                       leftSection={<Pencil size={14} aria-hidden="true" />}
-                      aria-label={`Editar ${e.nombre}`}
+                      aria-label={`Edit ${e.nombre}`}
                       onClick={() => setFormulario({ equipo: e })}
                     >
-                      Editar
+                      Edit
                     </Button>
                     <Button
                       variant="default"
@@ -156,7 +156,7 @@ export function Equipos() {
                           <Archive size={14} aria-hidden="true" />
                         )
                       }
-                      aria-label={`${e.archivado ? 'Desarchivar' : 'Archivar'} ${e.nombre}`}
+                      aria-label={`${e.archivado ? 'Unarchive' : 'Archive'} ${e.nombre}`}
                       disabled={trabajando}
                       onClick={() =>
                         accion(() =>
@@ -166,17 +166,17 @@ export function Equipos() {
                         )
                       }
                     >
-                      {e.archivado ? 'Desarchivar' : 'Archivar'}
+                      {e.archivado ? 'Unarchive' : 'Archive'}
                     </Button>
                     <Button
                       variant="default"
                       color="red"
                       size="xs"
                       leftSection={<Trash2 size={14} aria-hidden="true" />}
-                      aria-label={`Borrar ${e.nombre}`}
+                      aria-label={`Delete ${e.nombre}`}
                       onClick={() => setABorrar(e)}
                     >
-                      Borrar
+                      Delete
                     </Button>
                   </Group>
                 </Stack>
@@ -201,14 +201,14 @@ export function Equipos() {
       <Modal
         opened={aBorrar !== null}
         onClose={() => setABorrar(null)}
-        title="Borrar equipo"
+        title="Delete team"
         transitionProps={{ duration: 0 }}
       >
         <Stack>
-          <Text>¿Borrar «{aBorrar?.nombre}»? El borrado es definitivo y se borran también sus jugadoras.</Text>
+          <Text>Delete “{aBorrar?.nombre}”? This action cannot be undone and will also delete its players.</Text>
           <Group justify="flex-end">
             <Button variant="default" onClick={() => setABorrar(null)}>
-              Cancelar
+              Cancel
             </Button>
             <Button
               color="red"
@@ -221,7 +221,7 @@ export function Equipos() {
                 )
               }
             >
-              Borrar
+              Delete
             </Button>
           </Group>
         </Stack>

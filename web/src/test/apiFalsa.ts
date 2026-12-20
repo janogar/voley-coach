@@ -18,7 +18,7 @@ export interface Pedido {
 type Resultado = Response | Error
 type Respuesta = Resultado | ((pedido: Pedido) => Resultado | Promise<Resultado>)
 
-export const NO_AUTORIZADO = problema(401, 'Unauthorized', 'Token inválido o vencido')
+export const NO_AUTORIZADO = problema(401, 'Unauthorized', 'Invalid or expired token')
 
 /** Un token falso con los claims dados; la web no verifica la firma. */
 export function jwt(claims: { sub?: string; rol?: string; debeCambiarPassword?: true } = {}): string {

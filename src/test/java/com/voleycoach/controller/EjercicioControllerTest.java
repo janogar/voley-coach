@@ -302,7 +302,7 @@ class EjercicioControllerTest extends ApiTest {
 
         ResultActions copia = mvc.perform(post("/api/ejercicios/" + id + "/duplicar").with(conCredenciales(coach)))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.nombre").value("Recepción (copia)"))
+                .andExpect(jsonPath("$.nombre").value("Recepción (copy)"))
                 .andExpect(jsonPath("$.objetivo").value("RECEPCION"))
                 .andExpect(jsonPath("$.nivel").value("INTERMEDIO"))
                 .andExpect(jsonPath("$.descripcion").value("Con dos receptoras."))
@@ -315,7 +315,7 @@ class EjercicioControllerTest extends ApiTest {
         assertThat(idCopia).isNotEqualTo(id);
 
         String lista = mvc.perform(get("/api/ejercicios").with(conCredenciales(coach)))
-                .andExpect(jsonPath("$[*].nombre", contains("Recepción (copia)", "Recepción")))
+                .andExpect(jsonPath("$[*].nombre", contains("Recepción (copy)", "Recepción")))
                 .andReturn().getResponse().getContentAsString();
         assertThat((Object) JsonPath.read(lista, "$[0].miniatura"))
                 .isEqualTo(JsonPath.read(lista, "$[1].miniatura"));
@@ -328,7 +328,7 @@ class EjercicioControllerTest extends ApiTest {
 
         mvc.perform(post("/api/ejercicios/" + id + "/duplicar").with(conCredenciales(coach)))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.nombre").value("a".repeat(92) + " (copia)"));
+                .andExpect(jsonPath("$.nombre").value("a".repeat(93) + " (copy)"));
     }
 
     @Test
@@ -477,7 +477,7 @@ class EjercicioControllerTest extends ApiTest {
         for (Map<String, Object> datos : invalidos) {
             crear(coach, datos)
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.detail").value("Revisá los datos: falta alguno o no es válido."));
+                    .andExpect(jsonPath("$.detail").value("Please check the fields: some data is missing or invalid."));
         }
         mvc.perform(post("/api/ejercicios")
                 .with(conCredenciales(coach))

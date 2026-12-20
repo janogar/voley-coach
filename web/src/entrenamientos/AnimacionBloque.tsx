@@ -47,7 +47,7 @@ export function AnimacionBloque({ titulo, dibujo: crudo, nombres, alCerrar }: Pr
         />
         <Group>
           <Button onClick={alternar} disabled={dibujo.pasos.length < 2}>
-            {reproduciendo ? 'Pausar' : 'Reproducir'}
+            {reproduciendo ? 'Pause' : 'Play'}
           </Button>
         </Group>
       </Stack>

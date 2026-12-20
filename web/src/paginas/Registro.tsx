@@ -56,27 +56,27 @@ const NOTA_GENERAL_MAXIMA = 4000
 const NOTA_JUGADORA_MAXIMA = 2000
 
 const OPCIONES_ASISTENCIA: { valor: Asistencia; etiqueta: string; color: string }[] = [
-  { valor: 'PRESENTE', etiqueta: 'Presente', color: 'green' },
-  { valor: 'AUSENTE', etiqueta: 'Ausente', color: 'red' },
-  { valor: 'TARDE', etiqueta: 'Tarde', color: 'yellow' },
+  { valor: 'PRESENTE', etiqueta: 'Present', color: 'green' },
+  { valor: 'AUSENTE', etiqueta: 'Absent', color: 'red' },
+  { valor: 'TARDE', etiqueta: 'Late', color: 'yellow' },
 ]
 
 type EstadoGuardado = 'guardado' | 'pendiente' | 'guardando' | 'local' | 'error' | 'conflicto' | 'invalido'
 
 const TEXTO_ESTADO_GUARDADO: Record<EstadoGuardado, string> = {
-  guardado: 'Guardado',
-  pendiente: 'Cambios sin guardar',
-  guardando: 'Guardando…',
-  local: 'Guardado en este dispositivo',
-  error: 'No se pudo guardar',
-  conflicto: 'No se pudo guardar',
-  invalido: 'Hay datos para corregir',
+  guardado: 'Saved',
+  pendiente: 'Unsaved changes',
+  guardando: 'Saving…',
+  local: 'Saved on this device',
+  error: 'Could not save',
+  conflicto: 'Could not save',
+  invalido: 'Fix invalid fields',
 }
 
 const BADGE_ESTADO: Record<EstadoEntrenamiento, { color: string; texto: string }> = {
-  PLANIFICADO: { color: 'blue', texto: 'Planificado' },
-  REALIZADO: { color: 'green', texto: 'Realizado' },
-  CANCELADO: { color: 'gray', texto: 'Cancelado' },
+  PLANIFICADO: { color: 'blue', texto: 'Planned' },
+  REALIZADO: { color: 'green', texto: 'Completed' },
+  CANCELADO: { color: 'gray', texto: 'Canceled' },
 }
 
 interface Cabecera {
@@ -127,18 +127,18 @@ function leerMinutos(valor: number | string): number | null | typeof MINUTOS_INV
 }
 
 function errorDeMinutos(valor: number | string): string | null {
-  return leerMinutos(valor) === MINUTOS_INVALIDOS ? 'Tiene que ser un número entero de 0 a 600' : null
+  return leerMinutos(valor) === MINUTOS_INVALIDOS ? 'Must be a whole number from 0 to 600' : null
 }
 
 function errorDeNotaGeneral(nota: string): string | null {
   return nota.trim().length > NOTA_GENERAL_MAXIMA
-    ? 'La nota general no puede superar los 4000 caracteres'
+    ? 'General note cannot exceed 4000 characters'
     : null
 }
 
 function errorDeNotaJugadora(nota: string): string | null {
   return nota.trim().length > NOTA_JUGADORA_MAXIMA
-    ? 'La nota no puede superar los 2000 caracteres'
+    ? 'Note cannot exceed 2000 characters'
     : null
 }
 
@@ -237,10 +237,10 @@ function NoEncontrado({ esModoOffline = false }: { esModoOffline?: boolean }) {
     <Container size="sm" py="xl">
       <Stack align="flex-start">
         <Title order={1}>
-          {esModoOffline ? 'Entrenamiento no disponible sin conexión' : 'Entrenamiento no encontrado'}
+          {esModoOffline ? 'Practice not available offline' : 'Practice not found'}
         </Title>
         <Anchor component={Link} to={esModoOffline ? '/' : '/calendario'}>
-          {esModoOffline ? 'Volver a los entrenamientos descargados' : 'Volver al calendario'}
+          {esModoOffline ? 'Back to downloaded practices' : 'Back to Calendar'}
         </Anchor>
       </Stack>
     </Container>
@@ -919,10 +919,10 @@ function RegistroActivo({ id }: { id: number }) {
                 setIntento((n) => n + 1)
               }}
             >
-              Reintentar
+              Retry
             </Button>
             <Anchor component={Link} to={esModoOffline ? '/' : '/calendario'}>
-              {esModoOffline ? 'Volver a los entrenamientos descargados' : 'Volver al calendario'}
+              {esModoOffline ? 'Back to downloaded practices' : 'Back to Calendar'}
             </Anchor>
           </Group>
         </Stack>
@@ -933,7 +933,7 @@ function RegistroActivo({ id }: { id: number }) {
   if (borrador === null || cabecera === null) {
     return (
       <Container size="sm" py="xl">
-        <Loader aria-label="Cargando" />
+        <Loader aria-label="Loading" />
       </Container>
     )
   }
@@ -950,19 +950,19 @@ function RegistroActivo({ id }: { id: number }) {
           {esModoOffline ? (
             <>
               <Anchor component={Link} to="/">
-                Volver a los entrenamientos descargados
+                Back to downloaded practices
               </Anchor>
               <Anchor component={Link} to={`/entrenamientos/${id}/cancha`}>
-                Abrir en la cancha
+                Open Court Mode
               </Anchor>
             </>
           ) : (
             <>
               <Anchor component={Link} to={`/entrenamientos/${id}`}>
-                Volver al armado
+                Back to practice plan
               </Anchor>
               <Anchor component={Link} to="/calendario">
-                Volver al calendario
+                Back to Calendar
               </Anchor>
             </>
           )}
@@ -971,7 +971,7 @@ function RegistroActivo({ id }: { id: number }) {
         <Group justify="space-between" align="flex-start" wrap="wrap">
           <Stack gap={4}>
             <Group gap="sm">
-              <Title order={1}>{`Registro — ${cabecera.equipoNombre}`}</Title>
+              <Title order={1}>{`Session Log — ${cabecera.equipoNombre}`}</Title>
               <Badge color={badge.color}>{badge.texto}</Badge>
             </Group>
             <Text c="dimmed">
@@ -996,7 +996,7 @@ function RegistroActivo({ id }: { id: number }) {
                   leftSection={<RotateCw size={14} aria-hidden="true" />}
                   onClick={() => void guardar()}
                 >
-                  Reintentar
+                  Retry
                 </Button>
               )}
               {cabecera.estado === 'PLANIFICADO' ? (
@@ -1008,7 +1008,7 @@ function RegistroActivo({ id }: { id: number }) {
                   disabled={sinAccionEstado}
                   onClick={() => cambiarEstado(true)}
                 >
-                  Marcar como realizado
+                  Mark as completed
                 </Button>
               ) : (
                 <Button
@@ -1019,7 +1019,7 @@ function RegistroActivo({ id }: { id: number }) {
                   disabled={sinAccionEstado}
                   onClick={() => cambiarEstado(false)}
                 >
-                  Volver a planificado
+                  Reopen as planned
                 </Button>
               )}
             </Group>
@@ -1027,18 +1027,18 @@ function RegistroActivo({ id }: { id: number }) {
         </Group>
 
         {cancelado && (
-          <Alert color="gray" title="Entrenamiento cancelado">
-            Este entrenamiento está cancelado. El registro queda de solo lectura y no se puede modificar.
+          <Alert color="gray" title="Canceled practice">
+            This practice is canceled. The session log is read-only and cannot be modified.
           </Alert>
         )}
 
         {estadoGuardado === 'conflicto' && (
-          <Alert color="red" role="alert" title="Otro dispositivo guardó este registro">
+          <Alert color="red" role="alert" title="Another device saved this session log">
             <Stack gap="xs">
               <Text size="sm">
-                Se detuvo el guardado automático para no pisar cambios. Elegí qué versión queda entera (no se
-                combinan): la de este dispositivo o la ya guardada.
-                {esModoOffline ? ' Necesitás conexión a internet para resolver este conflicto.' : ''}
+                Auto-save was paused to avoid overwriting changes. Choose which version to keep in full (they are
+                not merged): the one on this device or the saved version.
+                {esModoOffline ? ' An internet connection is required to resolve this conflict.' : ''}
               </Text>
               <Group gap="xs" wrap="wrap">
                 <Button
@@ -1048,7 +1048,7 @@ function RegistroActivo({ id }: { id: number }) {
                   disabled={resolviendo !== null || esModoOffline || !borradorValido}
                   onClick={() => void conservarVersionLocal()}
                 >
-                  Usar la versión de este dispositivo
+                  Use this device's version
                 </Button>
                 <Button
                   color="red"
@@ -1058,7 +1058,7 @@ function RegistroActivo({ id }: { id: number }) {
                   disabled={resolviendo !== null || esModoOffline}
                   onClick={() => void cargarVersionGuardada()}
                 >
-                  Cargar la versión guardada
+                  Load saved version
                 </Button>
               </Group>
             </Stack>
@@ -1072,13 +1072,13 @@ function RegistroActivo({ id }: { id: number }) {
         )}
 
         <Title order={2} size="h3">
-          Bloques
+          Blocks
         </Title>
 
-        {borrador.bloques.length === 0 && <Text>Este entrenamiento no tiene bloques.</Text>}
+        {borrador.bloques.length === 0 && <Text>This practice has no blocks.</Text>}
 
         {borrador.bloques.map((b, i) => (
-          <Card key={b.bloqueId} withBorder role="group" aria-label={`Bloque ${i + 1}: ${b.titulo}`}>
+          <Card key={b.bloqueId} withBorder role="group" aria-label={`Block ${i + 1}: ${b.titulo}`}>
             <Stack gap="xs">
               <Group justify="space-between" align="center" wrap="wrap">
                 <Group gap="xs">
@@ -1086,19 +1086,19 @@ function RegistroActivo({ id }: { id: number }) {
                     {b.titulo}
                   </Title>
                   {b.tipo === 'LIBRE' ? (
-                    <Badge variant="outline">Libre</Badge>
+                    <Badge variant="outline">Free block</Badge>
                   ) : (
-                    <Badge variant="light">Ejercicio</Badge>
+                    <Badge variant="light">Drill</Badge>
                   )}
                 </Group>
                 <Text size="sm" c="dimmed">
-                  {b.duracionMinutos !== null ? `Previsto: ${b.duracionMinutos} min` : 'Sin duración prevista'}
+                  {b.duracionMinutos !== null ? `Planned: ${b.duracionMinutos} min` : 'No planned duration'}
                 </Text>
               </Group>
 
               <Group align="flex-end" gap="lg" wrap="wrap">
                 <Switch
-                  label="Hecho"
+                  label="Done"
                   checked={b.hecho}
                   disabled={cancelado}
                   onChange={(e) => {
@@ -1107,7 +1107,7 @@ function RegistroActivo({ id }: { id: number }) {
                   }}
                 />
                 <NumberInput
-                  label="Minutos reales"
+                  label="Actual minutes"
                   min={0}
                   max={MINUTOS_MAXIMOS}
                   allowDecimal={false}
@@ -1124,7 +1124,7 @@ function RegistroActivo({ id }: { id: number }) {
         ))}
 
         <Textarea
-          label="Nota general"
+          label="General note"
           maxLength={NOTA_GENERAL_MAXIMA}
           autosize
           minRows={3}
@@ -1139,22 +1139,22 @@ function RegistroActivo({ id }: { id: number }) {
 
         <Group justify="space-between" align="center" wrap="wrap">
           <Title order={2} size="h3">
-            Asistencia y notas
+            Attendance & notes
           </Title>
           {borrador.jugadoras.length > 0 && (
             <Button size="xs" variant="default" disabled={cancelado} onClick={marcarTodasPresentes}>
-              Todas presentes
+              Mark all present
             </Button>
           )}
         </Group>
 
         {borrador.jugadoras.length === 0 ? (
-          <Text>No hay jugadoras en este registro.</Text>
+          <Text>No players in this session log.</Text>
         ) : (
-          <Stack gap="xs" role="list" aria-label="Jugadoras">
+          <Stack gap="xs" role="list" aria-label="Players">
             {borrador.jugadoras.map((j) => {
               const detalle = [
-                j.numero !== null ? `N.º ${j.numero}` : null,
+                j.numero !== null ? `#${j.numero}` : null,
                 j.puesto !== null ? NOMBRES_PUESTO[j.puesto] : null,
               ]
                 .filter((x): x is string => x !== null)
@@ -1172,7 +1172,7 @@ function RegistroActivo({ id }: { id: number }) {
                           <Title order={3} size="h4">
                             {j.nombre}
                           </Title>
-                          {!j.activa && <Badge color="gray">De baja</Badge>}
+                          {!j.activa && <Badge color="gray">Inactive</Badge>}
                         </Group>
                         {detalle !== '' && (
                           <Text size="sm" c="dimmed">
@@ -1209,14 +1209,14 @@ function RegistroActivo({ id }: { id: number }) {
                           aria-expanded={notaAbierta}
                           onClick={() => alternarNota(j.jugadoraId)}
                         >
-                          {tieneNota ? 'Con nota' : 'Nota'}
+                          {tieneNota ? 'Has note' : 'Note'}
                         </Button>
                       </Group>
                     </Group>
 
                     {notaAbierta && (
                       <Textarea
-                        label={`Nota de ${j.nombre}`}
+                        label={`Note for ${j.nombre}`}
                         maxLength={NOTA_JUGADORA_MAXIMA}
                         autosize
                         minRows={2}

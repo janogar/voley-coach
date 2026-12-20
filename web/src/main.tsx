@@ -35,7 +35,6 @@ import { RequiereSesion } from './sesion/RequiereSesion'
 
 const FUENTE_PRINCIPAL = "'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif"
 
-// Mantine trae en inglés el nombre del botón de mostrar la contraseña.
 const tema = createTheme({
   primaryColor: 'teal',
   primaryShade: { light: 7, dark: 5 },
@@ -75,7 +74,7 @@ const tema = createTheme({
   components: {
     PasswordInput: PasswordInput.extend({
       defaultProps: {
-        visibilityToggleButtonProps: { 'aria-label': 'Mostrar u ocultar la contraseña' },
+        visibilityToggleButtonProps: { 'aria-label': 'Show or hide password' },
       },
     }),
     AppShell: AppShell.extend({

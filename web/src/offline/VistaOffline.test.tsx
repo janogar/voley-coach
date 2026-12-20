@@ -24,7 +24,7 @@ function entrenamientoPrueba(parcial: Partial<EntrenamientoCompleto> & { id: num
     equipoNombre: 'Sub 16',
     fecha: hoy(),
     hora: '18:00',
-    objetivo: 'Recepción',
+    objetivo: 'Reception',
     estado: 'PLANIFICADO',
     version: 1,
     creadoEn: '2026-12-01T10:00:00Z',
@@ -51,7 +51,7 @@ function registroPrueba(parcial: Partial<RegistroResponse> & { entrenamientoId: 
     equipoNombre: 'Sub 18',
     fecha: sumarDias(hoy(), -2),
     hora: '20:00',
-    objetivo: 'Bloqueo',
+    objetivo: 'Blocking',
     estado: 'PLANIFICADO',
     notaGeneral: null,
     version: 1,
@@ -113,7 +113,7 @@ afterEach(async () => {
 describe('VistaOffline', () => {
   it('muestra los entrenamientos descargados con enlaces a modo cancha y registro', async () => {
     await guardarCopiaLocal(1, [
-      entrenamientoPrueba({ id: 5, equipoNombre: 'Sub 14', hora: '17:30', objetivo: 'Saque' }),
+      entrenamientoPrueba({ id: 5, equipoNombre: 'Sub 14', hora: '17:30', objetivo: 'Serve' }),
       entrenamientoPrueba({ id: 8, equipoNombre: 'Primera', hora: null, objetivo: null, bloques: [] }),
     ])
 
@@ -121,16 +121,16 @@ describe('VistaOffline', () => {
 
     expect(await screen.findByText('Sub 14')).toBeInTheDocument()
     expect(screen.getByText('17:30')).toBeInTheDocument()
-    expect(screen.getByText('Saque')).toBeInTheDocument()
-    expect(screen.getByText('1 bloque')).toBeInTheDocument()
+    expect(screen.getByText('Serve')).toBeInTheDocument()
+    expect(screen.getByText('1 block')).toBeInTheDocument()
     expect(screen.getByText('Primera')).toBeInTheDocument()
-    expect(screen.getByText('0 bloques')).toBeInTheDocument()
+    expect(screen.getByText('0 blocks')).toBeInTheDocument()
 
-    const enlacesCancha = screen.getAllByRole('link', { name: 'Abrir en la cancha' })
+    const enlacesCancha = screen.getAllByRole('link', { name: 'Open Court Mode' })
     expect(enlacesCancha[0]).toHaveAttribute('href', '/entrenamientos/5/cancha')
     expect(enlacesCancha[1]).toHaveAttribute('href', '/entrenamientos/8/cancha')
 
-    const enlacesRegistro = screen.getAllByRole('link', { name: 'Abrir registro' })
+    const enlacesRegistro = screen.getAllByRole('link', { name: 'Open Log' })
     expect(enlacesRegistro[0]).toHaveAttribute('href', '/entrenamientos/5/registro')
     expect(enlacesRegistro[1]).toHaveAttribute('href', '/entrenamientos/8/registro')
   })
@@ -150,14 +150,14 @@ describe('VistaOffline', () => {
 
     expect(await screen.findByText('Sub 18')).toBeInTheDocument()
     expect(screen.getByText('Sub 16')).toBeInTheDocument()
-    expect(screen.getAllByText('Realizado')).toHaveLength(2)
+    expect(screen.getAllByText('Completed')).toHaveLength(2)
 
-    const enlacesRegistro = screen.getAllByRole('link', { name: 'Abrir registro' })
+    const enlacesRegistro = screen.getAllByRole('link', { name: 'Open Log' })
     expect(enlacesRegistro.map((a) => a.getAttribute('href'))).toEqual([
       '/entrenamientos/20/registro',
       '/entrenamientos/12/registro',
     ])
-    const enlacesCancha = screen.getAllByRole('link', { name: 'Abrir en la cancha' })
+    const enlacesCancha = screen.getAllByRole('link', { name: 'Open Court Mode' })
     expect(enlacesCancha.map((a) => a.getAttribute('href'))).toEqual(['/entrenamientos/12/cancha'])
   })
 
@@ -167,23 +167,23 @@ describe('VistaOffline', () => {
     montar()
 
     expect(
-      await screen.findByText('No hay entrenamientos descargados para los próximos 14 días.'),
+      await screen.findByText('No practices downloaded for the next 14 days.'),
     ).toBeInTheDocument()
   })
 
   it('permite reintentar conexión mostrando el error si falla y cerrar sesión', async () => {
     const salir = vi.fn(async () => {})
-    const reintentarConexion = vi.fn(async () => 'No se pudo conectar con el servidor')
+    const reintentarConexion = vi.fn(async () => 'Could not connect to the server')
     await guardarCopiaLocal(1, [])
 
     montar({ salir, reintentarConexion })
-    await screen.findByText('No hay entrenamientos descargados para los próximos 14 días.')
+    await screen.findByText('No practices downloaded for the next 14 days.')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Reintentar conexión' }))
-    expect(await screen.findByText('No se pudo conectar con el servidor')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Retry connection' }))
+    expect(await screen.findByText('Could not connect to the server')).toBeInTheDocument()
     expect(reintentarConexion).toHaveBeenCalledTimes(1)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Cerrar sesión' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Sign out' }))
     await waitFor(() => expect(salir).toHaveBeenCalledTimes(1))
   })
 
@@ -201,16 +201,16 @@ describe('VistaOffline', () => {
     await guardarRegistroPendiente(
       1,
       20,
-      { notaGeneral: 'En conflicto', realizado: true, version: 1, bloques: [], jugadoras: [] },
+      { notaGeneral: 'Conflict', realizado: true, version: 1, bloques: [], jugadoras: [] },
       { registroBase: registroPrueba({ entrenamientoId: 20, equipoNombre: 'Sub 18' }), conflicto: true },
     )
 
     montar()
 
     expect(await screen.findByText('Sub 18')).toBeInTheDocument()
-    expect(await screen.findByText('Cambios sin enviar')).toBeInTheDocument()
-    expect(screen.getByText('En conflicto')).toBeInTheDocument()
-    expect(screen.getByText('Pendiente de envío')).toBeInTheDocument()
+    expect(await screen.findByText('Unsynced changes')).toBeInTheDocument()
+    expect(screen.getByText('Conflict')).toBeInTheDocument()
+    expect(screen.getByText('Pending sync')).toBeInTheDocument()
   })
 
   it('en modo sin conexión pide confirmación al cerrar sesión con cambios sin enviar', async () => {
@@ -226,22 +226,22 @@ describe('VistaOffline', () => {
 
     montar({ salir })
     expect(await screen.findByText('Sub 16')).toBeInTheDocument()
-    expect(await screen.findByText('Cambios sin enviar')).toBeInTheDocument()
+    expect(await screen.findByText('Unsynced changes')).toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Cerrar sesión' }))
-    const modal = await screen.findByRole('dialog', { name: 'Cerrar sesión con cambios sin enviar' })
-    expect(modal).toHaveTextContent('se van a perder')
+    fireEvent.click(screen.getByRole('button', { name: 'Sign out' }))
+    const modal = await screen.findByRole('dialog', { name: 'Sign out with unsynced changes' })
+    expect(modal).toHaveTextContent('will be lost')
 
-    fireEvent.click(within(modal).getByRole('button', { name: 'Cancelar' }))
+    fireEvent.click(within(modal).getByRole('button', { name: 'Cancel' }))
     await waitFor(() =>
-      expect(screen.queryByRole('dialog', { name: 'Cerrar sesión con cambios sin enviar' })).not.toBeInTheDocument(),
+      expect(screen.queryByRole('dialog', { name: 'Sign out with unsynced changes' })).not.toBeInTheDocument(),
     )
     expect(salir).not.toHaveBeenCalled()
     expect(await leerRegistrosPendientes(1)).toHaveLength(1)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Cerrar sesión' }))
-    const modalConfirm = await screen.findByRole('dialog', { name: 'Cerrar sesión con cambios sin enviar' })
-    fireEvent.click(within(modalConfirm).getByRole('button', { name: 'Cerrar sesión igual' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Sign out' }))
+    const modalConfirm = await screen.findByRole('dialog', { name: 'Sign out with unsynced changes' })
+    fireEvent.click(within(modalConfirm).getByRole('button', { name: 'Sign out anyway' }))
     await waitFor(() => expect(salir).toHaveBeenCalledTimes(1))
   })
 })

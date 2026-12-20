@@ -15,9 +15,9 @@ export interface ConfigColorTrazo {
 }
 
 export const COLORES_TRAZO_LIBRE: readonly ConfigColorTrazo[] = [
-  { id: 'rojo', nombre: 'Rojo', hex: '#dc2626' },
-  { id: 'azul', nombre: 'Azul', hex: '#1d4ed8' },
-  { id: 'amarillo', nombre: 'Amarillo', hex: '#facc15', contrasteOscuro: true },
+  { id: 'rojo', nombre: 'Red', hex: '#dc2626' },
+  { id: 'azul', nombre: 'Blue', hex: '#1d4ed8' },
+  { id: 'amarillo', nombre: 'Yellow', hex: '#facc15', contrasteOscuro: true },
 ]
 
 export const COLOR_TRAZO_POR_DEFECTO: ColorTrazoLibre = 'rojo'

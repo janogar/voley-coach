@@ -62,7 +62,7 @@ export function UltimosRealizados() {
   return (
     <Stack component="section" aria-labelledby={id} w="100%">
       <Title order={2} size="h3" id={id}>
-        Últimos realizados
+        Recent completed
       </Title>
       {error !== null ? (
         <>
@@ -74,13 +74,13 @@ export function UltimosRealizados() {
             onClick={reintentar}
             style={{ alignSelf: 'flex-start' }}
           >
-            Reintentar
+            Retry
           </Button>
         </>
       ) : realizados === null ? (
-        <Loader aria-label="Cargando últimos realizados" />
+        <Loader aria-label="Loading recent completed practices" />
       ) : realizados.length === 0 ? (
-        <Text>Todavía no hay entrenamientos realizados.</Text>
+        <Text>No completed practices yet.</Text>
       ) : (
         realizados.map((e) => (
           <Card key={e.id} withBorder w="100%" p={0} style={{ minWidth: 0 }}>

@@ -232,32 +232,32 @@ describe('Registro', () => {
     })
     montar()
 
-    expect(screen.getByLabelText('Cargando')).toBeInTheDocument()
-    expect(await screen.findByRole('heading', { level: 1, name: 'Registro — Sub 16' })).toBeInTheDocument()
-    expect(screen.getByText('Planificado')).toBeInTheDocument()
-    expect(screen.getByText('miércoles 18 de marzo de 2026 · 18:30')).toBeInTheDocument()
+    expect(screen.getByLabelText('Loading')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Session Log — Sub 16' })).toBeInTheDocument()
+    expect(screen.getByText('Planned')).toBeInTheDocument()
+    expect(screen.getByText('Wednesday, March 18, 2026 · 18:30')).toBeInTheDocument()
     expect(screen.getByText('Mejorar el saque')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Volver al armado' })).toHaveAttribute('href', '/entrenamientos/1')
-    expect(screen.getByRole('link', { name: 'Volver al calendario' })).toHaveAttribute('href', '/calendario')
-    expect(estadoGuardado()).toHaveTextContent('Guardado')
-    expect(screen.getByRole('button', { name: 'Marcar como realizado' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Back to practice plan' })).toHaveAttribute('href', '/entrenamientos/1')
+    expect(screen.getByRole('link', { name: 'Back to Calendar' })).toHaveAttribute('href', '/calendario')
+    expect(estadoGuardado()).toHaveTextContent('Saved')
+    expect(screen.getByRole('button', { name: 'Mark as completed' })).toBeInTheDocument()
 
     const grupos = screen.getAllByRole('group')
-    expect(grupos.map((g) => g.getAttribute('aria-label'))).toEqual(['Bloque 1: Saque', 'Bloque 2: Charla'])
+    expect(grupos.map((g) => g.getAttribute('aria-label'))).toEqual(['Block 1: Saque', 'Block 2: Charla'])
 
-    const primero = bloque('Bloque 1: Saque')
-    expect(primero.getByText('Ejercicio')).toBeInTheDocument()
-    expect(primero.getByText('Previsto: 15 min')).toBeInTheDocument()
-    expect(primero.getByRole('switch', { name: 'Hecho' })).toBeChecked()
-    expect(primero.getByLabelText('Minutos reales')).toHaveValue('')
+    const primero = bloque('Block 1: Saque')
+    expect(primero.getByText('Drill')).toBeInTheDocument()
+    expect(primero.getByText('Planned: 15 min')).toBeInTheDocument()
+    expect(primero.getByRole('switch', { name: 'Done' })).toBeChecked()
+    expect(primero.getByLabelText('Actual minutes')).toHaveValue('')
 
-    const segundo = bloque('Bloque 2: Charla')
-    expect(segundo.getByText('Libre')).toBeInTheDocument()
-    expect(segundo.getByText('Sin duración prevista')).toBeInTheDocument()
-    expect(segundo.getByRole('switch', { name: 'Hecho' })).toBeChecked()
-    expect(segundo.getByLabelText('Minutos reales')).toHaveValue('')
+    const segundo = bloque('Block 2: Charla')
+    expect(segundo.getByText('Free block')).toBeInTheDocument()
+    expect(segundo.getByText('No planned duration')).toBeInTheDocument()
+    expect(segundo.getByRole('switch', { name: 'Done' })).toBeChecked()
+    expect(segundo.getByLabelText('Actual minutes')).toHaveValue('')
 
-    expect(screen.getByLabelText('Nota general')).toHaveValue('')
+    expect(screen.getByLabelText('General note')).toHaveValue('')
     expect(pedidos).toHaveLength(1)
   })
 
@@ -265,8 +265,8 @@ describe('Registro', () => {
     apiFalsa({ [`GET ${RUTA}`]: json(registro({ bloques: [], hora: null, objetivo: null })) })
     montar()
 
-    expect(await screen.findByText('Este entrenamiento no tiene bloques.')).toBeInTheDocument()
-    expect(screen.getByText('miércoles 18 de marzo de 2026')).toBeInTheDocument()
+    expect(await screen.findByText('This practice has no blocks.')).toBeInTheDocument()
+    expect(screen.getByText('Wednesday, March 18, 2026')).toBeInTheDocument()
   })
 
   it('si falla la carga muestra el detalle y Reintentar vuelve a pedir', async () => {
@@ -277,9 +277,9 @@ describe('Registro', () => {
     montar()
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Falló la base')
-    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Registro — Sub 16' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Session Log — Sub 16' })).toBeInTheDocument()
     expect(pedidos).toHaveLength(2)
   })
 
@@ -287,15 +287,15 @@ describe('Registro', () => {
     apiFalsa({ [`GET ${RUTA}`]: problema(404, 'Not Found', 'No existe') })
     montar()
 
-    expect(await screen.findByRole('heading', { name: 'Entrenamiento no encontrado' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Volver al calendario' })).toHaveAttribute('href', '/calendario')
+    expect(await screen.findByRole('heading', { name: 'Practice not found' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Back to Calendar' })).toHaveAttribute('href', '/calendario')
   })
 
   it('un id no numérico muestra "Entrenamiento no encontrado" sin llamar a la API', () => {
     const pedidos = apiFalsa({})
     montar('/entrenamientos/abc/registro')
 
-    expect(screen.getByRole('heading', { name: 'Entrenamiento no encontrado' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Practice not found' })).toBeInTheDocument()
     expect(pedidos).toHaveLength(0)
   })
 
@@ -328,12 +328,12 @@ describe('Registro', () => {
     })
     await abrir()
 
-    fireEvent.click(bloque('Bloque 1: Saque').getByRole('switch', { name: 'Hecho' }))
-    expect(estadoGuardado()).toHaveTextContent('Cambios sin guardar')
+    fireEvent.click(bloque('Block 1: Saque').getByRole('switch', { name: 'Done' }))
+    expect(estadoGuardado()).toHaveTextContent('Unsaved changes')
     await avanzar(1900)
-    fireEvent.change(bloque('Bloque 1: Saque').getByLabelText('Minutos reales'), { target: { value: '0' } })
-    fireEvent.change(bloque('Bloque 2: Charla').getByLabelText('Minutos reales'), { target: { value: '05' } })
-    fireEvent.change(screen.getByLabelText('Nota general'), { target: { value: '  Muy bien  ' } })
+    fireEvent.change(bloque('Block 1: Saque').getByLabelText('Actual minutes'), { target: { value: '0' } })
+    fireEvent.change(bloque('Block 2: Charla').getByLabelText('Actual minutes'), { target: { value: '05' } })
+    fireEvent.change(screen.getByLabelText('General note'), { target: { value: '  Muy bien  ' } })
     await avanzar(1900)
     expect(de(pedidos, 'PUT')).toHaveLength(0)
 
@@ -350,10 +350,10 @@ describe('Registro', () => {
       ],
       jugadoras: [{ jugadoraId: 1, asistencia: 'PRESENTE', nota: 'Buen saque' }],
     })
-    expect(estadoGuardado()).toHaveTextContent('Guardado')
+    expect(estadoGuardado()).toHaveTextContent('Saved')
 
-    fireEvent.change(bloque('Bloque 2: Charla').getByLabelText('Minutos reales'), { target: { value: '' } })
-    fireEvent.change(screen.getByLabelText('Nota general'), { target: { value: '   ' } })
+    fireEvent.change(bloque('Block 2: Charla').getByLabelText('Actual minutes'), { target: { value: '' } })
+    fireEvent.change(screen.getByLabelText('General note'), { target: { value: '   ' } })
     await avanzar(2000)
     expect(de(pedidos, 'PUT')).toHaveLength(2)
     expect(de(pedidos, 'PUT')[1].cuerpo).toEqual({
@@ -376,24 +376,24 @@ describe('Registro', () => {
     })
     await abrir()
 
-    fireEvent.change(bloque('Bloque 1: Saque').getByLabelText('Minutos reales'), { target: { value: '601' } })
-    expect(bloque('Bloque 1: Saque').getByText('Tiene que ser un número entero de 0 a 600')).toBeInTheDocument()
-    expect(estadoGuardado()).toHaveTextContent('Hay datos para corregir')
-    expect(screen.getByRole('button', { name: 'Marcar como realizado' })).toBeDisabled()
+    fireEvent.change(bloque('Block 1: Saque').getByLabelText('Actual minutes'), { target: { value: '601' } })
+    expect(bloque('Block 1: Saque').getByText('Must be a whole number from 0 to 600')).toBeInTheDocument()
+    expect(estadoGuardado()).toHaveTextContent('Fix invalid fields')
+    expect(screen.getByRole('button', { name: 'Mark as completed' })).toBeDisabled()
     await avanzar(10000)
     expect(de(pedidos, 'PUT')).toHaveLength(0)
 
-    fireEvent.change(bloque('Bloque 1: Saque').getByLabelText('Minutos reales'), { target: { value: '1000' } })
-    expect(bloque('Bloque 1: Saque').getByText('Tiene que ser un número entero de 0 a 600')).toBeInTheDocument()
+    fireEvent.change(bloque('Block 1: Saque').getByLabelText('Actual minutes'), { target: { value: '1000' } })
+    expect(bloque('Block 1: Saque').getByText('Must be a whole number from 0 to 600')).toBeInTheDocument()
     await avanzar(10000)
     expect(de(pedidos, 'PUT')).toHaveLength(0)
 
-    fireEvent.change(bloque('Bloque 1: Saque').getByLabelText('Minutos reales'), { target: { value: '-1' } })
-    expect(bloque('Bloque 1: Saque').getByLabelText('Minutos reales')).toHaveValue('1')
+    fireEvent.change(bloque('Block 1: Saque').getByLabelText('Actual minutes'), { target: { value: '-1' } })
+    expect(bloque('Block 1: Saque').getByLabelText('Actual minutes')).toHaveValue('1')
 
-    fireEvent.change(bloque('Bloque 1: Saque').getByLabelText('Minutos reales'), { target: { value: '600' } })
-    expect(estadoGuardado()).toHaveTextContent('Cambios sin guardar')
-    expect(screen.getByRole('button', { name: 'Marcar como realizado' })).toBeEnabled()
+    fireEvent.change(bloque('Block 1: Saque').getByLabelText('Actual minutes'), { target: { value: '600' } })
+    expect(estadoGuardado()).toHaveTextContent('Unsaved changes')
+    expect(screen.getByRole('button', { name: 'Mark as completed' })).toBeEnabled()
     await avanzar(2000)
     expect(de(pedidos, 'PUT')).toHaveLength(1)
     expect(de(pedidos, 'PUT')[0].cuerpo).toMatchObject({
@@ -424,21 +424,21 @@ describe('Registro', () => {
     })
     await abrir()
 
-    fireEvent.change(screen.getByLabelText('Nota general'), { target: { value: 'Primera' } })
+    fireEvent.change(screen.getByLabelText('General note'), { target: { value: 'Primera' } })
     await avanzar(2000)
-    expect(estadoGuardado()).toHaveTextContent('Guardando…')
+    expect(estadoGuardado()).toHaveTextContent('Saving…')
 
-    fireEvent.change(screen.getByLabelText('Nota general'), { target: { value: 'Segunda' } })
-    fireEvent.change(bloque('Bloque 1: Saque').getByLabelText('Minutos reales'), { target: { value: '18' } })
+    fireEvent.change(screen.getByLabelText('General note'), { target: { value: 'Segunda' } })
+    fireEvent.change(bloque('Block 1: Saque').getByLabelText('Actual minutes'), { target: { value: '18' } })
     await avanzar(5000)
     expect(de(pedidos, 'PUT')).toHaveLength(1)
 
     await act(async () => {
       primero.resolver(responder(de(pedidos, 'PUT')[0]))
     })
-    expect(screen.getByLabelText('Nota general')).toHaveValue('Segunda')
-    expect(bloque('Bloque 1: Saque').getByLabelText('Minutos reales')).toHaveValue('18')
-    expect(estadoGuardado()).toHaveTextContent('Cambios sin guardar')
+    expect(screen.getByLabelText('General note')).toHaveValue('Segunda')
+    expect(bloque('Block 1: Saque').getByLabelText('Actual minutes')).toHaveValue('18')
+    expect(estadoGuardado()).toHaveTextContent('Unsaved changes')
 
     await avanzar(2000)
     const lista = de(pedidos, 'PUT')
@@ -452,7 +452,7 @@ describe('Registro', () => {
       ],
     })
     expect(maximo).toBe(1)
-    expect(estadoGuardado()).toHaveTextContent('Guardado')
+    expect(estadoGuardado()).toHaveTextContent('Saved')
   })
 
   it('Marcar como realizado y Volver a planificado cambian el estado de inmediato sin perder lo cargado', async () => {
@@ -463,10 +463,10 @@ describe('Registro', () => {
     })
     await abrir()
 
-    fireEvent.change(bloque('Bloque 1: Saque').getByLabelText('Minutos reales'), { target: { value: '12' } })
-    fireEvent.change(screen.getByLabelText('Nota general'), { target: { value: 'Gran actitud' } })
+    fireEvent.change(bloque('Block 1: Saque').getByLabelText('Actual minutes'), { target: { value: '12' } })
+    fireEvent.change(screen.getByLabelText('General note'), { target: { value: 'Gran actitud' } })
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Marcar como realizado' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Mark as completed' }))
     })
 
     const puts = de(pedidos, 'PUT')
@@ -480,12 +480,12 @@ describe('Registro', () => {
         { bloqueId: 12, hecho: true, minutosReales: null },
       ],
     })
-    expect(screen.getByText('Realizado')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Volver a planificado' })).toBeInTheDocument()
-    expect(estadoGuardado()).toHaveTextContent('Guardado')
+    expect(screen.getByText('Completed')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Reopen as planned' })).toBeInTheDocument()
+    expect(estadoGuardado()).toHaveTextContent('Saved')
 
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Volver a planificado' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Reopen as planned' }))
     })
     expect(de(pedidos, 'PUT')).toHaveLength(2)
     expect(de(pedidos, 'PUT')[1].cuerpo).toMatchObject({
@@ -497,10 +497,10 @@ describe('Registro', () => {
         { bloqueId: 12, hecho: true, minutosReales: null },
       ],
     })
-    expect(screen.getByText('Planificado')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Marcar como realizado' })).toBeInTheDocument()
-    expect(bloque('Bloque 1: Saque').getByLabelText('Minutos reales')).toHaveValue('12')
-    expect(screen.getByLabelText('Nota general')).toHaveValue('Gran actitud')
+    expect(screen.getByText('Planned')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Mark as completed' })).toBeInTheDocument()
+    expect(bloque('Block 1: Saque').getByLabelText('Actual minutes')).toHaveValue('12')
+    expect(screen.getByLabelText('General note')).toHaveValue('Gran actitud')
   })
 
   it('si falla el PUT muestra el error y Reintentar reenvía la misma intención de estado', async () => {
@@ -514,19 +514,19 @@ describe('Registro', () => {
     await abrir()
 
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Marcar como realizado' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Mark as completed' }))
     })
-    expect(estadoGuardado()).toHaveTextContent('No se pudo guardar')
+    expect(estadoGuardado()).toHaveTextContent('Could not save')
     expect(screen.getByRole('alert')).toHaveTextContent('Error temporal')
-    expect(screen.getByText('Planificado')).toBeInTheDocument()
+    expect(screen.getByText('Planned')).toBeInTheDocument()
 
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
     })
     expect(de(pedidos, 'PUT')).toHaveLength(2)
     expect(de(pedidos, 'PUT')[1].cuerpo).toMatchObject({ realizado: true, version: null })
-    expect(screen.getByText('Realizado')).toBeInTheDocument()
-    expect(estadoGuardado()).toHaveTextContent('Guardado')
+    expect(screen.getByText('Completed')).toBeInTheDocument()
+    expect(estadoGuardado()).toHaveTextContent('Saved')
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
@@ -559,31 +559,31 @@ describe('Registro', () => {
     })
     await abrir()
 
-    fireEvent.change(screen.getByLabelText('Nota general'), { target: { value: 'Mío' } })
+    fireEvent.change(screen.getByLabelText('General note'), { target: { value: 'Mío' } })
     await avanzar(2000)
 
-    expect(estadoGuardado()).toHaveTextContent('No se pudo guardar')
-    expect(within(screen.getByRole('alert')).getByText('Otro dispositivo guardó este registro')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Marcar como realizado' })).toBeDisabled()
+    expect(estadoGuardado()).toHaveTextContent('Could not save')
+    expect(within(screen.getByRole('alert')).getByText('Another device saved this session log')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Mark as completed' })).toBeDisabled()
     expect(de(pedidos, 'PUT')).toHaveLength(1)
 
-    fireEvent.change(screen.getByLabelText('Nota general'), { target: { value: 'Mío otra vez' } })
+    fireEvent.change(screen.getByLabelText('General note'), { target: { value: 'Mío otra vez' } })
     await avanzar(10000)
     expect(de(pedidos, 'PUT')).toHaveLength(1)
 
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Cargar la versión guardada' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Load saved version' }))
     })
-    expect(screen.getByLabelText('Nota general')).toHaveValue('Del otro dispositivo')
-    expect(bloque('Bloque 1: Saque').getByRole('switch', { name: 'Hecho' })).not.toBeChecked()
-    expect(bloque('Bloque 1: Saque').getByLabelText('Minutos reales')).toHaveValue('20')
-    expect(screen.getByText('Realizado')).toBeInTheDocument()
-    expect(estadoGuardado()).toHaveTextContent('Guardado')
+    expect(screen.getByLabelText('General note')).toHaveValue('Del otro dispositivo')
+    expect(bloque('Block 1: Saque').getByRole('switch', { name: 'Done' })).not.toBeChecked()
+    expect(bloque('Block 1: Saque').getByLabelText('Actual minutes')).toHaveValue('20')
+    expect(screen.getByText('Completed')).toBeInTheDocument()
+    expect(estadoGuardado()).toHaveTextContent('Saved')
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
-    expect(jugadora('Ana').getByRole('button', { name: 'Tarde' })).toHaveAttribute('aria-pressed', 'true')
-    expect(jugadora('Ana').getByRole('button', { name: 'Con nota' })).toHaveAttribute('aria-expanded', 'false')
-    fireEvent.click(jugadora('Ana').getByRole('button', { name: 'Con nota' }))
-    expect(jugadora('Ana').getByLabelText('Nota de Ana')).toHaveValue('Llegó 10 min tarde')
+    expect(jugadora('Ana').getByRole('button', { name: 'Late' })).toHaveAttribute('aria-pressed', 'true')
+    expect(jugadora('Ana').getByRole('button', { name: 'Has note' })).toHaveAttribute('aria-expanded', 'false')
+    fireEvent.click(jugadora('Ana').getByRole('button', { name: 'Has note' }))
+    expect(jugadora('Ana').getByLabelText('Note for Ana')).toHaveValue('Llegó 10 min tarde')
   })
 
   it('un entrenamiento cancelado muestra el aviso y deja todo de solo lectura sin guardar', async () => {
@@ -600,7 +600,7 @@ describe('Registro', () => {
               puesto: 'PUNTA',
               activa: true,
               asistencia: 'PRESENTE',
-              nota: 'Nota guardada',
+              nota: 'Note guardada',
             },
           ],
         }),
@@ -608,21 +608,21 @@ describe('Registro', () => {
     })
     await abrir()
 
-    expect(screen.getByText('Cancelado')).toBeInTheDocument()
-    expect(screen.getByText('Entrenamiento cancelado')).toBeInTheDocument()
-    expect(bloque('Bloque 1: Saque').getByRole('switch', { name: 'Hecho' })).toBeDisabled()
-    expect(bloque('Bloque 1: Saque').getByLabelText('Minutos reales')).toBeDisabled()
-    expect(screen.getByLabelText('Nota general')).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'Todas presentes' })).toBeDisabled()
-    expect(jugadora('Ana').getByRole('button', { name: 'Presente' })).toBeDisabled()
-    expect(jugadora('Ana').getByRole('button', { name: 'Ausente' })).toBeDisabled()
-    expect(jugadora('Ana').getByRole('button', { name: 'Tarde' })).toBeDisabled()
-    expect(jugadora('Ana').getByRole('button', { name: 'Con nota' })).toBeEnabled()
-    fireEvent.click(jugadora('Ana').getByRole('button', { name: 'Con nota' }))
-    expect(jugadora('Ana').getByLabelText('Nota de Ana')).toHaveValue('Nota guardada')
-    expect(jugadora('Ana').getByLabelText('Nota de Ana')).toBeDisabled()
-    expect(screen.queryByRole('button', { name: 'Marcar como realizado' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Volver a planificado' })).not.toBeInTheDocument()
+    expect(screen.getByText('Canceled')).toBeInTheDocument()
+    expect(screen.getByText('Canceled practice')).toBeInTheDocument()
+    expect(bloque('Block 1: Saque').getByRole('switch', { name: 'Done' })).toBeDisabled()
+    expect(bloque('Block 1: Saque').getByLabelText('Actual minutes')).toBeDisabled()
+    expect(screen.getByLabelText('General note')).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Mark all present' })).toBeDisabled()
+    expect(jugadora('Ana').getByRole('button', { name: 'Present' })).toBeDisabled()
+    expect(jugadora('Ana').getByRole('button', { name: 'Absent' })).toBeDisabled()
+    expect(jugadora('Ana').getByRole('button', { name: 'Late' })).toBeDisabled()
+    expect(jugadora('Ana').getByRole('button', { name: 'Has note' })).toBeEnabled()
+    fireEvent.click(jugadora('Ana').getByRole('button', { name: 'Has note' }))
+    expect(jugadora('Ana').getByLabelText('Note for Ana')).toHaveValue('Note guardada')
+    expect(jugadora('Ana').getByLabelText('Note for Ana')).toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'Mark as completed' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Reopen as planned' })).not.toBeInTheDocument()
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
 
     await avanzar(5000)
@@ -667,35 +667,35 @@ describe('Registro', () => {
     })
     montar()
 
-    expect(await screen.findByRole('heading', { level: 2, name: 'Asistencia y notas' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 2, name: 'Attendance & notes' })).toBeInTheDocument()
     const items = screen.getAllByRole('listitem')
     expect(items.map((el) => el.getAttribute('aria-label'))).toEqual(['Ana', 'Bea', 'Cata'])
 
     const ana = jugadora('Ana')
-    expect(ana.getByText('N.º 7 · Punta')).toBeInTheDocument()
-    expect(ana.queryByText('De baja')).not.toBeInTheDocument()
-    expect(ana.getByRole('button', { name: 'Presente' })).toHaveAttribute('aria-pressed', 'false')
-    expect(ana.getByRole('button', { name: 'Ausente' })).toHaveAttribute('aria-pressed', 'false')
-    expect(ana.getByRole('button', { name: 'Tarde' })).toHaveAttribute('aria-pressed', 'false')
-    expect(ana.getByRole('button', { name: 'Nota' })).toHaveAttribute('aria-expanded', 'false')
+    expect(ana.getByText('#7 · Outside')).toBeInTheDocument()
+    expect(ana.queryByText('Inactive')).not.toBeInTheDocument()
+    expect(ana.getByRole('button', { name: 'Present' })).toHaveAttribute('aria-pressed', 'false')
+    expect(ana.getByRole('button', { name: 'Absent' })).toHaveAttribute('aria-pressed', 'false')
+    expect(ana.getByRole('button', { name: 'Late' })).toHaveAttribute('aria-pressed', 'false')
+    expect(ana.getByRole('button', { name: 'Note' })).toHaveAttribute('aria-expanded', 'false')
 
     const bea = jugadora('Bea')
     expect(bea.queryByText(/N\.º/)).not.toBeInTheDocument()
-    expect(bea.queryByText('De baja')).not.toBeInTheDocument()
+    expect(bea.queryByText('Inactive')).not.toBeInTheDocument()
 
     const cata = jugadora('Cata')
-    expect(cata.getByText('De baja')).toBeInTheDocument()
-    expect(cata.getByText('N.º 12 · Líbero')).toBeInTheDocument()
-    expect(cata.getByRole('button', { name: 'Ausente' })).toHaveAttribute('aria-pressed', 'true')
-    expect(cata.getByRole('button', { name: 'Con nota' })).toHaveAttribute('aria-expanded', 'false')
+    expect(cata.getByText('Inactive')).toBeInTheDocument()
+    expect(cata.getByText('#12 · Libero')).toBeInTheDocument()
+    expect(cata.getByRole('button', { name: 'Absent' })).toHaveAttribute('aria-pressed', 'true')
+    expect(cata.getByRole('button', { name: 'Has note' })).toHaveAttribute('aria-expanded', 'false')
   })
 
   it('sin jugadoras en el registro muestra el mensaje vacío y oculta Todas presentes', async () => {
     apiFalsa({ [`GET ${RUTA}`]: json(registro({ jugadoras: [] })) })
     montar()
 
-    expect(await screen.findByText('No hay jugadoras en este registro.')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Todas presentes' })).not.toBeInTheDocument()
+    expect(await screen.findByText('No players in this session log.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Mark all present' })).not.toBeInTheDocument()
   })
 
   it('permite marcar, cambiar y desmarcar asistencia guardando automáticamente', async () => {
@@ -707,21 +707,21 @@ describe('Registro', () => {
     await abrir()
 
     const ana = jugadora('Ana')
-    expect(ana.getByRole('button', { name: 'Presente' })).toHaveAttribute('aria-pressed', 'false')
-    expect(ana.getByRole('button', { name: 'Ausente' })).toHaveAttribute('aria-pressed', 'false')
-    expect(ana.getByRole('button', { name: 'Tarde' })).toHaveAttribute('aria-pressed', 'false')
+    expect(ana.getByRole('button', { name: 'Present' })).toHaveAttribute('aria-pressed', 'false')
+    expect(ana.getByRole('button', { name: 'Absent' })).toHaveAttribute('aria-pressed', 'false')
+    expect(ana.getByRole('button', { name: 'Late' })).toHaveAttribute('aria-pressed', 'false')
 
-    fireEvent.click(ana.getByRole('button', { name: 'Presente' }))
-    expect(ana.getByRole('button', { name: 'Presente' })).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(ana.getByRole('button', { name: 'Present' }))
+    expect(ana.getByRole('button', { name: 'Present' })).toHaveAttribute('aria-pressed', 'true')
     await avanzar(2000)
     expect(de(pedidos, 'PUT')).toHaveLength(1)
     expect(de(pedidos, 'PUT')[0].cuerpo).toMatchObject({
       jugadoras: [{ jugadoraId: 1, asistencia: 'PRESENTE', nota: null }],
     })
 
-    fireEvent.click(ana.getByRole('button', { name: 'Tarde' }))
-    expect(ana.getByRole('button', { name: 'Presente' })).toHaveAttribute('aria-pressed', 'false')
-    expect(ana.getByRole('button', { name: 'Tarde' })).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(ana.getByRole('button', { name: 'Late' }))
+    expect(ana.getByRole('button', { name: 'Present' })).toHaveAttribute('aria-pressed', 'false')
+    expect(ana.getByRole('button', { name: 'Late' })).toHaveAttribute('aria-pressed', 'true')
     await avanzar(2000)
     expect(de(pedidos, 'PUT')).toHaveLength(2)
     expect(de(pedidos, 'PUT')[1].cuerpo).toMatchObject({
@@ -729,8 +729,8 @@ describe('Registro', () => {
       jugadoras: [{ jugadoraId: 1, asistencia: 'TARDE', nota: null }],
     })
 
-    fireEvent.click(ana.getByRole('button', { name: 'Tarde' }))
-    expect(ana.getByRole('button', { name: 'Tarde' })).toHaveAttribute('aria-pressed', 'false')
+    fireEvent.click(ana.getByRole('button', { name: 'Late' }))
+    expect(ana.getByRole('button', { name: 'Late' })).toHaveAttribute('aria-pressed', 'false')
     await avanzar(2000)
     expect(de(pedidos, 'PUT')).toHaveLength(3)
     expect(de(pedidos, 'PUT')[2].cuerpo).toMatchObject({
@@ -777,10 +777,10 @@ describe('Registro', () => {
     })
     await abrir()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Todas presentes' }))
-    expect(jugadora('Ana').getByRole('button', { name: 'Presente' })).toHaveAttribute('aria-pressed', 'true')
-    expect(jugadora('Bea').getByRole('button', { name: 'Presente' })).toHaveAttribute('aria-pressed', 'true')
-    expect(jugadora('Cata').getByRole('button', { name: 'Presente' })).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(screen.getByRole('button', { name: 'Mark all present' }))
+    expect(jugadora('Ana').getByRole('button', { name: 'Present' })).toHaveAttribute('aria-pressed', 'true')
+    expect(jugadora('Bea').getByRole('button', { name: 'Present' })).toHaveAttribute('aria-pressed', 'true')
+    expect(jugadora('Cata').getByRole('button', { name: 'Present' })).toHaveAttribute('aria-pressed', 'true')
 
     await avanzar(2000)
     expect(de(pedidos, 'PUT')).toHaveLength(1)
@@ -792,7 +792,7 @@ describe('Registro', () => {
       ],
     })
 
-    fireEvent.click(screen.getByRole('button', { name: 'Todas presentes' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Mark all present' }))
     await avanzar(5000)
     expect(de(pedidos, 'PUT')).toHaveLength(1)
   })
@@ -806,34 +806,34 @@ describe('Registro', () => {
     await abrir()
 
     const ana = jugadora('Ana')
-    expect(ana.queryByLabelText('Nota de Ana')).not.toBeInTheDocument()
-    fireEvent.click(ana.getByRole('button', { name: 'Nota' }))
-    expect(ana.getByRole('button', { name: 'Nota' })).toHaveAttribute('aria-expanded', 'true')
-    expect(ana.getByLabelText('Nota de Ana')).toHaveValue('')
+    expect(ana.queryByLabelText('Note for Ana')).not.toBeInTheDocument()
+    fireEvent.click(ana.getByRole('button', { name: 'Note' }))
+    expect(ana.getByRole('button', { name: 'Note' })).toHaveAttribute('aria-expanded', 'true')
+    expect(ana.getByLabelText('Note for Ana')).toHaveValue('')
 
-    fireEvent.click(ana.getByRole('button', { name: 'Nota' }))
-    expect(ana.queryByLabelText('Nota de Ana')).not.toBeInTheDocument()
+    fireEvent.click(ana.getByRole('button', { name: 'Note' }))
+    expect(ana.queryByLabelText('Note for Ana')).not.toBeInTheDocument()
 
-    fireEvent.click(ana.getByRole('button', { name: 'Nota' }))
-    fireEvent.change(ana.getByLabelText('Nota de Ana'), { target: { value: '  Buen bloqueo  ' } })
-    expect(ana.getByRole('button', { name: 'Con nota' })).toHaveAttribute('aria-expanded', 'true')
+    fireEvent.click(ana.getByRole('button', { name: 'Note' }))
+    fireEvent.change(ana.getByLabelText('Note for Ana'), { target: { value: '  Buen bloqueo  ' } })
+    expect(ana.getByRole('button', { name: 'Has note' })).toHaveAttribute('aria-expanded', 'true')
     await avanzar(2000)
     expect(de(pedidos, 'PUT')).toHaveLength(1)
     expect(de(pedidos, 'PUT')[0].cuerpo).toMatchObject({
       jugadoras: [{ jugadoraId: 1, asistencia: null, nota: 'Buen bloqueo' }],
     })
 
-    fireEvent.change(ana.getByLabelText('Nota de Ana'), { target: { value: 'a'.repeat(2001) } })
-    expect(ana.getByText('La nota no puede superar los 2000 caracteres')).toBeInTheDocument()
-    expect(estadoGuardado()).toHaveTextContent('Hay datos para corregir')
-    expect(screen.getByRole('button', { name: 'Marcar como realizado' })).toBeDisabled()
+    fireEvent.change(ana.getByLabelText('Note for Ana'), { target: { value: 'a'.repeat(2001) } })
+    expect(ana.getByText('Note cannot exceed 2000 characters')).toBeInTheDocument()
+    expect(estadoGuardado()).toHaveTextContent('Fix invalid fields')
+    expect(screen.getByRole('button', { name: 'Mark as completed' })).toBeDisabled()
     await avanzar(10000)
     expect(de(pedidos, 'PUT')).toHaveLength(1)
 
     const exacta = 'a'.repeat(2000)
-    fireEvent.change(ana.getByLabelText('Nota de Ana'), { target: { value: `  ${exacta}  ` } })
-    expect(estadoGuardado()).toHaveTextContent('Cambios sin guardar')
-    expect(screen.getByRole('button', { name: 'Marcar como realizado' })).toBeEnabled()
+    fireEvent.change(ana.getByLabelText('Note for Ana'), { target: { value: `  ${exacta}  ` } })
+    expect(estadoGuardado()).toHaveTextContent('Unsaved changes')
+    expect(screen.getByRole('button', { name: 'Mark as completed' })).toBeEnabled()
     await avanzar(2000)
     expect(de(pedidos, 'PUT')).toHaveLength(2)
     expect(de(pedidos, 'PUT')[1].cuerpo).toMatchObject({
@@ -841,8 +841,8 @@ describe('Registro', () => {
       jugadoras: [{ jugadoraId: 1, asistencia: null, nota: exacta }],
     })
 
-    fireEvent.change(ana.getByLabelText('Nota de Ana'), { target: { value: '   ' } })
-    expect(ana.getByRole('button', { name: 'Nota' })).toHaveAttribute('aria-expanded', 'true')
+    fireEvent.change(ana.getByLabelText('Note for Ana'), { target: { value: '   ' } })
+    expect(ana.getByRole('button', { name: 'Note' })).toHaveAttribute('aria-expanded', 'true')
     await avanzar(2000)
     expect(de(pedidos, 'PUT')).toHaveLength(3)
     expect(de(pedidos, 'PUT')[2].cuerpo).toMatchObject({
@@ -859,9 +859,9 @@ describe('Registro', () => {
     })
     await abrir()
 
-    fireEvent.change(screen.getByLabelText('Nota general'), { target: { value: 'Salí rápido' } })
+    fireEvent.change(screen.getByLabelText('General note'), { target: { value: 'Salí rápido' } })
     await act(async () => {
-      fireEvent.click(screen.getByRole('link', { name: 'Volver al calendario' }))
+      fireEvent.click(screen.getByRole('link', { name: 'Back to Calendar' }))
     })
 
     expect(screen.getByText('Pantalla del calendario')).toBeInTheDocument()
@@ -914,11 +914,11 @@ describe('Registro', () => {
         <RouterProvider router={router} />
       </MantineProvider>,
     )
-    await screen.findByRole('heading', { level: 1, name: 'Registro — Sub 16' })
+    await screen.findByRole('heading', { level: 1, name: 'Session Log — Sub 16' })
 
-    fireEvent.change(screen.getByLabelText('Nota general'), { target: { value: 'Antes de salir' } })
+    fireEvent.change(screen.getByLabelText('General note'), { target: { value: 'Antes de salir' } })
     await act(async () => {
-      fireEvent.click(screen.getByRole('link', { name: 'Volver al armado' }))
+      fireEvent.click(screen.getByRole('link', { name: 'Back to practice plan' }))
     })
     expect(de(pedidos, 'PUT')).toHaveLength(1)
     expect(getsArmado).toBe(0)
@@ -967,9 +967,9 @@ describe('Registro', () => {
     )
     await screen.findByRole('heading', { name: 'Sub 16' })
 
-    fireEvent.change(screen.getByLabelText('Objetivo'), { target: { value: 'Nuevo' } })
+    fireEvent.change(screen.getByLabelText('Goal'), { target: { value: 'Nuevo' } })
     await act(async () => {
-      fireEvent.click(screen.getByRole('link', { name: 'Abrir registro' }))
+      fireEvent.click(screen.getByRole('link', { name: 'Open Log' }))
     })
     expect(de(pedidos, 'PUT')).toHaveLength(1)
     expect(getsRegistro).toBe(0)
@@ -1025,9 +1025,9 @@ describe('Registro', () => {
       </MantineProvider>,
     )
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Registro — Sub 16' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Calendario' })).toHaveAttribute('data-active', 'true')
-    expect(screen.getByRole('link', { name: 'Inicio' })).not.toHaveAttribute('data-active')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Session Log — Sub 16' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Calendar' })).toHaveAttribute('data-active', 'true')
+    expect(screen.getByRole('link', { name: 'Home' })).not.toHaveAttribute('data-active')
   })
 
   it('en modo sin conexión carga desde la copia local, edita bloques, asistencia, notas y estado, y recupera al reabrir sin red', async () => {
@@ -1042,23 +1042,23 @@ describe('Registro', () => {
       actualizadoEn: '2026-12-19T10:00:00Z',
     })
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Registro — Sub 16' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Volver a los entrenamientos descargados' })).toHaveAttribute('href', '/')
-    expect(screen.getByRole('link', { name: 'Abrir en la cancha' })).toHaveAttribute(
+    expect(await screen.findByRole('heading', { level: 1, name: 'Session Log — Sub 16' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Back to downloaded practices' })).toHaveAttribute('href', '/')
+    expect(screen.getByRole('link', { name: 'Open Court Mode' })).toHaveAttribute(
       'href',
       '/entrenamientos/1/cancha',
     )
 
-    fireEvent.click(bloque('Bloque 1: Saque').getByRole('switch', { name: 'Hecho' }))
-    fireEvent.change(bloque('Bloque 1: Saque').getByLabelText('Minutos reales'), { target: { value: '18' } })
-    fireEvent.change(screen.getByLabelText('Nota general'), { target: { value: 'Gran práctica' } })
-    fireEvent.click(jugadora('Ana').getByRole('button', { name: 'Tarde' }))
-    fireEvent.click(jugadora('Ana').getByRole('button', { name: 'Nota' }))
-    fireEvent.change(jugadora('Ana').getByLabelText('Nota de Ana'), { target: { value: 'Llegó por tráfico' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Marcar como realizado' }))
+    fireEvent.click(bloque('Block 1: Saque').getByRole('switch', { name: 'Done' }))
+    fireEvent.change(bloque('Block 1: Saque').getByLabelText('Actual minutes'), { target: { value: '18' } })
+    fireEvent.change(screen.getByLabelText('General note'), { target: { value: 'Gran práctica' } })
+    fireEvent.click(jugadora('Ana').getByRole('button', { name: 'Late' }))
+    fireEvent.click(jugadora('Ana').getByRole('button', { name: 'Note' }))
+    fireEvent.change(jugadora('Ana').getByLabelText('Note for Ana'), { target: { value: 'Llegó por tráfico' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Mark as completed' }))
 
-    expect(estadoGuardado()).toHaveTextContent('Guardado en este dispositivo')
-    expect(screen.getByText('Realizado')).toBeInTheDocument()
+    expect(estadoGuardado()).toHaveTextContent('Saved on this device')
+    expect(screen.getByText('Completed')).toBeInTheDocument()
     await waitFor(async () => {
       const pendiente = await leerRegistroPendiente(1, 1)
       expect(pendiente?.cuerpo.realizado).toBe(true)
@@ -1078,15 +1078,15 @@ describe('Registro', () => {
       actualizadoEn: '2026-12-19T10:00:00Z',
     })
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Registro — Sub 16' })).toBeInTheDocument()
-    expect(estadoGuardado()).toHaveTextContent('Guardado en este dispositivo')
-    expect(screen.getByText('Realizado')).toBeInTheDocument()
-    expect(bloque('Bloque 1: Saque').getByRole('switch', { name: 'Hecho' })).not.toBeChecked()
-    expect(bloque('Bloque 1: Saque').getByLabelText('Minutos reales')).toHaveValue('18')
-    expect(screen.getByLabelText('Nota general')).toHaveValue('Gran práctica')
-    expect(jugadora('Ana').getByRole('button', { name: 'Tarde' })).toHaveAttribute('aria-pressed', 'true')
-    fireEvent.click(jugadora('Ana').getByRole('button', { name: 'Con nota' }))
-    expect(jugadora('Ana').getByLabelText('Nota de Ana')).toHaveValue('Llegó por tráfico')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Session Log — Sub 16' })).toBeInTheDocument()
+    expect(estadoGuardado()).toHaveTextContent('Saved on this device')
+    expect(screen.getByText('Completed')).toBeInTheDocument()
+    expect(bloque('Block 1: Saque').getByRole('switch', { name: 'Done' })).not.toBeChecked()
+    expect(bloque('Block 1: Saque').getByLabelText('Actual minutes')).toHaveValue('18')
+    expect(screen.getByLabelText('General note')).toHaveValue('Gran práctica')
+    expect(jugadora('Ana').getByRole('button', { name: 'Late' })).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(jugadora('Ana').getByRole('button', { name: 'Has note' }))
+    expect(jugadora('Ana').getByLabelText('Note for Ana')).toHaveValue('Llegó por tráfico')
     expect(pedidos).toHaveLength(0)
   })
 
@@ -1112,8 +1112,8 @@ describe('Registro', () => {
       estado: 'con-sesion',
       usuario: { id: 1, rol: 'COACH', debeCambiarPassword: false },
     })
-    expect(await screen.findByLabelText('Nota general')).toHaveValue('Previa offline')
-    expect(estadoGuardado()).toHaveTextContent('Guardado en este dispositivo')
+    expect(await screen.findByLabelText('General note')).toHaveValue('Previa offline')
+    expect(estadoGuardado()).toHaveTextContent('Saved on this device')
     unmount()
 
     // Ahora GET funciona, luego PUT falla por red: queda guardado en el dispositivo.
@@ -1125,8 +1125,8 @@ describe('Registro', () => {
       estado: 'con-sesion',
       usuario: { id: 1, rol: 'COACH', debeCambiarPassword: false },
     })
-    expect(await screen.findByLabelText('Nota general')).toHaveValue('Previa offline')
-    await waitFor(async () => expect(estadoGuardado()).toHaveTextContent('Guardado en este dispositivo'))
+    expect(await screen.findByLabelText('General note')).toHaveValue('Previa offline')
+    await waitFor(async () => expect(estadoGuardado()).toHaveTextContent('Saved on this device'))
     expect((await leerRegistroPendiente(1, 1))?.cuerpo.notaGeneral).toBe('Previa offline')
   })
 
@@ -1149,24 +1149,24 @@ describe('Registro', () => {
       estado: 'con-sesion',
       usuario: { id: 1, rol: 'COACH', debeCambiarPassword: false },
     })
-    await screen.findByRole('heading', { level: 1, name: 'Registro — Sub 16' })
+    await screen.findByRole('heading', { level: 1, name: 'Session Log — Sub 16' })
 
-    fireEvent.change(screen.getByLabelText('Nota general'), { target: { value: 'Guardado ok' } })
-    expect(estadoGuardado()).toHaveTextContent('Cambios sin guardar')
-    await waitFor(async () => expect((await leerRegistroPendiente(1, 1))?.cuerpo.notaGeneral).toBe('Guardado ok'))
+    fireEvent.change(screen.getByLabelText('General note'), { target: { value: 'Saved ok' } })
+    expect(estadoGuardado()).toHaveTextContent('Unsaved changes')
+    await waitFor(async () => expect((await leerRegistroPendiente(1, 1))?.cuerpo.notaGeneral).toBe('Saved ok'))
 
     await waitFor(async () => expect(await leerRegistroPendiente(1, 1)).toBeNull(), { timeout: 4000 })
-    expect(estadoGuardado()).toHaveTextContent('Guardado')
-    expect((await leerRegistroLocal(1, 1))?.notaGeneral).toBe('Guardado ok')
+    expect(estadoGuardado()).toHaveTextContent('Saved')
+    expect((await leerRegistroLocal(1, 1))?.notaGeneral).toBe('Saved ok')
 
     // Provoca 409: marca el pendiente en conflicto y "Cargar la versión guardada" lo limpia.
     respuestaPut = '409'
-    fireEvent.change(screen.getByLabelText('Nota general'), { target: { value: 'En conflicto' } })
-    expect(await screen.findByText('Otro dispositivo guardó este registro', {}, { timeout: 4000 })).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('General note'), { target: { value: 'Conflict' } })
+    expect(await screen.findByText('Another device saved this session log', {}, { timeout: 4000 })).toBeInTheDocument()
     await waitFor(async () => expect((await leerRegistroPendiente(1, 1))?.conflicto).toBe(true))
 
-    fireEvent.click(screen.getByRole('button', { name: 'Cargar la versión guardada' }))
-    await waitFor(() => expect(screen.getByLabelText('Nota general')).toHaveValue('Servidor'))
+    fireEvent.click(screen.getByRole('button', { name: 'Load saved version' }))
+    await waitFor(() => expect(screen.getByLabelText('General note')).toHaveValue('Servidor'))
     await waitFor(async () => expect(await leerRegistroPendiente(1, 1)).toBeNull())
   })
 
@@ -1187,10 +1187,10 @@ describe('Registro', () => {
       actualizadoEn: '2026-12-19T10:00:00Z',
     })
 
-    expect(await screen.findByText('Entrenamiento cancelado')).toBeInTheDocument()
-    expect(screen.getByLabelText('Nota general')).toBeDisabled()
-    expect(bloque('Bloque 1: Saque').getByRole('switch', { name: 'Hecho' })).toBeDisabled()
-    expect(screen.queryByRole('button', { name: 'Marcar como realizado' })).not.toBeInTheDocument()
+    expect(await screen.findByText('Canceled practice')).toBeInTheDocument()
+    expect(screen.getByLabelText('General note')).toBeDisabled()
+    expect(bloque('Block 1: Saque').getByRole('switch', { name: 'Done' })).toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'Mark as completed' })).not.toBeInTheDocument()
     expect(pedidos).toHaveLength(0)
   })
 
@@ -1211,7 +1211,7 @@ describe('Registro', () => {
           puesto: 'PUNTA',
           activa: true,
           asistencia: 'AUSENTE',
-          nota: 'Nota del otro',
+          nota: 'Note del otro',
         },
       ],
     })
@@ -1252,26 +1252,26 @@ describe('Registro', () => {
       estado: 'con-sesion',
       usuario: { id: 1, rol: 'COACH', debeCambiarPassword: false },
     })
-    await screen.findByRole('heading', { level: 1, name: 'Registro — Sub 16' })
+    await screen.findByRole('heading', { level: 1, name: 'Session Log — Sub 16' })
 
-    fireEvent.change(screen.getByLabelText('Nota general'), { target: { value: 'Versión local completa' } })
-    fireEvent.change(bloque('Bloque 1: Saque').getByLabelText('Minutos reales'), { target: { value: '18' } })
-    fireEvent.click(jugadora('Ana').getByRole('button', { name: 'Presente' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Marcar como realizado' }))
+    fireEvent.change(screen.getByLabelText('General note'), { target: { value: 'Versión local completa' } })
+    fireEvent.change(bloque('Block 1: Saque').getByLabelText('Actual minutes'), { target: { value: '18' } })
+    fireEvent.click(jugadora('Ana').getByRole('button', { name: 'Present' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Mark as completed' }))
 
-    expect(await screen.findByText('Otro dispositivo guardó este registro', {}, { timeout: 4000 })).toBeInTheDocument()
+    expect(await screen.findByText('Another device saved this session log', {}, { timeout: 4000 })).toBeInTheDocument()
     await waitFor(async () => expect((await leerRegistroPendiente(1, 1))?.conflicto).toBe(true))
 
-    fireEvent.click(screen.getByRole('button', { name: 'Usar la versión de este dispositivo' }))
+    fireEvent.click(screen.getByRole('button', { name: "Use this device's version" }))
 
-    await waitFor(() => expect(estadoGuardado()).toHaveTextContent('Guardado'))
+    await waitFor(() => expect(estadoGuardado()).toHaveTextContent('Saved'))
     await waitFor(async () => expect(await leerRegistroPendiente(1, 1)).toBeNull())
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
-    expect(screen.getByLabelText('Nota general')).toHaveValue('Versión local completa')
-    expect(bloque('Bloque 1: Saque').getByLabelText('Minutos reales')).toHaveValue('18')
-    expect(bloque('Bloque 1: Saque').getByRole('switch', { name: 'Hecho' })).toBeChecked()
-    expect(jugadora('Ana').getByRole('button', { name: 'Presente' })).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByText('Realizado')).toBeInTheDocument()
+    expect(screen.getByLabelText('General note')).toHaveValue('Versión local completa')
+    expect(bloque('Block 1: Saque').getByLabelText('Actual minutes')).toHaveValue('18')
+    expect(bloque('Block 1: Saque').getByRole('switch', { name: 'Done' })).toBeChecked()
+    expect(jugadora('Ana').getByRole('button', { name: 'Present' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByText('Completed')).toBeInTheDocument()
 
     const putResolucion = de(pedidos, 'PUT')[1]
     expect(putResolucion.cuerpo).toMatchObject({
@@ -1324,24 +1324,24 @@ describe('Registro', () => {
       usuario: { id: 1, rol: 'COACH', debeCambiarPassword: false },
     })
 
-    expect(await screen.findByText('Otro dispositivo guardó este registro')).toBeInTheDocument()
-    expect(screen.getByLabelText('Nota general')).toHaveValue('Borrador offline v1')
-    expect(screen.getByText('Realizado')).toBeInTheDocument()
+    expect(await screen.findByText('Another device saved this session log')).toBeInTheDocument()
+    expect(screen.getByLabelText('General note')).toHaveValue('Borrador offline v1')
+    expect(screen.getByText('Completed')).toBeInTheDocument()
 
     // Si falla el reintento, mantiene el conflicto y el pendiente local.
-    fireEvent.click(screen.getByRole('button', { name: 'Usar la versión de este dispositivo' }))
+    fireEvent.click(screen.getByRole('button', { name: "Use this device's version" }))
     expect(await screen.findByText('Falló al guardar')).toBeInTheDocument()
     expect((await leerRegistroPendiente(1, 1))?.conflicto).toBe(true)
 
     // Al elegir la versión guardada, descarta el pendiente y carga entera la del servidor.
-    fireEvent.click(screen.getByRole('button', { name: 'Cargar la versión guardada' }))
-    await waitFor(() => expect(screen.getByLabelText('Nota general')).toHaveValue('Servidor v7'))
+    fireEvent.click(screen.getByRole('button', { name: 'Load saved version' }))
+    await waitFor(() => expect(screen.getByLabelText('General note')).toHaveValue('Servidor v7'))
     await waitFor(async () => expect(await leerRegistroPendiente(1, 1)).toBeNull())
-    expect(bloque('Bloque 1: Saque').getByLabelText('Minutos reales')).toHaveValue('30')
-    expect(bloque('Bloque 1: Saque').getByRole('switch', { name: 'Hecho' })).not.toBeChecked()
-    expect(screen.getByText('Planificado')).toBeInTheDocument()
+    expect(bloque('Block 1: Saque').getByLabelText('Actual minutes')).toHaveValue('30')
+    expect(bloque('Block 1: Saque').getByRole('switch', { name: 'Done' })).not.toBeChecked()
+    expect(screen.getByText('Planned')).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
-    expect(estadoGuardado()).toHaveTextContent('Guardado')
+    expect(estadoGuardado()).toHaveTextContent('Saved')
   })
 
   it('prellena minutos reales desde el cronómetro de modo cancha al abrir el registro online (incluso corriendo), permite corregir y guarda', async () => {
@@ -1403,22 +1403,22 @@ describe('Registro', () => {
       </MantineProvider>,
     )
 
-    expect(await screen.findByText('Bloque 1 de 2')).toBeInTheDocument()
+    expect(await screen.findByText('Block 1 of 2')).toBeInTheDocument()
     vi.useFakeTimers()
-    const crono = within(screen.getByRole('group', { name: 'Cronómetro' }))
-    fireEvent.click(crono.getByRole('button', { name: 'Iniciar' }))
+    const crono = within(screen.getByRole('group', { name: 'Timer' }))
+    fireEvent.click(crono.getByRole('button', { name: 'Start' }))
     await act(async () => {
       await vi.advanceTimersByTimeAsync(14 * 60_000 + 35_000)
     })
     // Navega con el cronómetro todavía corriendo: bloque 1 se redondea a 15 min y bloque 2 queda vacío.
-    fireEvent.click(screen.getByRole('link', { name: 'Abrir registro' }))
+    fireEvent.click(screen.getByRole('link', { name: 'Open Log' }))
     vi.useRealTimers()
-    expect(await screen.findByRole('heading', { level: 1, name: 'Registro — Sub 16' })).toBeInTheDocument()
-    expect(bloque('Bloque 1: Saque').getByLabelText('Minutos reales')).toHaveValue('15')
-    expect(bloque('Bloque 2: Charla').getByLabelText('Minutos reales')).toHaveValue('')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Session Log — Sub 16' })).toBeInTheDocument()
+    expect(bloque('Block 1: Saque').getByLabelText('Actual minutes')).toHaveValue('15')
+    expect(bloque('Block 2: Charla').getByLabelText('Actual minutes')).toHaveValue('')
 
     // El usuario corrige manualmente a 18 min y el PUT guarda 18 para bloque 1 y null para bloque 2.
-    fireEvent.change(bloque('Bloque 1: Saque').getByLabelText('Minutos reales'), { target: { value: '18' } })
+    fireEvent.change(bloque('Block 1: Saque').getByLabelText('Actual minutes'), { target: { value: '18' } })
     await waitFor(() => expect(de(pedidos, 'PUT')).toHaveLength(1), { timeout: 4000 })
     const cuerpo = de(pedidos, 'PUT')[0].cuerpo as RegistroRequest
     expect(cuerpo.bloques).toEqual([
@@ -1482,21 +1482,21 @@ describe('Registro', () => {
       </MantineProvider>,
     )
 
-    expect(await screen.findByText('Bloque 1 de 2')).toBeInTheDocument()
+    expect(await screen.findByText('Block 1 of 2')).toBeInTheDocument()
     vi.useFakeTimers()
-    const crono = within(screen.getByRole('group', { name: 'Cronómetro' }))
-    fireEvent.click(crono.getByRole('button', { name: 'Iniciar' }))
+    const crono = within(screen.getByRole('group', { name: 'Timer' }))
+    fireEvent.click(crono.getByRole('button', { name: 'Start' }))
     await act(async () => {
       await vi.advanceTimersByTimeAsync(11 * 60_000 + 20_000)
     })
-    fireEvent.click(crono.getByRole('button', { name: 'Pausar' }))
+    fireEvent.click(crono.getByRole('button', { name: 'Pause' }))
     vi.useRealTimers()
 
-    fireEvent.click(screen.getByRole('link', { name: 'Abrir registro' }))
-    expect(await screen.findByRole('heading', { level: 1, name: 'Registro — Sub 16' })).toBeInTheDocument()
-    expect(bloque('Bloque 1: Saque').getByLabelText('Minutos reales')).toHaveValue('11')
-    expect(bloque('Bloque 2: Charla').getByLabelText('Minutos reales')).toHaveValue('')
-    expect(estadoGuardado()).toHaveTextContent('Guardado en este dispositivo')
+    fireEvent.click(screen.getByRole('link', { name: 'Open Log' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Session Log — Sub 16' })).toBeInTheDocument()
+    expect(bloque('Block 1: Saque').getByLabelText('Actual minutes')).toHaveValue('11')
+    expect(bloque('Block 2: Charla').getByLabelText('Actual minutes')).toHaveValue('')
+    expect(estadoGuardado()).toHaveTextContent('Saved on this device')
     await waitFor(async () => {
       const p = await leerRegistroPendiente(1, 1)
       expect(p?.cuerpo.bloques).toEqual([
@@ -1535,12 +1535,12 @@ describe('Registro', () => {
       estado: 'con-sesion',
       usuario: { id: 1, rol: 'COACH', debeCambiarPassword: false },
     })
-    expect(await screen.findByRole('heading', { level: 1, name: 'Registro — Sub 16' })).toBeInTheDocument()
-    expect(bloque('Bloque 1: Saque').getByLabelText('Minutos reales')).toHaveValue('0')
-    expect(bloque('Bloque 2: Charla').getByLabelText('Minutos reales')).toHaveValue('7')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Session Log — Sub 16' })).toBeInTheDocument()
+    expect(bloque('Block 1: Saque').getByLabelText('Actual minutes')).toHaveValue('0')
+    expect(bloque('Block 2: Charla').getByLabelText('Actual minutes')).toHaveValue('7')
 
     // El usuario borra manualmente el bloque 2 y espera a que se guarde en el servidor (limpiando el pendiente).
-    fireEvent.change(bloque('Bloque 2: Charla').getByLabelText('Minutos reales'), { target: { value: '' } })
+    fireEvent.change(bloque('Block 2: Charla').getByLabelText('Actual minutes'), { target: { value: '' } })
     await waitFor(async () => expect(await leerRegistroPendiente(1, 1)).toBeNull(), { timeout: 4000 })
     expect(ultimoServidor.bloques[1].minutosReales).toBeNull()
     primera.unmount()
@@ -1551,9 +1551,9 @@ describe('Registro', () => {
       estado: 'con-sesion',
       usuario: { id: 1, rol: 'COACH', debeCambiarPassword: false },
     })
-    expect(await screen.findByRole('heading', { level: 1, name: 'Registro — Sub 16' })).toBeInTheDocument()
-    expect(bloque('Bloque 1: Saque').getByLabelText('Minutos reales')).toHaveValue('0')
-    expect(bloque('Bloque 2: Charla').getByLabelText('Minutos reales')).toHaveValue('')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Session Log — Sub 16' })).toBeInTheDocument()
+    expect(bloque('Block 1: Saque').getByLabelText('Actual minutes')).toHaveValue('0')
+    expect(bloque('Block 2: Charla').getByLabelText('Actual minutes')).toHaveValue('')
     segunda.unmount()
 
     // Tampoco pisa un valor escrito en un borrador pendiente offline.
@@ -1578,9 +1578,9 @@ describe('Registro', () => {
       usuarioId: 1,
       actualizadoEn: '2026-12-19T10:00:00Z',
     })
-    expect(await screen.findByRole('heading', { level: 1, name: 'Registro — Sub 16' })).toBeInTheDocument()
-    expect(bloque('Bloque 1: Saque').getByLabelText('Minutos reales')).toHaveValue('22')
-    expect(bloque('Bloque 2: Charla').getByLabelText('Minutos reales')).toHaveValue('')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Session Log — Sub 16' })).toBeInTheDocument()
+    expect(bloque('Block 1: Saque').getByLabelText('Actual minutes')).toHaveValue('22')
+    expect(bloque('Block 2: Charla').getByLabelText('Actual minutes')).toHaveValue('')
   })
 
   it('no prellena entrenamientos cancelados ni registros en conflicto, y deja vacío tras cerrar sesión o cambiar de usuario', async () => {
@@ -1593,8 +1593,8 @@ describe('Registro', () => {
       estado: 'con-sesion',
       usuario: { id: 1, rol: 'COACH', debeCambiarPassword: false },
     })
-    expect(await screen.findByText('Entrenamiento cancelado')).toBeInTheDocument()
-    expect(bloque('Bloque 1: Saque').getByLabelText('Minutos reales')).toHaveValue('')
+    expect(await screen.findByText('Canceled practice')).toBeInTheDocument()
+    expect(bloque('Block 1: Saque').getByLabelText('Actual minutes')).toHaveValue('')
     cancelado.unmount()
 
     // Conflicto 409: no se prellena.
@@ -1619,8 +1619,8 @@ describe('Registro', () => {
       estado: 'con-sesion',
       usuario: { id: 1, rol: 'COACH', debeCambiarPassword: false },
     })
-    expect(await screen.findByText('Otro dispositivo guardó este registro')).toBeInTheDocument()
-    expect(bloque('Bloque 1: Saque').getByLabelText('Minutos reales')).toHaveValue('')
+    expect(await screen.findByText('Another device saved this session log')).toBeInTheDocument()
+    expect(bloque('Block 1: Saque').getByLabelText('Actual minutes')).toHaveValue('')
     conflicto.unmount()
 
     // Al cerrar sesión se limpian los tiempos.
@@ -1630,8 +1630,8 @@ describe('Registro', () => {
       estado: 'con-sesion',
       usuario: { id: 1, rol: 'COACH', debeCambiarPassword: false },
     })
-    expect(await screen.findByRole('heading', { level: 1, name: 'Registro — Sub 16' })).toBeInTheDocument()
-    expect(bloque('Bloque 1: Saque').getByLabelText('Minutos reales')).toHaveValue('')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Session Log — Sub 16' })).toBeInTheDocument()
+    expect(bloque('Block 1: Saque').getByLabelText('Actual minutes')).toHaveValue('')
     trasLogout.unmount()
 
     // Al cambiar de usuario se limpian los tiempos del usuario anterior.
@@ -1641,8 +1641,8 @@ describe('Registro', () => {
       estado: 'con-sesion',
       usuario: { id: 2, rol: 'COACH', debeCambiarPassword: false },
     })
-    expect(await screen.findByRole('heading', { level: 1, name: 'Registro — Sub 16' })).toBeInTheDocument()
-    expect(bloque('Bloque 1: Saque').getByLabelText('Minutos reales')).toHaveValue('')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Session Log — Sub 16' })).toBeInTheDocument()
+    expect(bloque('Block 1: Saque').getByLabelText('Actual minutes')).toHaveValue('')
     otroUsuario.unmount()
   })
 })

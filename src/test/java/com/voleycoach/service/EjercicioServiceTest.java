@@ -16,23 +16,23 @@ class EjercicioServiceTest {
 
     @Test
     void unNombreCortoSoloSumaElSufijo() {
-        assertThat(EjercicioService.nombreDeCopia("Recepción")).isEqualTo("Recepción (copia)");
+        assertThat(EjercicioService.nombreDeCopia("Recepción")).isEqualTo("Recepción (copy)");
     }
 
     @Test
     void unNombreLargoSeRecortaSinPerderElSufijoNiDejarEspacios() {
-        String nombre = "a".repeat(91) + " " + "b".repeat(8);
+        String nombre = "a".repeat(92) + " " + "b".repeat(8);
 
-        assertThat(EjercicioService.nombreDeCopia(nombre)).isEqualTo("a".repeat(91) + " (copia)");
-        assertThat(EjercicioService.nombreDeCopia("c".repeat(100))).hasSize(100).endsWith(" (copia)");
+        assertThat(EjercicioService.nombreDeCopia(nombre)).isEqualTo("a".repeat(92) + " (copy)");
+        assertThat(EjercicioService.nombreDeCopia("c".repeat(100))).hasSize(100).endsWith(" (copy)");
     }
 
     @Test
     void noPartePorLaMitadUnEmoji() {
-        // El emoji ocupa las posiciones 91 y 92: el corte en 92 lo partiría.
-        String nombre = "a".repeat(91) + "🏐" + "b".repeat(7);
+        // El emoji ocupa las posiciones 92 y 93: el corte en 93 lo partiría.
+        String nombre = "a".repeat(92) + "🏐" + "b".repeat(7);
 
-        assertThat(EjercicioService.nombreDeCopia(nombre)).isEqualTo("a".repeat(91) + " (copia)");
+        assertThat(EjercicioService.nombreDeCopia(nombre)).isEqualTo("a".repeat(92) + " (copy)");
     }
 
     @Test

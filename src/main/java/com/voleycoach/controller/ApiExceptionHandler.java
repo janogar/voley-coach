@@ -23,7 +23,7 @@ import com.voleycoach.service.excepcion.RecursoNoEncontradoException;
 @RestControllerAdvice(basePackageClasses = ApiExceptionHandler.class)
 public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
-    private static final String DATOS_INVALIDOS = "Revisá los datos: falta alguno o no es válido.";
+    private static final String DATOS_INVALIDOS = "Please check the fields: some data is missing or invalid.";
 
     @ExceptionHandler(RecursoNoEncontradoException.class)
     ProblemDetail recursoNoEncontrado(RecursoNoEncontradoException e) {

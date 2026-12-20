@@ -9,7 +9,7 @@ import { Biblioteca } from './Biblioteca'
 function ejercicio(datos: Record<string, unknown>) {
   return {
     id: 1,
-    nombre: 'Ejercicio',
+    nombre: 'Drill',
     objetivo: 'SAQUE',
     descripcion: null,
     nivel: 'INICIAL',
@@ -80,7 +80,7 @@ function titulos() {
 }
 
 function escribirBusqueda(texto: string) {
-  fireEvent.change(screen.getByLabelText('Buscar'), { target: { value: texto } })
+  fireEvent.change(screen.getByLabelText('Search'), { target: { value: texto } })
 }
 
 async function abrirFormulario(nombre: string) {
@@ -95,24 +95,24 @@ describe('Biblioteca', () => {
     montar()
 
     expect(await screen.findByRole('heading', { name: 'Saque flotado' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Biblioteca' })).toBeInTheDocument()
-    expect(screen.getAllByText('Recepción').length).toBeGreaterThan(0)
-    expect(screen.getByText('Pelota, Aro de básquet')).toBeInTheDocument()
-    expect(screen.getByText('Pelota, Cono')).toBeInTheDocument()
-    expect(screen.getByText('Sin materiales')).toBeInTheDocument()
-    expect(screen.getByText('1 jugadora')).toBeInTheDocument()
-    expect(screen.getByText('6 jugadoras')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Library' })).toBeInTheDocument()
+    expect(screen.getAllByText('Reception').length).toBeGreaterThan(0)
+    expect(screen.getByText('Ball, Basketball hoop')).toBeInTheDocument()
+    expect(screen.getByText('Ball, Cone')).toBeInTheDocument()
+    expect(screen.getByText('No equipment')).toBeInTheDocument()
+    expect(screen.getByText('1 player')).toBeInTheDocument()
+    expect(screen.getByText('6 players')).toBeInTheDocument()
     expect(screen.getByText('20 min')).toBeInTheDocument()
     expect(screen.getAllByText(/ min$/)).toHaveLength(1)
-    expect(screen.getByRole('link', { name: 'Abrir Saque flotado' })).toHaveAttribute('href', '/ejercicios/1')
-    expect(screen.getByRole('link', { name: 'Abrir Recepción en W' })).toHaveAttribute('href', '/ejercicios/2')
+    expect(screen.getByRole('link', { name: 'Open Saque flotado' })).toHaveAttribute('href', '/ejercicios/1')
+    expect(screen.getByRole('link', { name: 'Open Recepción en W' })).toHaveAttribute('href', '/ejercicios/2')
 
-    const miniaturaSaque = screen.getByRole('img', { name: 'Cancha de Saque flotado' })
+    const miniaturaSaque = screen.getByRole('img', { name: 'Court diagram for Saque flotado' })
     expect(miniaturaSaque.querySelector('[data-elemento="p1"]')).not.toBeNull()
     expect(miniaturaSaque.querySelector('[data-elemento="c1"]')).not.toBeNull()
     expect(miniaturaSaque.querySelector('[data-trayectoria="p1"]')).toHaveAttribute('data-recorrido', 'saque')
 
-    const miniaturaRecepcion = screen.getByRole('img', { name: 'Cancha de Recepción en W' })
+    const miniaturaRecepcion = screen.getByRole('img', { name: 'Court diagram for Recepción en W' })
     expect(miniaturaRecepcion.querySelectorAll('[data-elemento]')).toHaveLength(0)
   })
 
@@ -136,11 +136,11 @@ describe('Biblioteca', () => {
     montar()
     await screen.findByRole('heading', { name: 'Saque flotado' })
 
-    fireEvent.change(screen.getByLabelText('Objetivo'), { target: { value: 'BLOQUEO' } })
+    fireEvent.change(screen.getByLabelText('Goal'), { target: { value: 'BLOQUEO' } })
     expect(titulos()).toEqual(['Bloqueo de red'])
 
-    fireEvent.change(screen.getByLabelText('Objetivo'), { target: { value: '' } })
-    fireEvent.change(screen.getByLabelText('Nivel'), { target: { value: 'INTERMEDIO' } })
+    fireEvent.change(screen.getByLabelText('Goal'), { target: { value: '' } })
+    fireEvent.change(screen.getByLabelText('Level'), { target: { value: 'INTERMEDIO' } })
     expect(titulos()).toEqual(['Recepción en W'])
   })
 
@@ -149,10 +149,10 @@ describe('Biblioteca', () => {
     montar()
     await screen.findByRole('heading', { name: 'Saque flotado' })
 
-    fireEvent.change(screen.getByLabelText('Hasta jugadoras'), { target: { value: '2' } })
+    fireEvent.change(screen.getByLabelText('Max players'), { target: { value: '2' } })
     expect(titulos()).toEqual(['Saque flotado', 'Bloqueo de red'])
 
-    fireEvent.change(screen.getByLabelText('Hasta jugadoras'), { target: { value: '1' } })
+    fireEvent.change(screen.getByLabelText('Max players'), { target: { value: '1' } })
     expect(titulos()).toEqual(['Bloqueo de red'])
   })
 
@@ -161,15 +161,15 @@ describe('Biblioteca', () => {
     montar()
     await screen.findByRole('heading', { name: 'Saque flotado' })
 
-    fireEvent.click(screen.getByLabelText('Pelota'))
+    fireEvent.click(screen.getByLabelText('Ball'))
     expect(titulos()).toEqual(['Saque flotado', 'Recepción en W'])
 
-    fireEvent.click(screen.getByLabelText('Cono'))
+    fireEvent.click(screen.getByLabelText('Cone'))
     expect(titulos()).toEqual(['Saque flotado'])
 
-    fireEvent.click(screen.getByLabelText('Aro de básquet'))
+    fireEvent.click(screen.getByLabelText('Basketball hoop'))
     expect(titulos()).toEqual([])
-    expect(screen.getByText('Ningún ejercicio coincide con la búsqueda.')).toBeInTheDocument()
+    expect(screen.getByText('No drills match your search.')).toBeInTheDocument()
   })
 
   it('sin ejercicios muestra el estado vacío', async () => {
@@ -177,7 +177,7 @@ describe('Biblioteca', () => {
 
     montar()
 
-    expect(await screen.findByText('Todavía no tenés ejercicios.')).toBeInTheDocument()
+    expect(await screen.findByText('You do not have any drills yet.')).toBeInTheDocument()
   })
 
   it('crea un ejercicio, recarga la lista y aparece', async () => {
@@ -192,13 +192,13 @@ describe('Biblioteca', () => {
     montar()
     await screen.findByRole('heading', { name: 'Saque flotado' })
 
-    const formulario = await abrirFormulario('Nuevo ejercicio')
-    fireEvent.change(formulario.getByLabelText(/^Nombre/), { target: { value: 'Saque nuevo' } })
-    fireEvent.change(formulario.getByLabelText(/^Objetivo/), { target: { value: 'SAQUE' } })
-    fireEvent.change(formulario.getByLabelText(/^Nivel/), { target: { value: 'AVANZADO' } })
-    fireEvent.change(formulario.getByLabelText(/^Duración/), { target: { value: '15' } })
-    fireEvent.change(formulario.getByLabelText(/^Etiquetas/), { target: { value: 'potencia, , saque alto ' } })
-    fireEvent.click(formulario.getByRole('button', { name: 'Guardar' }))
+    const formulario = await abrirFormulario('New drill')
+    fireEvent.change(formulario.getByLabelText(/^Name/), { target: { value: 'Saque nuevo' } })
+    fireEvent.change(formulario.getByLabelText(/^Goal/), { target: { value: 'SAQUE' } })
+    fireEvent.change(formulario.getByLabelText(/^Level/), { target: { value: 'AVANZADO' } })
+    fireEvent.change(formulario.getByLabelText(/^Duration/), { target: { value: '15' } })
+    fireEvent.change(formulario.getByLabelText(/^Tags/), { target: { value: 'potencia, , saque alto ' } })
+    fireEvent.click(formulario.getByRole('button', { name: 'Save' }))
 
     expect(await screen.findByRole('heading', { name: 'Saque nuevo' })).toBeInTheDocument()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
@@ -219,12 +219,12 @@ describe('Biblioteca', () => {
     montar()
     await screen.findByRole('heading', { name: 'Saque flotado' })
 
-    const formulario = await abrirFormulario('Nuevo ejercicio')
-    fireEvent.change(formulario.getByLabelText(/^Nombre/), { target: { value: 'Algo' } })
-    fireEvent.change(formulario.getByLabelText(/^Nivel/), { target: { value: 'INICIAL' } })
-    fireEvent.click(formulario.getByRole('button', { name: 'Guardar' }))
+    const formulario = await abrirFormulario('New drill')
+    fireEvent.change(formulario.getByLabelText(/^Name/), { target: { value: 'Algo' } })
+    fireEvent.change(formulario.getByLabelText(/^Level/), { target: { value: 'INICIAL' } })
+    fireEvent.click(formulario.getByRole('button', { name: 'Save' }))
 
-    expect(await formulario.findByRole('alert')).toHaveTextContent('Elegí el objetivo y el nivel')
+    expect(await formulario.findByRole('alert')).toHaveTextContent('Choose a goal and level for the drill')
     expect(pedidos.filter((p) => p.metodo !== 'GET')).toHaveLength(0)
   })
 
@@ -236,10 +236,10 @@ describe('Biblioteca', () => {
     montar()
     await screen.findByRole('heading', { name: 'Saque flotado' })
 
-    const formulario = await abrirFormulario('Editar Saque flotado')
-    expect(formulario.getByLabelText(/^Nombre/)).toHaveValue('Saque flotado')
-    fireEvent.change(formulario.getByLabelText(/^Nombre/), { target: { value: 'Saque flotado 2' } })
-    fireEvent.click(formulario.getByRole('button', { name: 'Guardar' }))
+    const formulario = await abrirFormulario('Edit Saque flotado')
+    expect(formulario.getByLabelText(/^Name/)).toHaveValue('Saque flotado')
+    fireEvent.change(formulario.getByLabelText(/^Name/), { target: { value: 'Saque flotado 2' } })
+    fireEvent.click(formulario.getByRole('button', { name: 'Save' }))
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     const put = pedidos.find((p) => p.metodo === 'PUT')
@@ -272,17 +272,17 @@ describe('Biblioteca', () => {
     montar()
     await screen.findByRole('heading', { name: 'Saque flotado' })
 
-    const formulario = await abrirFormulario('Editar Saque flotado')
-    fireEvent.change(formulario.getByLabelText(/^Nombre/), { target: { value: 'Mi cambio' } })
-    fireEvent.click(formulario.getByRole('button', { name: 'Guardar' }))
+    const formulario = await abrirFormulario('Edit Saque flotado')
+    fireEvent.change(formulario.getByLabelText(/^Name/), { target: { value: 'Mi cambio' } })
+    fireEvent.click(formulario.getByRole('button', { name: 'Save' }))
 
-    expect(await formulario.findByRole('alert')).toHaveTextContent('Otro dispositivo cambió este ejercicio')
-    await waitFor(() => expect(formulario.getByLabelText(/^Nombre/)).toHaveValue('Saque desde otro dispositivo'))
+    expect(await formulario.findByRole('alert')).toHaveTextContent('Another device updated this drill')
+    await waitFor(() => expect(formulario.getByLabelText(/^Name/)).toHaveValue('Saque desde otro dispositivo'))
     expect(screen.getByRole('dialog')).toBeInTheDocument()
     expect(pedidos.filter((p) => p.metodo === 'PUT')).toHaveLength(1)
     expect(pedidos.some((p) => p.metodo === 'GET' && p.ruta === '/api/ejercicios/1')).toBe(true)
 
-    fireEvent.click(formulario.getByRole('button', { name: 'Guardar' }))
+    fireEvent.click(formulario.getByRole('button', { name: 'Save' }))
 
     await waitFor(() => expect(pedidos.filter((p) => p.metodo === 'PUT')).toHaveLength(2))
     const segundo = pedidos.filter((p) => p.metodo === 'PUT')[1]
@@ -302,7 +302,7 @@ describe('Biblioteca', () => {
     montar()
     await screen.findByRole('heading', { name: 'Saque flotado' })
 
-    fireEvent.click(screen.getByRole('button', { name: 'Duplicar Saque flotado' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Duplicate Saque flotado' }))
 
     expect(await screen.findByRole('heading', { name: 'Saque flotado (copia)' })).toBeInTheDocument()
     expect(pedidos.some((p) => p.metodo === 'POST' && p.ruta === '/api/ejercicios/1/duplicar')).toBe(true)
@@ -320,15 +320,15 @@ describe('Biblioteca', () => {
     montar()
     await screen.findByRole('heading', { name: 'Saque flotado' })
 
-    fireEvent.click(screen.getByRole('button', { name: 'Borrar Saque flotado' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Delete Saque flotado' }))
     const confirmacion = within(await screen.findByRole('dialog'))
-    expect(confirmacion.getByText('¿Borrar «Saque flotado»? El borrado es definitivo.')).toBeInTheDocument()
-    fireEvent.click(confirmacion.getByRole('button', { name: 'Cancelar' }))
+    expect(confirmacion.getByText('Delete “Saque flotado”? This action cannot be undone.')).toBeInTheDocument()
+    fireEvent.click(confirmacion.getByRole('button', { name: 'Cancel' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     expect(pedidos.some((p) => p.metodo === 'DELETE')).toBe(false)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Borrar Saque flotado' }))
-    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Borrar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Delete Saque flotado' }))
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Delete' }))
 
     await waitFor(() => expect(screen.queryByRole('heading', { name: 'Saque flotado' })).not.toBeInTheDocument())
     expect(pedidos.filter((p) => p.metodo === 'DELETE')).toHaveLength(1)
@@ -344,7 +344,7 @@ describe('Biblioteca', () => {
     montar()
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Falló la consulta')
-    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
 
     expect(await screen.findByRole('heading', { name: 'Saque flotado' })).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()

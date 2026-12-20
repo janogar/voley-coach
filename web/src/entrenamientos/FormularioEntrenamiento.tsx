@@ -47,16 +47,16 @@ export function FormularioEntrenamiento({
   const [error, setError] = useState<string | null>(null)
   const [enviando, setEnviando] = useState(false)
 
-  const titulo = original === null ? 'Nuevo entrenamiento' : 'Duplicar entrenamiento'
+  const titulo = original === null ? 'New practice' : 'Duplicate practice'
 
   async function enviar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault()
     if (equipoId === '') {
-      setError('Elegí un equipo')
+      setError('Choose a team')
       return
     }
     if (fecha === '') {
-      setError('La fecha es obligatoria')
+      setError('Date is required')
       return
     }
     setError(null)
@@ -89,11 +89,11 @@ export function FormularioEntrenamiento({
         <Stack>
           <Text>
             {original === null
-              ? 'Para crear un entrenamiento necesitás un equipo sin archivar.'
-              : 'Para duplicar un entrenamiento necesitás un equipo sin archivar.'}
+              ? 'To create a practice, you need an active (unarchived) team.'
+              : 'To duplicate a practice, you need an active (unarchived) team.'}
           </Text>
           <Anchor component={Link} to="/equipos">
-            Ir a Equipos
+            Go to Teams
           </Anchor>
         </Stack>
       </Modal>
@@ -106,21 +106,21 @@ export function FormularioEntrenamiento({
         <Stack>
           {original !== null && (
             <Text size="sm">
-              {`Se duplica el entrenamiento de ${original.equipoNombre} del ${fechaLarga(original.fecha)}. Se copian la hora, el objetivo y los bloques.`}
+              {`Duplicating ${original.equipoNombre}'s practice from ${fechaLarga(original.fecha)}. Time, goal, and blocks will be copied.`}
             </Text>
           )}
           <NativeSelect
-            label="Equipo"
+            label="Team"
             required
             value={equipoId}
             onChange={(e) => setEquipoId(e.currentTarget.value)}
             data={[
-              { value: '', label: 'Elegí un equipo' },
+              { value: '', label: 'Choose a team' },
               ...ofrecidos.map((e) => ({ value: String(e.id), label: e.nombre })),
             ]}
           />
           <TextInput
-            label="Fecha"
+            label="Date"
             type="date"
             required
             max="9999-12-31"
@@ -129,9 +129,9 @@ export function FormularioEntrenamiento({
           />
           {original === null && (
             <>
-              <TextInput label="Hora" type="time" value={hora} onChange={(e) => setHora(e.currentTarget.value)} />
+              <TextInput label="Time" type="time" value={hora} onChange={(e) => setHora(e.currentTarget.value)} />
               <Textarea
-                label="Objetivo"
+                label="Goal"
                 maxLength={500}
                 autosize
                 minRows={2}
@@ -147,10 +147,10 @@ export function FormularioEntrenamiento({
           )}
           <Group justify="flex-end">
             <Button variant="default" onClick={alCerrar}>
-              Cancelar
+              Cancel
             </Button>
             <Button type="submit" loading={enviando}>
-              Guardar
+              Save
             </Button>
           </Group>
         </Stack>

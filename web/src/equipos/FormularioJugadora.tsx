@@ -28,13 +28,13 @@ export function FormularioJugadora({ equipoId, jugadora, alCerrar, alGuardar, al
   async function enviar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault()
     if (nombre.trim() === '') {
-      setError('El nombre es obligatorio')
+      setError('Name is required')
       return
     }
-    // NumberInput puede devolver un string (por ejemplo "07"): se convierte, no se descarta.
+    // NumberInput may return a string (e.g. "07"): convert instead of discarding.
     const valor = numero === '' ? null : Number(numero)
     if (valor !== null && (!Number.isInteger(valor) || valor < 0 || valor > 99)) {
-      setError('El número va de 0 a 99')
+      setError('Jersey number must be between 0 and 99')
       return
     }
     const datos: DatosJugadora = {
@@ -63,20 +63,20 @@ export function FormularioJugadora({ equipoId, jugadora, alCerrar, alGuardar, al
     <Modal
       opened
       onClose={alCerrar}
-      title={jugadora === null ? 'Nueva jugadora' : 'Editar jugadora'}
+      title={jugadora === null ? 'New player' : 'Edit player'}
       transitionProps={{ duration: 0 }}
     >
       <form onSubmit={enviar}>
         <Stack>
           <TextInput
-            label="Nombre"
+            label="Name"
             required
             maxLength={100}
             value={nombre}
             onChange={(e) => setNombre(e.currentTarget.value)}
           />
           <NumberInput
-            label="Número"
+            label="Number"
             min={0}
             max={99}
             allowDecimal={false}
@@ -86,10 +86,10 @@ export function FormularioJugadora({ equipoId, jugadora, alCerrar, alGuardar, al
             onChange={setNumero}
           />
           <NativeSelect
-            label="Puesto"
+            label="Position"
             value={puesto}
             onChange={(e) => setPuesto(e.currentTarget.value as Puesto | '')}
-            data={[{ value: '', label: 'Sin puesto' }, ...PUESTOS.map((p) => ({ value: p, label: NOMBRES_PUESTO[p] }))]}
+            data={[{ value: '', label: 'No position' }, ...PUESTOS.map((p) => ({ value: p, label: NOMBRES_PUESTO[p] }))]}
           />
           {error !== null && (
             <Alert color="red" role="alert">
@@ -98,10 +98,10 @@ export function FormularioJugadora({ equipoId, jugadora, alCerrar, alGuardar, al
           )}
           <Group justify="flex-end">
             <Button variant="default" onClick={alCerrar}>
-              Cancelar
+              Cancel
             </Button>
             <Button type="submit" loading={enviando}>
-              Guardar
+              Save
             </Button>
           </Group>
         </Stack>

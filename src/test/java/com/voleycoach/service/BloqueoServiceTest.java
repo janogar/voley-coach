@@ -125,7 +125,7 @@ class BloqueoServiceTest extends ApiTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"passwordActual\": \"incorrecta-larga\", \"passwordNueva\": \"clave-nueva-larga\"}"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.detail").value("La contraseña actual no es correcta."));
+                .andExpect(jsonPath("$.detail").value("Current password is incorrect."));
 
         assertThat(jdbc.queryForObject(
                 "SELECT intentos_fallidos FROM usuario WHERE id = ?", Integer.class, coach.getId())).isEqualTo(1);

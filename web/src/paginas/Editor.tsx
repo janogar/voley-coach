@@ -68,20 +68,20 @@ const ESPERA_GUARDADO_MS = 2000
 type EstadoGuardado = 'guardado' | 'pendiente' | 'guardando' | 'error' | 'conflicto'
 
 const TEXTO_ESTADO: Record<EstadoGuardado, string> = {
-  guardado: 'Guardado',
-  pendiente: 'Cambios sin guardar',
-  guardando: 'Guardando…',
-  error: 'No se pudo guardar',
-  conflicto: 'No se pudo guardar',
+  guardado: 'Saved',
+  pendiente: 'Unsaved changes',
+  guardando: 'Saving…',
+  error: 'Could not save',
+  conflicto: 'Could not save',
 }
 
 function NoEncontrado() {
   return (
     <Container size="sm" py="xl">
       <Stack align="flex-start">
-        <Title order={1}>Ejercicio no encontrado</Title>
+        <Title order={1}>Drill not found</Title>
         <Anchor component={Link} to="/ejercicios">
-          Volver a la biblioteca
+          Back to Library
         </Anchor>
       </Stack>
     </Container>
@@ -829,10 +829,10 @@ function EditorActivo({ id }: { id: number }) {
                 setIntento((n) => n + 1)
               }}
             >
-              Reintentar
+              Retry
             </Button>
             <Anchor component={Link} to="/ejercicios">
-              Volver a la biblioteca
+              Back to Library
             </Anchor>
           </Group>
         </Stack>
@@ -843,7 +843,7 @@ function EditorActivo({ id }: { id: number }) {
   if (ejercicio === null) {
     return (
       <Container size="sm" py="xl">
-        <Loader aria-label="Cargando" />
+        <Loader aria-label="Loading" />
       </Container>
     )
   }
@@ -876,7 +876,7 @@ function EditorActivo({ id }: { id: number }) {
         <Group justify="space-between" wrap="wrap">
           <Group gap="sm">
             <Button component={Link} to="/ejercicios" variant="subtle" size="sm">
-              ← Biblioteca
+              ← Library
             </Button>
             <Title order={1} size="h4">
               {ejercicio.nombre}
@@ -892,7 +892,7 @@ function EditorActivo({ id }: { id: number }) {
             </Text>
             {estadoGuardado === 'error' && (
               <Button size="xs" variant="default" onClick={() => void guardarAhora()}>
-                Reintentar
+                Retry
               </Button>
             )}
           </Group>
@@ -901,11 +901,11 @@ function EditorActivo({ id }: { id: number }) {
 
       <Stack p="md" gap="md" style={{ flex: 1 }}>
         {estadoGuardado === 'conflicto' && (
-          <Alert color="red" role="alert" title="Otro dispositivo guardó este ejercicio">
+          <Alert color="red" role="alert" title="Another device saved this drill">
             <Group justify="space-between" align="center" wrap="wrap">
               <Text size="sm">
-                Se detuvo el guardado automático para no pisar los cambios guardados. Podés cargar la versión
-                guardada (se pierden los cambios de esta pantalla).
+                Auto-save was paused to avoid overwriting saved changes. You can load the saved version
+                (unsaved changes on this screen will be lost).
               </Text>
               <Button
                 color="red"
@@ -914,7 +914,7 @@ function EditorActivo({ id }: { id: number }) {
                 loading={recargando}
                 onClick={() => void cargarVersionGuardada()}
               >
-                Cargar la versión guardada
+                Load saved version
               </Button>
             </Group>
           </Alert>
@@ -954,7 +954,7 @@ function EditorActivo({ id }: { id: number }) {
             deshabilitado={reproduciendo}
           />
           <Stack gap="sm" style={{ flex: 1, minWidth: 0 }}>
-            <Group justify="space-between" align="center" wrap="wrap" role="toolbar" aria-label="Herramientas de edición">
+            <Group justify="space-between" align="center" wrap="wrap" role="toolbar" aria-label="Editing tools">
               <Group gap="xs">
                 <Button
                   size="xs"
@@ -962,7 +962,7 @@ function EditorActivo({ id }: { id: number }) {
                   disabled={reproduciendo || !puedeDeshacer(historial)}
                   onClick={deshacerCambio}
                 >
-                  Deshacer
+                  Undo
                 </Button>
                 <Button
                   size="xs"
@@ -970,12 +970,12 @@ function EditorActivo({ id }: { id: number }) {
                   disabled={reproduciendo || !puedeRehacer(historial)}
                   onClick={rehacerCambio}
                 >
-                  Rehacer
+                  Redo
                 </Button>
               </Group>
               <Switch
                 size="xs"
-                label="Alinear a la grilla"
+                label="Snap to grid"
                 checked={grillaActiva}
                 onChange={(e) => setGrillaActiva(e.currentTarget.checked)}
               />

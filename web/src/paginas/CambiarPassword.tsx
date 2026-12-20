@@ -24,11 +24,11 @@ export function CambiarPassword() {
     evento.preventDefault()
     // El largo y la coincidencia se controlan acá, sin llamar a la API.
     if (nueva.length < LARGO_MINIMO) {
-      setError(`La contraseña nueva tiene que tener al menos ${LARGO_MINIMO} caracteres`)
+      setError(`New password must be at least ${LARGO_MINIMO} characters`)
       return
     }
     if (nueva !== repetida) {
-      setError('Las contraseñas nuevas no coinciden')
+      setError('New passwords do not match')
       return
     }
     setError(null)
@@ -55,27 +55,27 @@ export function CambiarPassword() {
     <Container size={440} py="xl">
       <Card withBorder p="lg">
         <Stack>
-          <Title order={1}>Cambiar contraseña</Title>
-          {obligatorio && <Text>Antes de seguir, tenés que elegir una contraseña nueva.</Text>}
+          <Title order={1}>Change password</Title>
+          {obligatorio && <Text>Before continuing, you need to choose a new password.</Text>}
           <form onSubmit={enviar}>
             <Stack>
               <PasswordInput
-                label="Contraseña actual"
+                label="Current password"
                 autoComplete="current-password"
                 required
                 value={actual}
                 onChange={(e) => setActual(e.currentTarget.value)}
               />
               <PasswordInput
-                label="Contraseña nueva"
-                description={`Al menos ${LARGO_MINIMO} caracteres`}
+                label="New password"
+                description={`At least ${LARGO_MINIMO} characters`}
                 autoComplete="new-password"
                 required
                 value={nueva}
                 onChange={(e) => setNueva(e.currentTarget.value)}
               />
               <PasswordInput
-                label="Repetí la contraseña nueva"
+                label="Confirm new password"
                 autoComplete="new-password"
                 required
                 value={repetida}
@@ -87,17 +87,17 @@ export function CambiarPassword() {
                 </Alert>
               )}
               <Button type="submit" loading={enviando}>
-                Cambiar contraseña
+                Change password
               </Button>
             </Stack>
           </form>
           {obligatorio ? (
             <Button variant="default" loading={saliendo} onClick={cerrar}>
-              Cerrar sesión
+              Sign out
             </Button>
           ) : (
             <Anchor component={Link} to="/">
-              Volver al inicio
+              Back to Home
             </Anchor>
           )}
         </Stack>

@@ -38,8 +38,8 @@ function montar(inicial: string) {
 
 function completar(email: string, password: string) {
   fireEvent.change(screen.getByLabelText(/^Email/), { target: { value: email } })
-  fireEvent.change(screen.getByLabelText(/^Contraseña/, { selector: 'input' }), { target: { value: password } })
-  fireEvent.click(screen.getByRole('button', { name: 'Entrar' }))
+  fireEvent.change(screen.getByLabelText(/^Password/, { selector: 'input' }), { target: { value: password } })
+  fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
 }
 
 it('con datos correctos entra y vuelve a la página que se había pedido', async () => {
@@ -49,7 +49,7 @@ it('con datos correctos entra y vuelve a la página que se había pedido', async
     'POST /api/auth/login': sesionCon(token),
   })
   montar('/pedida?x=1')
-  await screen.findByRole('button', { name: 'Entrar' })
+  await screen.findByRole('button', { name: 'Sign in' })
 
   completar('ana@ejemplo.com', 'clave-larga-1')
 
@@ -71,7 +71,7 @@ it('con datos incorrectos muestra el detalle de la API y permite reintentar', as
         : sesionCon(jwt()),
   })
   montar('/')
-  await screen.findByRole('button', { name: 'Entrar' })
+  await screen.findByRole('button', { name: 'Sign in' })
 
   completar('ana@ejemplo.com', 'incorrecta-1')
 

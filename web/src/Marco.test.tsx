@@ -28,7 +28,7 @@ function registroBasePrueba(parcial: Partial<RegistroResponse> = {}): RegistroRe
     equipoNombre: 'Sub 18',
     fecha: '2026-12-18',
     hora: '19:00',
-    objetivo: 'Defensa',
+    objetivo: 'Defense',
     estado: 'PLANIFICADO',
     notaGeneral: null,
     version: 1,
@@ -132,15 +132,15 @@ describe('Marco', () => {
     montar()
 
     expect(await screen.findByText('Pantalla de inicio')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Inicio' })).toHaveAttribute('data-active', 'true')
-    expect(screen.getByRole('link', { name: 'Biblioteca' })).not.toHaveAttribute('data-active')
+    expect(screen.getByRole('link', { name: 'Home' })).toHaveAttribute('data-active', 'true')
+    expect(screen.getByRole('link', { name: 'Library' })).not.toHaveAttribute('data-active')
 
-    fireEvent.click(screen.getByRole('link', { name: 'Biblioteca' }))
+    fireEvent.click(screen.getByRole('link', { name: 'Library' }))
     expect(await screen.findByText('Pantalla de biblioteca')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Biblioteca' })).toHaveAttribute('data-active', 'true')
-    expect(screen.getByRole('link', { name: 'Inicio' })).not.toHaveAttribute('data-active')
+    expect(screen.getByRole('link', { name: 'Library' })).toHaveAttribute('data-active', 'true')
+    expect(screen.getByRole('link', { name: 'Home' })).not.toHaveAttribute('data-active')
 
-    fireEvent.click(screen.getByRole('link', { name: 'Inicio' }))
+    fireEvent.click(screen.getByRole('link', { name: 'Home' }))
     expect(await screen.findByText('Pantalla de inicio')).toBeInTheDocument()
   })
 
@@ -148,26 +148,26 @@ describe('Marco', () => {
     apiFalsa({ 'POST /api/auth/refresh': sesionCon(jwt()) })
     montar('/')
     await screen.findByText('Pantalla de inicio')
-    expect(screen.getByRole('link', { name: 'Equipos' })).not.toHaveAttribute('data-active')
+    expect(screen.getByRole('link', { name: 'Teams' })).not.toHaveAttribute('data-active')
 
-    fireEvent.click(screen.getByRole('link', { name: 'Equipos' }))
+    fireEvent.click(screen.getByRole('link', { name: 'Teams' }))
     expect(await screen.findByText('Pantalla de equipos')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Equipos' })).toHaveAttribute('data-active', 'true')
-    expect(screen.getByRole('link', { name: 'Biblioteca' })).not.toHaveAttribute('data-active')
+    expect(screen.getByRole('link', { name: 'Teams' })).toHaveAttribute('data-active', 'true')
+    expect(screen.getByRole('link', { name: 'Library' })).not.toHaveAttribute('data-active')
   })
 
   it('el menú lateral lleva a Calendario, lo marca activo y está justo después de Inicio', async () => {
     apiFalsa({ 'POST /api/auth/refresh': sesionCon(jwt()) })
     montar('/')
     await screen.findByText('Pantalla de inicio')
-    expect(screen.getByRole('link', { name: 'Calendario' })).not.toHaveAttribute('data-active')
+    expect(screen.getByRole('link', { name: 'Calendar' })).not.toHaveAttribute('data-active')
     const nombres = screen.getAllByRole('link').map((l) => l.textContent)
-    expect(nombres.indexOf('Calendario')).toBe(nombres.indexOf('Inicio') + 1)
+    expect(nombres.indexOf('Calendar')).toBe(nombres.indexOf('Home') + 1)
 
-    fireEvent.click(screen.getByRole('link', { name: 'Calendario' }))
+    fireEvent.click(screen.getByRole('link', { name: 'Calendar' }))
     expect(await screen.findByText('Pantalla de calendario')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Calendario' })).toHaveAttribute('data-active', 'true')
-    expect(screen.getByRole('link', { name: 'Inicio' })).not.toHaveAttribute('data-active')
+    expect(screen.getByRole('link', { name: 'Calendar' })).toHaveAttribute('data-active', 'true')
+    expect(screen.getByRole('link', { name: 'Home' })).not.toHaveAttribute('data-active')
   })
 
   it('en /equipos/:id el menú sigue marcando Equipos', async () => {
@@ -175,8 +175,8 @@ describe('Marco', () => {
     montar('/equipos/5')
 
     expect(await screen.findByText('Pantalla de un equipo')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Equipos' })).toHaveAttribute('data-active', 'true')
-    expect(screen.getByRole('link', { name: 'Inicio' })).not.toHaveAttribute('data-active')
+    expect(screen.getByRole('link', { name: 'Teams' })).toHaveAttribute('data-active', 'true')
+    expect(screen.getByRole('link', { name: 'Home' })).not.toHaveAttribute('data-active')
   })
 
   it('en /entrenamientos/:id el menú marca Calendario', async () => {
@@ -184,8 +184,8 @@ describe('Marco', () => {
     montar('/entrenamientos/5')
 
     expect(await screen.findByText('Pantalla de un entrenamiento')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Calendario' })).toHaveAttribute('data-active', 'true')
-    expect(screen.getByRole('link', { name: 'Inicio' })).not.toHaveAttribute('data-active')
+    expect(screen.getByRole('link', { name: 'Calendar' })).toHaveAttribute('data-active', 'true')
+    expect(screen.getByRole('link', { name: 'Home' })).not.toHaveAttribute('data-active')
   })
 
   it('Cambiar contraseña del menú del usuario navega a esa pantalla', async () => {
@@ -193,8 +193,8 @@ describe('Marco', () => {
     montar()
     await screen.findByText('Pantalla de inicio')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Menú del usuario' }))
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Cambiar contraseña' }))
+    fireEvent.click(screen.getByRole('button', { name: 'User menu' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Change password' }))
 
     expect(await screen.findByText('Pantalla de cambio')).toBeInTheDocument()
   })
@@ -207,8 +207,8 @@ describe('Marco', () => {
     montar()
     await screen.findByText('Pantalla de inicio')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Menú del usuario' }))
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Cerrar sesión' }))
+    fireEvent.click(screen.getByRole('button', { name: 'User menu' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Sign out' }))
 
     expect(await screen.findByText('Pantalla de login')).toBeInTheDocument()
     expect(pedidos.some((p) => p.metodo === 'POST' && p.ruta === '/api/auth/logout')).toBe(true)
@@ -227,10 +227,10 @@ describe('Marco', () => {
     montar()
 
     expect(await screen.findByText('Pantalla de inicio')).toBeInTheDocument()
-    expect(await screen.findByText('Cambios sin enviar')).toBeInTheDocument()
+    expect(await screen.findByText('Unsynced changes')).toBeInTheDocument()
 
     await eliminarRegistroPendiente(7, 1)
-    await waitFor(() => expect(screen.queryByText('Cambios sin enviar')).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.queryByText('Unsynced changes')).not.toBeInTheDocument())
   })
 
   it('al cerrar sesión con cambios sin enviar pide confirmación; cancelar conserva todo y confirmar cierra y borra', async () => {
@@ -247,26 +247,26 @@ describe('Marco', () => {
     })
     montar()
     await screen.findByText('Pantalla de inicio')
-    expect(await screen.findByText('Cambios sin enviar')).toBeInTheDocument()
+    expect(await screen.findByText('Unsynced changes')).toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Menú del usuario' }))
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Cerrar sesión' }))
+    fireEvent.click(screen.getByRole('button', { name: 'User menu' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Sign out' }))
 
-    const modal = await screen.findByRole('dialog', { name: 'Cerrar sesión con cambios sin enviar' })
-    expect(modal).toHaveTextContent('se van a perder')
+    const modal = await screen.findByRole('dialog', { name: 'Sign out with unsynced changes' })
+    expect(modal).toHaveTextContent('will be lost')
 
-    fireEvent.click(within(modal).getByRole('button', { name: 'Cancelar' }))
+    fireEvent.click(within(modal).getByRole('button', { name: 'Cancel' }))
     await waitFor(() =>
-      expect(screen.queryByRole('dialog', { name: 'Cerrar sesión con cambios sin enviar' })).not.toBeInTheDocument(),
+      expect(screen.queryByRole('dialog', { name: 'Sign out with unsynced changes' })).not.toBeInTheDocument(),
     )
     expect(screen.getByText('Pantalla de inicio')).toBeInTheDocument()
     expect(pedidos.some((p) => p.ruta === '/api/auth/logout')).toBe(false)
     expect(await leerRegistrosPendientes(1)).toHaveLength(1)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Menú del usuario' }))
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Cerrar sesión' }))
-    const modalConfirm = await screen.findByRole('dialog', { name: 'Cerrar sesión con cambios sin enviar' })
-    fireEvent.click(within(modalConfirm).getByRole('button', { name: 'Cerrar sesión igual' }))
+    fireEvent.click(screen.getByRole('button', { name: 'User menu' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Sign out' }))
+    const modalConfirm = await screen.findByRole('dialog', { name: 'Sign out with unsynced changes' })
+    fireEvent.click(within(modalConfirm).getByRole('button', { name: 'Sign out anyway' }))
 
     expect(await screen.findByText('Pantalla de login')).toBeInTheDocument()
     expect(pedidos.some((p) => p.metodo === 'POST' && p.ruta === '/api/auth/logout')).toBe(true)
@@ -291,9 +291,9 @@ describe('Marco', () => {
     montar()
 
     expect(await screen.findByText('Pantalla de inicio')).toBeInTheDocument()
-    expect(await screen.findByText('Cambios sin enviar')).toBeInTheDocument()
+    expect(await screen.findByText('Unsynced changes')).toBeInTheDocument()
     const alerta = await screen.findByRole('alert')
-    expect(alerta).toHaveTextContent('Otro dispositivo guardó un registro')
+    expect(alerta).toHaveTextContent('Another device saved a session log')
 
     const enlace = within(alerta).getByRole('link', { name: /Sub 18/ })
     expect(enlace).toHaveAttribute('href', '/entrenamientos/7/registro')
@@ -309,28 +309,28 @@ describe('Marco', () => {
     montar('/entrenamientos/5')
 
     expect(await screen.findByText('Pantalla de un entrenamiento')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Abrir o cerrar el menú' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Open o cerrar el menú' })).not.toBeInTheDocument()
 
     const pie = screen.getByRole('contentinfo')
-    const nav = within(pie).getByRole('navigation', { name: 'Navegación principal' })
+    const nav = within(pie).getByRole('navigation', { name: 'Main navigation' })
     const enlaces = within(nav).getAllByRole('link')
-    expect(enlaces.map((e) => e.textContent)).toEqual(['Inicio', 'Calendario', 'Biblioteca', 'Equipos'])
+    expect(enlaces.map((e) => e.textContent)).toEqual(['Home', 'Calendar', 'Library', 'Teams'])
     for (const enlace of enlaces) {
       expect(enlace.querySelector('svg')).not.toBeNull()
     }
 
-    expect(within(nav).getByRole('link', { name: 'Calendario' })).toHaveAttribute('data-active', 'true')
-    expect(within(nav).getByRole('link', { name: 'Calendario' })).toHaveAttribute('aria-current', 'page')
-    expect(within(nav).getByRole('link', { name: 'Inicio' })).not.toHaveAttribute('data-active')
-    expect(within(nav).getByRole('link', { name: 'Inicio' })).not.toHaveAttribute('aria-current')
+    expect(within(nav).getByRole('link', { name: 'Calendar' })).toHaveAttribute('data-active', 'true')
+    expect(within(nav).getByRole('link', { name: 'Calendar' })).toHaveAttribute('aria-current', 'page')
+    expect(within(nav).getByRole('link', { name: 'Home' })).not.toHaveAttribute('data-active')
+    expect(within(nav).getByRole('link', { name: 'Home' })).not.toHaveAttribute('aria-current')
 
     const shell = pie.closest('[data-offset-footer]')
     expect(shell).toHaveAttribute('data-offset-footer', 'true')
 
-    fireEvent.click(within(nav).getByRole('link', { name: 'Equipos' }))
+    fireEvent.click(within(nav).getByRole('link', { name: 'Teams' }))
     expect(await screen.findByText('Pantalla de equipos')).toBeInTheDocument()
-    expect(within(nav).getByRole('link', { name: 'Equipos' })).toHaveAttribute('data-active', 'true')
-    expect(within(nav).getByRole('link', { name: 'Calendario' })).not.toHaveAttribute('data-active')
+    expect(within(nav).getByRole('link', { name: 'Teams' })).toHaveAttribute('data-active', 'true')
+    expect(within(nav).getByRole('link', { name: 'Calendar' })).not.toHaveAttribute('data-active')
   })
 
   it('desde 1200 px muestra la barra lateral sin footer ni hamburguesa', async () => {
@@ -339,19 +339,19 @@ describe('Marco', () => {
     montar('/entrenamientos/5')
 
     expect(await screen.findByText('Pantalla de un entrenamiento')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Abrir o cerrar el menú' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Open o cerrar el menú' })).not.toBeInTheDocument()
     expect(screen.queryByRole('contentinfo')).not.toBeInTheDocument()
 
-    const nav = screen.getByRole('navigation', { name: 'Navegación principal' })
+    const nav = screen.getByRole('navigation', { name: 'Main navigation' })
     expect(nav.closest('footer')).toBeNull()
     expect(nav.closest('[data-offset-footer]')).toBeNull()
-    expect(within(nav).getByRole('link', { name: 'Calendario' })).toHaveAttribute('data-active', 'true')
-    expect(within(nav).getByRole('link', { name: 'Calendario' })).toHaveAttribute('aria-current', 'page')
-    expect(within(nav).getByRole('link', { name: 'Inicio' })).not.toHaveAttribute('data-active')
+    expect(within(nav).getByRole('link', { name: 'Calendar' })).toHaveAttribute('data-active', 'true')
+    expect(within(nav).getByRole('link', { name: 'Calendar' })).toHaveAttribute('aria-current', 'page')
+    expect(within(nav).getByRole('link', { name: 'Home' })).not.toHaveAttribute('data-active')
 
-    fireEvent.click(within(nav).getByRole('link', { name: 'Biblioteca' }))
+    fireEvent.click(within(nav).getByRole('link', { name: 'Library' }))
     expect(await screen.findByText('Pantalla de biblioteca')).toBeInTheDocument()
-    expect(within(nav).getByRole('link', { name: 'Biblioteca' })).toHaveAttribute('data-active', 'true')
+    expect(within(nav).getByRole('link', { name: 'Library' })).toHaveAttribute('data-active', 'true')
   })
 
   it('al cruzar 1200 px cambia entre barra inferior y barra lateral conservando la sección activa', async () => {
@@ -361,15 +361,15 @@ describe('Marco', () => {
 
     expect(await screen.findByText('Pantalla de un equipo')).toBeInTheDocument()
     expect(screen.getByRole('contentinfo')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Equipos' })).toHaveAttribute('data-active', 'true')
+    expect(screen.getByRole('link', { name: 'Teams' })).toHaveAttribute('data-active', 'true')
 
     cambiarAncho(true)
     expect(screen.queryByRole('contentinfo')).not.toBeInTheDocument()
-    expect(screen.getByRole('navigation', { name: 'Navegación principal' }).closest('footer')).toBeNull()
-    expect(screen.getByRole('link', { name: 'Equipos' })).toHaveAttribute('data-active', 'true')
+    expect(screen.getByRole('navigation', { name: 'Main navigation' }).closest('footer')).toBeNull()
+    expect(screen.getByRole('link', { name: 'Teams' })).toHaveAttribute('data-active', 'true')
 
     cambiarAncho(false)
     const pie = screen.getByRole('contentinfo')
-    expect(within(pie).getByRole('link', { name: 'Equipos' })).toHaveAttribute('data-active', 'true')
+    expect(within(pie).getByRole('link', { name: 'Teams' })).toHaveAttribute('data-active', 'true')
   })
 })

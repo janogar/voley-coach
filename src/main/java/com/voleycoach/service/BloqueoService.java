@@ -54,7 +54,7 @@ public class BloqueoService {
             usuario.setBloqueadoHasta(Instant.now().plus(DURACION_BLOQUEO));
             usuario.setIntentosFallidos(0);
             auditoria.registrar(TipoEventoAuditoria.BLOQUEO_AUTOMATICO, null, usuario.getId(),
-                    INTENTOS_MAXIMOS + " contraseñas incorrectas seguidas");
+                    INTENTOS_MAXIMOS + " consecutive incorrect passwords");
         }
     }
 
@@ -72,10 +72,10 @@ public class BloqueoService {
 
     public void bloquear(int adminId, int usuarioId) {
         if (adminId == usuarioId) {
-            throw new DatosInvalidosException("No podés bloquearte a vos mismo.");
+            throw new DatosInvalidosException("You cannot lock yourself.");
         }
         Usuario usuario = usuarios.buscarParaActualizar(usuarioId)
-                .orElseThrow(() -> new RecursoNoEncontradoException("Usuario no encontrado"));
+                .orElseThrow(() -> new RecursoNoEncontradoException("User not found"));
         usuario.setBloqueoManual(true);
         // Limpia el contexto de persistencia: el cambio se vuelca antes.
         refreshTokenService.revocarTodos(usuarioId);
@@ -85,7 +85,7 @@ public class BloqueoService {
     // Levanta el bloqueo manual y el automático.
     public void desbloquear(int adminId, int usuarioId) {
         Usuario usuario = usuarios.buscarParaActualizar(usuarioId)
-                .orElseThrow(() -> new RecursoNoEncontradoException("Usuario no encontrado"));
+                .orElseThrow(() -> new RecursoNoEncontradoException("User not found"));
         usuario.setBloqueoManual(false);
         usuario.setBloqueadoHasta(null);
         usuario.setIntentosFallidos(0);

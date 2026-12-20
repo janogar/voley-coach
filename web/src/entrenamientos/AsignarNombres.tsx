@@ -19,7 +19,7 @@ export function AsignarNombres({ bloque, plantel, alAsignar }: Props) {
   return (
     <Stack gap={4}>
       <Text size="sm" fw={600}>
-        Nombres en el dibujo
+        Names on the court
       </Text>
       <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }} spacing="xs">
         {elementos.map((el) => {
@@ -37,7 +37,7 @@ export function AsignarNombres({ bloque, plantel, alAsignar }: Props) {
               size="xs"
               disabled={plantel === null}
               value={actual === undefined ? '' : String(actual.jugadoraId)}
-              data={[{ value: '', label: 'Sin nombre' }, ...opciones]}
+              data={[{ value: '', label: 'Unassigned' }, ...opciones]}
               onChange={(e) => {
                 const valor = e.currentTarget.value
                 if (valor === '') {

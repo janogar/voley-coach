@@ -123,7 +123,7 @@ export function CapaDibujoLibre({
 
   return (
     <svg
-      aria-label="Capa de dibujo sobre la cancha"
+      aria-label="Freehand drawing layer on court"
       data-testid="capa-dibujo-libre"
       data-activo={activo ? 'true' : 'false'}
       viewBox={`0 0 ${ANCHO_CANCHA_LIBRE} ${ALTO_CANCHA_LIBRE}`}
@@ -185,8 +185,8 @@ export function BarraDibujoLibre({
   alBorrarTodo,
 }: PropsBarraDibujoLibre) {
   return (
-    <Group gap="sm" align="center" justify="center" wrap="wrap" role="group" aria-label="Dibujo libre">
-      <Group gap="xs" role="group" aria-label="Color del trazo">
+    <Group gap="sm" align="center" justify="center" wrap="wrap" role="group" aria-label="Freehand drawing">
+      <Group gap="xs" role="group" aria-label="Stroke color">
         {COLORES_TRAZO_LIBRE.map((opcion) => {
           const activo = opcion.id === color
           return (
@@ -223,10 +223,10 @@ export function BarraDibujoLibre({
 
       <Group gap="xs" wrap="nowrap">
         <Button size="md" variant="default" disabled={cantidadTrazos === 0} onClick={alDeshacer}>
-          Deshacer
+          Undo
         </Button>
         <Button size="md" variant="default" disabled={cantidadTrazos === 0} onClick={alBorrarTodo}>
-          Borrar todo
+          Clear all
         </Button>
       </Group>
     </Group>

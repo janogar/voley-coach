@@ -361,7 +361,7 @@ export function ProveedorSesion() {
               setIntento((n) => n + 1)
             }}
           >
-            Reintentar
+            Retry
           </Button>
         </Stack>
       </Container>
@@ -373,7 +373,7 @@ export function ProveedorSesion() {
       <ContextoOffline value={valorOffline}>
         {sesion.estado === 'cargando' ? (
           <Center h="100vh">
-            <Loader aria-label="Cargando" />
+            <Loader aria-label="Loading" />
           </Center>
         ) : (
           <Outlet />

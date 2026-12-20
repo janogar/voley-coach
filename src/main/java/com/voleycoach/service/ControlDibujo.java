@@ -53,20 +53,20 @@ public class ControlDibujo {
     // DatosInvalidosException (400) si no pasa el control.
     public DibujoControlado controlar(JsonNode dibujo) {
         if (dibujo == null || !dibujo.isObject()) {
-            throw invalido("tiene que ser un objeto");
+            throw invalido("must be an object");
         }
         String json = jsonMapper.writeValueAsString(dibujo);
         if (json.getBytes(StandardCharsets.UTF_8).length > TAMANO_MAXIMO) {
-            throw invalido("pasa de 512 KB");
+            throw invalido("exceeds 512 KB");
         }
         JsonNode version = dibujo.get("version");
         if (version == null || !version.isIntegralNumber() || version.asLong() != 1) {
-            throw invalido("la versión tiene que ser 1");
+            throw invalido("version must be 1");
         }
 
         JsonNode elementos = dibujo.get("elementos");
         if (elementos == null || !elementos.isArray()) {
-            throw invalido("falta la lista de elementos");
+            throw invalido("missing elements list");
         }
         Set<String> ids = new HashSet<>();
         int cantidadJugadoras = 0;
@@ -74,14 +74,14 @@ public class ControlDibujo {
         for (JsonNode elemento : elementos) {
             JsonNode id = elemento.get("id");
             if (id == null || !id.isString() || id.asString().isEmpty()) {
-                throw invalido("hay un elemento sin id");
+                throw invalido("an element is missing its id");
             }
             if (!ids.add(id.asString())) {
-                throw invalido("hay dos elementos con el id " + id.asString());
+                throw invalido("duplicate element id " + id.asString());
             }
             JsonNode tipo = elemento.get("tipo");
             if (tipo == null || !tipo.isString() || !TIPOS.contains(tipo.asString())) {
-                throw invalido("el elemento " + id.asString() + " no tiene un tipo conocido");
+                throw invalido("element " + id.asString() + " does not have a known type");
             }
             tiposUsados.add(tipo.asString());
             if (tipo.asString().equals("jugadora") && !esCoach(elemento)) {
@@ -91,22 +91,22 @@ public class ControlDibujo {
 
         JsonNode pasos = dibujo.get("pasos");
         if (pasos == null || !pasos.isArray() || pasos.isEmpty()) {
-            throw invalido("tiene que tener al menos un paso");
+            throw invalido("must have at least one step");
         }
         for (JsonNode paso : pasos) {
             if (!paso.isObject()) {
-                throw invalido("hay un paso que no es un objeto");
+                throw invalido("a step is not an object");
             }
             JsonNode posiciones = paso.get("posiciones");
             if (posiciones == null) {
                 continue;
             }
             if (!posiciones.isObject()) {
-                throw invalido("hay un paso con posiciones que no son un objeto");
+                throw invalido("a step has positions that are not an object");
             }
             for (Map.Entry<String, JsonNode> posicion : posiciones.properties()) {
                 if (!ids.contains(posicion.getKey())) {
-                    throw invalido("hay una posición del elemento " + posicion.getKey() + ", que no existe");
+                    throw invalido("position references unknown element " + posicion.getKey());
                 }
             }
         }
@@ -197,6 +197,6 @@ public class ControlDibujo {
     }
 
     private static DatosInvalidosException invalido(String motivo) {
-        return new DatosInvalidosException("El dibujo no es válido: " + motivo + ".");
+        return new DatosInvalidosException("Invalid drawing: " + motivo + ".");
     }
 }

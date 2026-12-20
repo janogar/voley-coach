@@ -34,7 +34,7 @@ import jakarta.persistence.EntityManager;
 // POST /api/auth/login, /refresh y /logout.
 class AuthControllerTest extends ApiTest {
 
-    private static final String DETALLE_LOGIN_FALLIDO = "Email o contraseña incorrectos";
+    private static final String DETALLE_LOGIN_FALLIDO = "Incorrect email or password";
 
     @Autowired
     JwtDecoder jwtDecoder;
@@ -121,7 +121,7 @@ class AuthControllerTest extends ApiTest {
     }
 
     private void esperar401DeRefresh(ResultActions resultado) throws Exception {
-        esperar401EnJson(resultado.andExpect(jsonPath("$.detail").value("Refresh token inválido")));
+        esperar401EnJson(resultado.andExpect(jsonPath("$.detail").value("Invalid refresh token")));
         esperarCookieBorrada(resultado);
     }
 
@@ -213,7 +213,7 @@ class AuthControllerTest extends ApiTest {
         mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"email\": \"a@test\", \"password\": \"   \"}"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.detail").value("Revisá los datos: falta alguno o no es válido."));
+                .andExpect(jsonPath("$.detail").value("Please check the fields: some data is missing or invalid."));
     }
 
     // Refresh token

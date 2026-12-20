@@ -76,7 +76,7 @@ class SpaConfigTest {
         mvc.perform(get("/manifest.webmanifest"))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Cache-Control", "no-cache"))
-                .andExpect(content().string(containsString("Voley Coach")))
+                .andExpect(content().string(containsString("Volley Coach")))
                 .andExpect(content().string(not(containsString(INDEX))));
         mvc.perform(get("/sw.js"))
                 .andExpect(status().isOk())

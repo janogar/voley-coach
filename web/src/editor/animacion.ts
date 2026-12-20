@@ -18,11 +18,11 @@ export interface EstiloRecorrido {
 }
 
 export const ESTILO_RECORRIDO: Record<TipoRecorrido, EstiloRecorrido> = {
-  desplazamiento: { nombre: 'Desplazamiento', color: '#334155', punteada: false },
-  saque: { nombre: 'Saque', color: '#ea580c', punteada: true },
-  pase: { nombre: 'Pase', color: '#2563eb', punteada: true },
-  armado: { nombre: 'Armado', color: '#16a34a', punteada: true },
-  ataque: { nombre: 'Ataque', color: '#dc2626', punteada: false },
+  desplazamiento: { nombre: 'Movement', color: '#334155', punteada: false },
+  saque: { nombre: 'Serve', color: '#ea580c', punteada: true },
+  pase: { nombre: 'Pass', color: '#2563eb', punteada: true },
+  armado: { nombre: 'Set', color: '#16a34a', punteada: true },
+  ataque: { nombre: 'Attack', color: '#dc2626', punteada: false },
 }
 
 export const DURACION_PASO_DEFECTO_MS = 1500

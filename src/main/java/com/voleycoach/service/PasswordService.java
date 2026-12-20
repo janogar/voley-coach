@@ -51,11 +51,11 @@ public class PasswordService {
     public static void validar(String password) {
         if (password == null || password.isBlank() || password.length() < LARGO_MINIMO) {
             throw new DatosInvalidosException(
-                    "La contraseña debe tener al menos " + LARGO_MINIMO + " caracteres.");
+                    "Password must be at least " + LARGO_MINIMO + " characters long.");
         }
         if (password.getBytes(StandardCharsets.UTF_8).length > BYTES_MAXIMOS) {
             throw new DatosInvalidosException(
-                    "La contraseña es demasiado larga: no puede pasar de " + BYTES_MAXIMOS + " bytes.");
+                    "Password is too long: it cannot exceed " + BYTES_MAXIMOS + " bytes.");
         }
     }
 
@@ -67,27 +67,27 @@ public class PasswordService {
     @Transactional(noRollbackFor = DatosInvalidosException.class)
     public void cambiar(int usuarioId, CambiarPasswordRequest request) {
         Usuario usuario = usuarios.buscarParaActualizar(usuarioId)
-                .orElseThrow(() -> new RecursoNoEncontradoException("Usuario no encontrado"));
+                .orElseThrow(() -> new RecursoNoEncontradoException("User not found"));
         // Antes de mirar la contraseña: su access token vive hasta 15 minutos
         // y, si no, un usuario bloqueado o inactivo podría encadenar sesiones
         // nuevas cambiando la contraseña.
         if (usuario.isBloqueoManual() || !usuario.isActivo()) {
-            throw new AccesoDenegadoException("No podés cambiar la contraseña.");
+            throw new AccesoDenegadoException("You cannot change your password.");
         }
         // Decisión 61: con el bloqueo automático vigente no se mira la contraseña,
         // no se suma y no se alarga el bloqueo.
         if (usuario.estaBloqueado(Instant.now())) {
-            throw new AccesoDenegadoException("Demasiados intentos. Probá de nuevo en unos minutos.");
+            throw new AccesoDenegadoException("Too many attempts. Please try again in a few minutes.");
         }
         // 400 y no 401, pero suma al mismo contador que el login (decisión 61).
         if (!passwordEncoder.matches(request.passwordActual(), usuario.getPasswordHash())) {
             bloqueoService.contarFallo(usuario);
-            throw new DatosInvalidosException("La contraseña actual no es correcta.");
+            throw new DatosInvalidosException("Current password is incorrect.");
         }
         validar(request.passwordNueva());
         // Decisión 26.
         if (passwordEncoder.matches(request.passwordNueva(), usuario.getPasswordHash())) {
-            throw new DatosInvalidosException("La contraseña nueva tiene que ser distinta de la actual.");
+            throw new DatosInvalidosException("New password must be different from the current password.");
         }
         usuario.setPasswordHash(passwordEncoder.encode(request.passwordNueva()));
         usuario.setDebeCambiarPassword(false);
@@ -99,7 +99,7 @@ public class PasswordService {
     // La contraseña queda como temporal: el usuario tiene que cambiarla.
     public void resetear(int adminId, int usuarioId, ResetPasswordRequest request) {
         Usuario usuario = usuarios.buscarParaActualizar(usuarioId)
-                .orElseThrow(() -> new RecursoNoEncontradoException("Usuario no encontrado"));
+                .orElseThrow(() -> new RecursoNoEncontradoException("User not found"));
         validar(request.password());
         usuario.setPasswordHash(passwordEncoder.encode(request.password()));
         usuario.setDebeCambiarPassword(true);

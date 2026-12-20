@@ -17,7 +17,7 @@ function separarEtiquetas(texto: string): string[] {
 }
 
 const AVISO_409 =
-  'Otro dispositivo cambió este ejercicio. Cargamos la versión guardada: revisá los datos y volvé a guardar.'
+  'Another device updated this drill. We loaded the saved version: review the fields and save again.'
 
 interface Props {
   /** Sin ejercicio, crea uno nuevo. */
@@ -41,20 +41,20 @@ export function FormularioEjercicio({ ejercicio, alCerrar, alGuardar }: Props) {
   async function enviar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault()
     if (nombre.trim() === '') {
-      setError('El nombre es obligatorio')
+      setError('Name is required')
       return
     }
     if (objetivo === '' || nivel === '') {
-      setError('Elegí el objetivo y el nivel del ejercicio')
+      setError('Choose a goal and level for the drill')
       return
     }
     const etiquetas = separarEtiquetas(etiquetasTexto)
     if (etiquetas.length > MAX_ETIQUETAS) {
-      setError(`Podés poner hasta ${MAX_ETIQUETAS} etiquetas`)
+      setError(`You can add up to ${MAX_ETIQUETAS} tags`)
       return
     }
     if (etiquetas.some((e) => e.length > MAX_LARGO_ETIQUETA)) {
-      setError(`Cada etiqueta puede tener hasta ${MAX_LARGO_ETIQUETA} caracteres`)
+      setError(`Each tag can be up to ${MAX_LARGO_ETIQUETA} characters`)
       return
     }
     const datos: DatosEjercicio = {
@@ -106,20 +106,20 @@ export function FormularioEjercicio({ ejercicio, alCerrar, alGuardar }: Props) {
     <Modal
       opened
       onClose={alCerrar}
-      title={ejercicio === null ? 'Nuevo ejercicio' : 'Editar ejercicio'}
+      title={ejercicio === null ? 'New drill' : 'Edit drill'}
       transitionProps={{ duration: 0 }}
     >
       <form onSubmit={enviar}>
         <Stack>
           <TextInput
-            label="Nombre"
+            label="Name"
             required
             maxLength={100}
             value={nombre}
             onChange={(e) => setNombre(e.currentTarget.value)}
           />
           <NativeSelect
-            label="Objetivo"
+            label="Goal"
             withAsterisk
             value={objetivo}
             onChange={(e) => setObjetivo(e.currentTarget.value as Objetivo | '')}
@@ -129,21 +129,21 @@ export function FormularioEjercicio({ ejercicio, alCerrar, alGuardar }: Props) {
             ]}
           />
           <NativeSelect
-            label="Nivel"
+            label="Level"
             withAsterisk
             value={nivel}
             onChange={(e) => setNivel(e.currentTarget.value as Nivel | '')}
             data={[{ value: '', label: '' }, ...NIVELES.map((n) => ({ value: n, label: NOMBRES_NIVEL[n] }))]}
           />
           <Textarea
-            label="Descripción"
+            label="Description"
             maxLength={4000}
             rows={4}
             value={descripcion}
             onChange={(e) => setDescripcion(e.currentTarget.value)}
           />
           <NumberInput
-            label="Duración (minutos)"
+            label="Duration (minutes)"
             min={1}
             max={180}
             allowDecimal={false}
@@ -152,7 +152,7 @@ export function FormularioEjercicio({ ejercicio, alCerrar, alGuardar }: Props) {
             onChange={setDuracion}
           />
           <TextInput
-            label="Etiquetas (separadas por coma)"
+            label="Tags (comma-separated)"
             value={etiquetasTexto}
             onChange={(e) => setEtiquetasTexto(e.currentTarget.value)}
           />
@@ -163,10 +163,10 @@ export function FormularioEjercicio({ ejercicio, alCerrar, alGuardar }: Props) {
           )}
           <Group justify="flex-end">
             <Button variant="default" onClick={alCerrar}>
-              Cancelar
+              Cancel
             </Button>
             <Button type="submit" loading={enviando}>
-              Guardar
+              Save
             </Button>
           </Group>
         </Stack>

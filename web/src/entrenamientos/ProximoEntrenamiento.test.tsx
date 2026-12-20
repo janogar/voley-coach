@@ -97,7 +97,7 @@ describe('ProximoEntrenamiento', () => {
   it('muestra solo el próximo de varios días, con sus datos y su enlace', async () => {
     apiFalsa({
       [RANGO]: json([
-        entrenamiento({ id: 5, equipoNombre: 'Mayores', fecha: '2026-03-20', hora: '18:30', objetivo: 'Saque' }),
+        entrenamiento({ id: 5, equipoNombre: 'Mayores', fecha: '2026-03-20', hora: '18:30', objetivo: 'Serve' }),
         entrenamiento({ id: 6, equipoNombre: 'Sub 14', fecha: '2026-03-25' }),
       ]),
       'GET /api/entrenamientos/5': json(completo({ id: 5, equipoNombre: 'Mayores', fecha: '2026-03-20' })),
@@ -108,10 +108,10 @@ describe('ProximoEntrenamiento', () => {
     const enlace = await screen.findByRole('link', { name: /Mayores/ })
     expect(enlace).toHaveAttribute('href', '/entrenamientos/5')
     expect(enlace).toHaveTextContent('Mayores')
-    expect(enlace).toHaveTextContent('viernes 20 de marzo de 2026')
+    expect(enlace).toHaveTextContent('Friday, March 20, 2026')
     expect(enlace).toHaveTextContent('18:30')
-    expect(enlace).toHaveTextContent('Saque')
-    const cancha = screen.getByRole('link', { name: 'Abrir en la cancha' })
+    expect(enlace).toHaveTextContent('Serve')
+    const cancha = screen.getByRole('link', { name: 'Open Court Mode' })
     expect(cancha).toHaveAttribute('href', '/entrenamientos/5/cancha')
     expect(enlace).not.toContainElement(cancha)
     expect(screen.queryByText('Sub 14')).not.toBeInTheDocument()
@@ -121,9 +121,9 @@ describe('ProximoEntrenamiento', () => {
   it('salta los cancelados, incluso uno del mismo día', async () => {
     apiFalsa({
       [RANGO]: json([
-        entrenamiento({ id: 1, equipoNombre: 'Cancelado temprano', fecha: '2026-03-19', estado: 'CANCELADO' }),
+        entrenamiento({ id: 1, equipoNombre: 'Canceled temprano', fecha: '2026-03-19', estado: 'CANCELADO' }),
         entrenamiento({ id: 2, equipoNombre: 'Sub 16', fecha: '2026-03-20' }),
-        entrenamiento({ id: 3, equipoNombre: 'Cancelado del día', fecha: '2026-03-20', estado: 'CANCELADO' }),
+        entrenamiento({ id: 3, equipoNombre: 'Canceled del día', fecha: '2026-03-20', estado: 'CANCELADO' }),
       ]),
       'GET /api/entrenamientos/2': json(completo({ id: 2, equipoNombre: 'Sub 16', fecha: '2026-03-20' })),
     })
@@ -131,9 +131,9 @@ describe('ProximoEntrenamiento', () => {
     montar()
 
     expect(await screen.findByRole('link', { name: /Sub 16/ })).toHaveAttribute('href', '/entrenamientos/2')
-    expect(screen.queryByText('Cancelado temprano')).not.toBeInTheDocument()
-    expect(screen.queryByText('Cancelado del día')).not.toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Abrir en la cancha' })).toHaveAttribute('href', '/entrenamientos/2/cancha')
+    expect(screen.queryByText('Canceled temprano')).not.toBeInTheDocument()
+    expect(screen.queryByText('Canceled del día')).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Open Court Mode' })).toHaveAttribute('href', '/entrenamientos/2/cancha')
     expect(screen.getAllByRole('link')).toHaveLength(2)
   })
 
@@ -176,7 +176,7 @@ describe('ProximoEntrenamiento', () => {
 
     const enlace = await screen.findByRole('link', { name: /Sub 16/ })
     expect(enlace).toHaveAttribute('href', '/entrenamientos/9')
-    expect(enlace).toHaveTextContent('miércoles 18 de marzo de 2026')
+    expect(enlace).toHaveTextContent('Wednesday, March 18, 2026')
     expect(enlace).toHaveTextContent('08:00')
   })
 
@@ -189,7 +189,7 @@ describe('ProximoEntrenamiento', () => {
     montar()
 
     const enlace = await screen.findByRole('link', { name: /Sub 16/ })
-    expect(enlace.textContent).toBe('Sub 16miércoles 18 de marzo de 2026')
+    expect(enlace.textContent).toBe('Sub 16Wednesday, March 18, 2026')
   })
 
   it.each([
@@ -200,8 +200,8 @@ describe('ProximoEntrenamiento', () => {
 
     montar()
 
-    expect(await screen.findByText('No hay entrenamientos planificados.')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Crear uno en el calendario' })).toHaveAttribute('href', '/calendario')
+    expect(await screen.findByText('No planned practices yet.')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Create one in the calendar' })).toHaveAttribute('href', '/calendario')
     expect(screen.getAllByRole('link')).toHaveLength(1)
   })
 
@@ -210,7 +210,7 @@ describe('ProximoEntrenamiento', () => {
 
     montar()
 
-    await screen.findByText('No hay entrenamientos planificados.')
+    await screen.findByText('No planned practices yet.')
     expect(pedidos.map((p) => `${p.metodo} ${p.ruta}`)).toEqual([RANGO])
   })
 
@@ -226,7 +226,7 @@ describe('ProximoEntrenamiento', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Falló la consulta')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
 
     expect(await screen.findByRole('link', { name: /Sub 16/ })).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
@@ -247,15 +247,15 @@ describe('ProximoEntrenamiento', () => {
 
     montar()
 
-    const miniatura1 = await screen.findByRole('img', { name: 'Cancha de Saque flotado' })
+    const miniatura1 = await screen.findByRole('img', { name: 'Court diagram for Saque flotado' })
     expect(miniatura1.querySelectorAll('[data-elemento]')).toHaveLength(1)
     expect(miniatura1.querySelectorAll('[data-trayectoria]')).toHaveLength(1)
     expect(screen.getByText('Saque flotado')).toBeInTheDocument()
 
-    expect(screen.getByRole('img', { name: 'Cancha de Recepción en pareja' })).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'Court diagram for Recepción en pareja' })).toBeInTheDocument()
     expect(screen.getByText('Recepción en pareja')).toBeInTheDocument()
 
-    expect(screen.queryByRole('img', { name: 'Cancha de Charla inicial' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('img', { name: 'Court diagram for Charla inicial' })).not.toBeInTheDocument()
     expect(screen.queryByText('Charla inicial')).not.toBeInTheDocument()
     expect(screen.getAllByRole('link')).toHaveLength(2)
   })
@@ -269,14 +269,14 @@ describe('ProximoEntrenamiento', () => {
     montar()
 
     expect(await screen.findByRole('link', { name: /Mayores/ })).toHaveAttribute('href', '/entrenamientos/11')
-    expect(screen.getByRole('link', { name: 'Abrir en la cancha' })).toHaveAttribute('href', '/entrenamientos/11/cancha')
+    expect(screen.getByRole('link', { name: 'Open Court Mode' })).toHaveAttribute('href', '/entrenamientos/11/cancha')
     expect(screen.queryByRole('img')).not.toBeInTheDocument()
     expect(screen.queryByText('Elongación')).not.toBeInTheDocument()
   })
 
   it('si falla la carga del detalle, conserva los datos y accesos sin mostrar alerta', async () => {
     apiFalsa({
-      [RANGO]: json([entrenamiento({ id: 12, equipoNombre: 'Sub 18', hora: '19:00', objetivo: 'Defensa' })]),
+      [RANGO]: json([entrenamiento({ id: 12, equipoNombre: 'Sub 18', hora: '19:00', objetivo: 'Defense' })]),
       'GET /api/entrenamientos/12': problema(500, 'Internal Server Error', 'Falló el detalle'),
     })
 
@@ -285,8 +285,8 @@ describe('ProximoEntrenamiento', () => {
     const enlace = await screen.findByRole('link', { name: /Sub 18/ })
     expect(enlace).toHaveAttribute('href', '/entrenamientos/12')
     expect(enlace).toHaveTextContent('19:00')
-    expect(enlace).toHaveTextContent('Defensa')
-    expect(screen.getByRole('link', { name: 'Abrir en la cancha' })).toHaveAttribute('href', '/entrenamientos/12/cancha')
+    expect(enlace).toHaveTextContent('Defense')
+    expect(screen.getByRole('link', { name: 'Open Court Mode' })).toHaveAttribute('href', '/entrenamientos/12/cancha')
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     expect(screen.queryByRole('img')).not.toBeInTheDocument()
   })
@@ -307,7 +307,7 @@ describe('ProximoEntrenamiento', () => {
 
     montar()
 
-    expect(await screen.findByRole('img', { name: 'Cancha de Ataque por 4' })).toBeInTheDocument()
+    expect(await screen.findByRole('img', { name: 'Court diagram for Ataque por 4' })).toBeInTheDocument()
     expect(screen.getByText('Ataque por 4')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Primero/ })).toHaveAttribute('href', '/entrenamientos/20')
     expect(screen.getByRole('link', { name: /Segundo/ })).toHaveAttribute('href', '/entrenamientos/21')
@@ -321,14 +321,14 @@ describe('ProximoEntrenamiento', () => {
         completo({ id: 30 }, [
           bloqueLibre(401, 'Entrada en calor'),
           bloqueEjercicio(402, 'Saque flotado'),
-          { ...bloqueEjercicio(403, 'Defensa'), duracionMinutos: 20 },
+          { ...bloqueEjercicio(403, 'Defense'), duracionMinutos: 20 },
         ]),
       ),
     })
 
     montar()
 
-    expect(await screen.findByText('Tiempo total: 45 min')).toBeInTheDocument()
+    expect(await screen.findByText('Total time: 45 min')).toBeInTheDocument()
     expect(screen.getByText('15 min')).toBeInTheDocument()
     expect(screen.getByText('20 min')).toBeInTheDocument()
     expect(screen.queryByText('10 min')).not.toBeInTheDocument()
@@ -339,15 +339,15 @@ describe('ProximoEntrenamiento', () => {
     apiFalsa({
       [RANGO]: json([entrenamiento({ id: 31 }), entrenamiento({ id: 32 })]),
       'GET /api/entrenamientos/31': json(
-        completo({ id: 31 }, [bloqueEjercicio(501, 'Saque'), sinDuracion(502, 'Juego')]),
+        completo({ id: 31 }, [bloqueEjercicio(501, 'Serve'), sinDuracion(502, 'Game Play')]),
       ),
-      'GET /api/entrenamientos/32': json(completo({ id: 32 }, [sinDuracion(503, 'Bloqueo')])),
+      'GET /api/entrenamientos/32': json(completo({ id: 32 }, [sinDuracion(503, 'Blocking')])),
     })
 
     montar()
 
-    expect(await screen.findByText('Tiempo total: 15 min (1 bloque sin duración)')).toBeInTheDocument()
-    expect(await screen.findByText('Bloqueo')).toBeInTheDocument()
-    expect(screen.getAllByText(/Tiempo total/)).toHaveLength(1)
+    expect(await screen.findByText('Total time: 15 min (1 block without duration)')).toBeInTheDocument()
+    expect(await screen.findByText('Blocking')).toBeInTheDocument()
+    expect(screen.getAllByText(/Total time/)).toHaveLength(1)
   })
 })
