@@ -2,6 +2,13 @@
 
 Una entrada breve por sesión de trabajo, escrita con `/cierre`. La más nueva va primero.
 
+## 2026-12-20 — T46. Preparar el servidor y primera instalación
+
+- **Objetivo:** medir memoria libre, disco libre y puertos ocupados en el servidor, y hacer la primera instalación de `voley-coach-prod` sin acceso desde internet (decisiones 63, 65 y 66).
+- **Resultado:** con autorización del usuario se hizo `git push origin desarrollo` (`2b89c83..c7cc3b9`) y se instaló en `servidor` (`jano@100.85.93.121`): creada Deploy Key dedicada de solo lectura `~/.ssh/id_ed25519_voley` con alias `Host github-voley` en `~/.ssh/config` (sin tocar `id_ed25519` de `janogar/appGym`), clonado `desarrollo` en `~/voley-coach`, creado `.env` (`chmod 600`, `DB_PASSWORD` y `JWT_SECRET` aleatorios con `openssl rand -base64 48`, `PUERTO=8082`, `ADMIN_EMAIL`/`ADMIN_PASSWORD` vacíos) y levantado con `./scripts/actualizar.sh --sin-pull`. Mediciones: RAM disponible 6.6 GiB antes / 6.2 GiB después (9.6 GiB totales); disco `/` 57 G libres (46 %) antes / 55 G (47 %) después (109 G totales); puerto `8082` libre (ahora usado por la app), `8443` y `10000` libres para T47, `443` en uso por Funnel de `app-entrenamiento` (`127.0.0.1:8081`). Sin cambios de código en el repo local. Commit `docs: cierre de sesión 2026-12-20`.
+- **Verificaciones:** en el servidor `voley-coach-prod-postgres-1` (`5432/tcp` interno, sin puertos al host) y `voley-coach-prod-app-1` (`127.0.0.1:8082->8082/tcp`, confirmado con `docker ps` y `ss -tuln`) saludables, `http://127.0.0.1:8082/actuator/health` devolvió `UP`, 12 tablas de la app con 0 filas y 7 migraciones Flyway aplicadas, `tailscale funnel status` intacto. Localmente `./mvnw clean test` en verde (172 tests del backend).
+- **Pendientes:** ninguno.
+
 ## 2026-12-20 — T45. Script de actualización y guía de despliegue
 
 - **Objetivo:** crear el script manual de actualización (probado en la Mac) y la guía de despliegue con los pasos de instalación y operación (decisiones 63 y 65).

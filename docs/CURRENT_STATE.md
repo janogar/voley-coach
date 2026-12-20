@@ -2,14 +2,14 @@
 
 En qué punto está el proyecto. Se actualiza al cerrar cada tarea, en el mismo commit.
 
-**Última actualización:** 2026-12-20, se cerró T45 (script de actualización y guía de despliegue). Siguiente: T46.
+**Última actualización:** 2026-12-20, se cerró T46 (preparación del servidor y primera instalación). Siguiente: T47.
 
 ## Resumen
 
 - **Paso actual:** 6 (publicación en el servidor).
-- **Tarea actual:** T46, preparar el servidor y primera instalación (ver `NEXT_ACTION.md`).
-- **Rama de trabajo:** `desarrollo`. Repositorio privado `janogar/voley-coach` conectado como `origin`; todavía no se subió nada.
-- **Tests:** 172 del backend en verde en `./mvnw clean test` (2026-12-20, T45); 463 de Vitest en verde (en `./mvnw clean verify`) y `npm run lint` sin errores (2026-12-19, T40; sin cambios en `web/` desde entonces).
+- **Tarea actual:** T47, publicar con Tailscale Funnel y comprobar el acceso por HTTPS (ver `NEXT_ACTION.md`).
+- **Rama de trabajo:** `desarrollo`. Repositorio privado `janogar/voley-coach` conectado como `origin` (subido hasta T45, `c7cc3b9`) y clonado en el servidor (`~/voley-coach`).
+- **Tests:** 172 del backend en verde en `./mvnw clean test` (2026-12-20, T46); 463 de Vitest en verde (en `./mvnw clean verify`) y `npm run lint` sin errores (2026-12-19, T40; sin cambios en `web/` desde entonces).
 
 ## Hoja de ruta
 
@@ -31,7 +31,7 @@ Aprobadas el 2026-12-19, con las decisiones 61 a 66.
 - [x] **T43.** Borrado diario de los refresh tokens vencidos o revocados (decisión 62). Hecho: `@EnableScheduling` en `VoleyCoachApplication`, consulta única `borrarVencidosORevocados` en `RefreshTokenRepository` y método `limpiarVencidosORevocados()` programado a las 04:00 `America/Argentina/Buenos_Aires` en `RefreshTokenService`, conservando los vigentes y los reemplazados todavía vigentes sin revocar (decisión 19); 3 tests nuevos en `RefreshTokenServiceTest`.
 - [x] **T44.** Imagen y compose del servidor (decisión 63). Hecho: `Dockerfile` multi-etapa (build JDK 21 noble con `libatomic1` y runtime JRE 21 alpine sin root y con `HEALTHCHECK` a `/actuator/health`), `.dockerignore`, `docker-compose.prod.yml` (`voley-coach-prod`, `postgres:18` sin puerto publicado, `app` solo en `127.0.0.1:${PUERTO:-8082}:8082` exigiendo `DB_PASSWORD` y `JWT_SECRET`) y `.env.example`, probados y limpiados en la Mac.
 - [x] **T45.** Script de actualización, probado en la Mac, y guía de despliegue (decisión 63). Hecho: `scripts/actualizar.sh` (ejecutable, valida `.env` y `docker-compose.prod.yml`, `git pull --ff-only` opcional con `--sin-pull`, `up -d --build` y espera `/actuator/health` = `UP` mostrando estado y logs si falla; probado y limpiado en la Mac) y `docs/DESPLIEGUE.md` (instalación, `.env`, actualización manual, logs/salud, Tailscale Funnel en T47 y sin copias de seguridad según decisión 65).
-- [ ] **T46.** Preparar el servidor: medir memoria y disco libres, ver qué puertos están ocupados y hacer la primera instalación, todavía sin acceso desde internet. Pide permiso para entrar al servidor y el código subido a GitHub; el push lo hace el usuario.
+- [x] **T46.** Preparar el servidor: medir memoria y disco libres, ver qué puertos están ocupados y hacer la primera instalación, todavía sin acceso desde internet. Hecho: RAM disponible 6.6 GiB antes / 6.2 GiB después (9.6 GiB totales), disco `/` 57 G libres (46 %) antes / 55 G (47 %) después (109 G totales), `8082`/`8443`/`10000` libres y `443` ocupado por Funnel de `app-entrenamiento` (`127.0.0.1:8081`); Deploy Key dedicada de solo lectura `github-voley` (`~/.ssh/id_ed25519_voley`, sin tocar `appGym`), repo clonado en `~/voley-coach`, `.env` (`600`), base vacía (12 tablas con 0 filas y 7 migraciones Flyway) y `voley-coach-prod` saludable escuchando solo en `127.0.0.1:8082` (`UP`), con PostgreSQL sin puertos al host.
 - [ ] **T47.** Publicar con Tailscale Funnel (decisiones 20 y 64) y comprobar el acceso por HTTPS. Pide permiso para entrar al servidor.
 - [ ] **T48.** Cierre del paso 6: prueba en la tablet con la dirección real (instalar, entrar, modo cancha y registro sin conexión) y reinicio del servidor. Pide permiso para entrar al servidor.
 
@@ -61,6 +61,7 @@ Aprobadas el 2026-12-19, con las decisiones 61 a 66.
 - En `web/src/Inicio.test.tsx`, el caso 'el logout falla' deja `voley_coach_logout_pendiente` en `localStorage` para los tests siguientes del mismo archivo; conviene limpiar `localStorage` en `web/src/test/setup.ts` o en el test.
 - Al correr `./mvnw clean verify`, algunos tests de Vitest (`Inicio.test.tsx`, `Calendario.test.tsx`) pueden fallar de forma intermitente por el timeout por defecto de 5000 ms bajo carga en paralelo, aunque pasan corriendo `npm test` directo.
 - En modo sin conexión, al abrir `/entrenamientos/:id/registro`, `Marco` sigue mostrando los enlaces de navegación online (que al tocarlos redirigen a `/` por `RequiereSesion`).
+- `npm ci` durante el build informa 4 vulnerabilidades moderadas en dependencias de `web/`.
 
 ### Se dejan así
 
