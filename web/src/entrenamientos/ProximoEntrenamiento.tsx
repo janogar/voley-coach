@@ -1,6 +1,7 @@
 import {
   Alert,
   Anchor,
+  Badge,
   Box,
   Button,
   Card,
@@ -12,15 +13,16 @@ import {
   Title,
   UnstyledButton,
 } from '@mantine/core'
-import { Play, RotateCw } from 'lucide-react'
+import { Calendar, Clock, Play, RotateCw, Timer } from 'lucide-react'
 import { useCallback, useEffect, useId, useState } from 'react'
 import { Link } from 'react-router'
 
 import { pedir } from '../api/cliente'
 import { detalleDe } from '../api/errores'
 import { MiniaturaCancha } from '../editor/MiniaturaCancha'
-import { trasGuardar } from './guardadoPendiente'
+import { colorDeEquipo } from '../ui/colores'
 import { fechaLarga, hoy, sumarDias } from './fechas'
+import { trasGuardar } from './guardadoPendiente'
 import type { Bloque, EntrenamientoCompleto, EntrenamientoResumen } from './tipos'
 
 /** El tiempo total de todos los bloques, también los libres; null si ninguno tiene duración. */
@@ -81,7 +83,7 @@ export function ProximoEntrenamiento() {
   }, [])
 
   return (
-    <Stack component="section" aria-labelledby={id} w="100%">
+    <Stack component="section" aria-labelledby={id} w="100%" gap="sm">
       <Title order={2} size="h3" id={id}>
         Next practice
       </Title>
@@ -101,33 +103,71 @@ export function ProximoEntrenamiento() {
       ) : proximos === null ? (
         <Loader aria-label="Loading practices" />
       ) : proximos.length === 0 ? (
-        <>
-          <Text>No planned practices yet.</Text>
-          <Anchor component={Link} to="/calendario" style={{ alignSelf: 'flex-start' }}>
-            Create one in the calendar
-          </Anchor>
-        </>
+        <Card withBorder padding="lg">
+          <Stack gap="xs" align="flex-start">
+            <Text c="dimmed">No planned practices yet.</Text>
+            <Anchor component={Link} to="/calendario" fw={600}>
+              Create one in the calendar
+            </Anchor>
+          </Stack>
+        </Card>
       ) : (
         proximos.map((e) => {
           const bloques = detalles[e.id] ?? []
           const ejercicios = bloques.filter((b) => b.tipo === 'EJERCICIO')
           const duracion = textoDuracion(bloques)
+          const acento = colorDeEquipo(e.equipoId)
           return (
-            <Card key={e.id} withBorder shadow="sm" padding="lg" w="100%" style={{ minWidth: 0 }}>
+            <Card
+              key={e.id}
+              withBorder
+              padding="lg"
+              w="100%"
+              className="vc-card-interactiva"
+              style={{ minWidth: 0, borderTop: '3px solid var(--mantine-primary-color-filled)' }}
+            >
               <Stack gap="md">
-                <Group justify="space-between" align="flex-start" gap="sm" wrap="wrap">
+                <Group justify="space-between" align="flex-start" gap="md" wrap="wrap">
                   <UnstyledButton
                     component={Link}
                     to={`/entrenamientos/${e.id}`}
                     style={{ flex: 1, minWidth: 0 }}
                   >
-                    <Stack gap={2}>
-                      <Text fw={700} size="lg" style={{ overflowWrap: 'anywhere' }}>
-                        {e.equipoNombre}
-                      </Text>
-                      <Text size="sm">{fechaLarga(e.fecha)}</Text>
-                      {e.hora !== null && <Text size="sm">{e.hora}</Text>}
-                      {duracion !== null && <Text size="sm">{duracion}</Text>}
+                    <Stack gap="xs">
+                      <Group gap="xs" wrap="wrap">
+                        <span className="vc-dot" style={{ backgroundColor: acento.hex }} aria-hidden="true" />
+                        <Text fw={800} size="xl" style={{ overflowWrap: 'anywhere', letterSpacing: '-0.02em' }}>
+                          {e.equipoNombre}
+                        </Text>
+                      </Group>
+                      <Group gap="xs" wrap="wrap">
+                        <Badge
+                          variant="default"
+                          size="md"
+                          leftSection={<Calendar size={12} aria-hidden="true" />}
+                        >
+                          {fechaLarga(e.fecha)}
+                        </Badge>
+                        {e.hora !== null && (
+                          <Badge
+                            variant="default"
+                            size="md"
+                            leftSection={<Clock size={12} aria-hidden="true" />}
+                          >
+                            {e.hora}
+                          </Badge>
+                        )}
+                        {duracion !== null && (
+                          <Badge
+                            variant="light"
+                            color="teal"
+                            size="md"
+                            leftSection={<Timer size={12} aria-hidden="true" />}
+                          >
+                            {duracion}
+                          </Badge>
+                        )}
+                      </Group>
                       {e.objetivo !== null && (
                         <Text size="sm" c="dimmed" style={{ overflowWrap: 'anywhere' }}>
                           {e.objetivo}
@@ -135,35 +175,51 @@ export function ProximoEntrenamiento() {
                       )}
                     </Stack>
                   </UnstyledButton>
-                  <Button
-                    component={Link}
-                    to={`/entrenamientos/${e.id}/cancha`}
-                    variant="filled"
-                    size="sm"
-                    leftSection={<Play size={16} aria-hidden="true" />}
-                  >
-                    Open Court Mode
-                  </Button>
+                  <Group gap="xs" wrap="wrap" align="center">
+                    <Badge variant="light" color={acento.color} size="lg">
+                      Planned
+                    </Badge>
+                    <Button
+                      component={Link}
+                      to={`/entrenamientos/${e.id}/cancha`}
+                      variant="filled"
+                      size="md"
+                      leftSection={<Play size={16} aria-hidden="true" />}
+                    >
+                      Open Court Mode
+                    </Button>
+                  </Group>
                 </Group>
                 {ejercicios.length > 0 && (
                   <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }} spacing="sm">
                     {ejercicios.map((b) => (
-                      <Stack key={b.id} gap={4}>
-                        <Box style={{ borderRadius: 'var(--mantine-radius-sm)', overflow: 'hidden' }}>
-                          <MiniaturaCancha
-                            dibujo={b.ejercicio?.dibujo ?? null}
-                            etiqueta={`Court diagram for ${b.titulo}`}
-                          />
-                        </Box>
-                        <Text size="sm" fw={500} style={{ overflowWrap: 'anywhere' }}>
-                          {b.titulo}
-                        </Text>
-                        {b.duracionMinutos !== null && (
-                          <Text size="sm" c="dimmed">
-                            {b.duracionMinutos} min
-                          </Text>
-                        )}
-                      </Stack>
+                      <Box key={b.id} className="vc-panel-suave" p="xs">
+                        <Stack gap={6}>
+                          <Box
+                            style={{
+                              borderRadius: 'var(--mantine-radius-sm)',
+                              overflow: 'hidden',
+                              border: '1px solid var(--mantine-color-default-border)',
+                              lineHeight: 0,
+                            }}
+                          >
+                            <MiniaturaCancha
+                              dibujo={b.ejercicio?.dibujo ?? null}
+                              etiqueta={`Court diagram for ${b.titulo}`}
+                            />
+                          </Box>
+                          <Group justify="space-between" gap="xs" wrap="nowrap">
+                            <Text size="sm" fw={600} style={{ overflowWrap: 'anywhere' }}>
+                              {b.titulo}
+                            </Text>
+                            {b.duracionMinutos !== null && (
+                              <Text size="xs" c="dimmed" fw={600} style={{ flexShrink: 0 }}>
+                                {b.duracionMinutos} min
+                              </Text>
+                            )}
+                          </Group>
+                        </Stack>
+                      </Box>
                     ))}
                   </SimpleGrid>
                 )}

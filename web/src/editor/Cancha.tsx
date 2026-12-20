@@ -877,6 +877,22 @@ export function Cancha({
             stroke="#ffffff"
             strokeWidth={2}
           />
+          {Array.from({ length: 9 }, (_, i) => {
+            const altoCancha = canchaFin.y - canchaInicio.y
+            const franja = altoCancha / 18
+            return (
+              <Rect
+                key={`duela-${i}`}
+                name="duela"
+                x={canchaInicio.x + 1}
+                y={canchaInicio.y + franja * (i * 2)}
+                width={Math.max(0, canchaFin.x - canchaInicio.x - 2)}
+                height={franja}
+                fill="rgba(180, 120, 48, 0.05)"
+                listening={false}
+              />
+            )
+          })}
           {grillaActiva && (
             <Group name="grilla" listening={false}>
               {Array.from(
@@ -945,6 +961,24 @@ export function Cancha({
             y={redFin.y}
             radius={Math.max(3, escala * 0.12)}
             fill="#1e293b"
+            listening={false}
+          />
+          <Circle
+            x={canchaInicio.x + 1}
+            y={redInicio.y}
+            radius={Math.max(2.4, escala * 0.13)}
+            fill="#ef4444"
+            stroke="#ffffff"
+            strokeWidth={1.2}
+            listening={false}
+          />
+          <Circle
+            x={canchaFin.x - 1}
+            y={redInicio.y}
+            radius={Math.max(2.4, escala * 0.13)}
+            fill="#ef4444"
+            stroke="#ffffff"
+            strokeWidth={1.2}
             listening={false}
           />
         </Layer>

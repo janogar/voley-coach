@@ -2,9 +2,11 @@ import {
   Alert,
   Anchor,
   Badge,
+  Box,
   Button,
   Card,
   Container,
+  Grid,
   Group,
   Loader,
   NumberInput,
@@ -14,7 +16,7 @@ import {
   Textarea,
   Title,
 } from '@mantine/core'
-import { Check, RotateCw, Undo2 } from 'lucide-react'
+import { Check, Lock, RotateCw, Undo2 } from 'lucide-react'
 import { useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
 
@@ -32,6 +34,7 @@ import type {
 import { milisegundosAMinutosReales } from '../entrenamientos/useCronometroBloques'
 import { NOMBRES_PUESTO } from '../equipos/textos'
 import type { Puesto } from '../equipos/tipos'
+import { estiloDePuesto } from '../ui/colores'
 import {
   actualizarRegistroEnCopiaLocal,
   aplicarPendienteARegistro,
@@ -942,98 +945,114 @@ function RegistroActivo({ id }: { id: number }) {
   const borradorValido = esValido(borrador)
   const badge = BADGE_ESTADO[cabecera.estado]
   const sinAccionEstado = cambiandoEstado || estadoGuardado === 'invalido' || estadoGuardado === 'conflicto'
+  const tonoEstado =
+    estadoGuardado === 'error' || estadoGuardado === 'conflicto'
+      ? 'error'
+      : estadoGuardado === 'pendiente' || estadoGuardado === 'invalido' || estadoGuardado === 'local'
+        ? 'warn'
+        : estadoGuardado === 'guardando'
+          ? 'muted'
+          : 'ok'
 
   return (
-    <Container size="lg" py="md">
-      <Stack>
+    <Container size="xl" py="md">
+      <Stack gap="lg">
         <Group gap="md">
           {esModoOffline ? (
             <>
-              <Anchor component={Link} to="/">
+              <Anchor component={Link} to="/" fw={600} size="sm">
                 Back to downloaded practices
               </Anchor>
-              <Anchor component={Link} to={`/entrenamientos/${id}/cancha`}>
+              <Anchor component={Link} to={`/entrenamientos/${id}/cancha`} fw={600} size="sm">
                 Open Court Mode
               </Anchor>
             </>
           ) : (
             <>
-              <Anchor component={Link} to={`/entrenamientos/${id}`}>
+              <Anchor component={Link} to={`/entrenamientos/${id}`} fw={600} size="sm">
                 Back to practice plan
               </Anchor>
-              <Anchor component={Link} to="/calendario">
+              <Anchor component={Link} to="/calendario" fw={600} size="sm">
                 Back to Calendar
               </Anchor>
             </>
           )}
         </Group>
 
-        <Group justify="space-between" align="flex-start" wrap="wrap">
-          <Stack gap={4}>
-            <Group gap="sm">
-              <Title order={1}>{`Session Log — ${cabecera.equipoNombre}`}</Title>
-              <Badge color={badge.color}>{badge.texto}</Badge>
-            </Group>
-            <Text c="dimmed">
-              {cabecera.hora !== null ? `${fechaLarga(cabecera.fecha)} · ${cabecera.hora}` : fechaLarga(cabecera.fecha)}
-            </Text>
-            {cabecera.objetivo !== null && <Text>{cabecera.objetivo}</Text>}
-          </Stack>
-
-          {!cancelado && (
-            <Group gap="xs">
-              <Text
-                size="sm"
-                c={estadoGuardado === 'error' || estadoGuardado === 'conflicto' ? 'red' : 'dimmed'}
-                role="status"
-              >
-                {TEXTO_ESTADO_GUARDADO[estadoGuardado]}
+        <Card withBorder padding="lg">
+          <Group justify="space-between" align="flex-start" wrap="wrap" gap="md">
+            <Stack gap={4}>
+              <Text className="vc-eyebrow">Practice log & attendance</Text>
+              <Group gap="sm" wrap="wrap">
+                <Title order={1} fz={{ base: 24, sm: 32 }}>
+                  {`Session Log — ${cabecera.equipoNombre}`}
+                </Title>
+                <Badge color={badge.color} variant="light" size="lg">
+                  {badge.texto}
+                </Badge>
+              </Group>
+              <Text c="dimmed" fw={500}>
+                {cabecera.hora !== null ? `${fechaLarga(cabecera.fecha)} · ${cabecera.hora}` : fechaLarga(cabecera.fecha)}
               </Text>
-              {estadoGuardado === 'error' && (
-                <Button
-                  size="xs"
-                  variant="default"
-                  leftSection={<RotateCw size={14} aria-hidden="true" />}
-                  onClick={() => void guardar()}
+              {cabecera.objetivo !== null && <Text size="sm">{cabecera.objetivo}</Text>}
+            </Stack>
+
+            {!cancelado && (
+              <Group gap="xs" wrap="wrap">
+                <Text
+                  component="span"
+                  className="vc-pill-estado"
+                  data-tone={tonoEstado}
+                  role="status"
                 >
-                  Retry
-                </Button>
-              )}
-              {cabecera.estado === 'PLANIFICADO' ? (
-                <Button
-                  color="green"
-                  size="sm"
-                  leftSection={<Check size={16} aria-hidden="true" />}
-                  loading={cambiandoEstado}
-                  disabled={sinAccionEstado}
-                  onClick={() => cambiarEstado(true)}
-                >
-                  Mark as completed
-                </Button>
-              ) : (
-                <Button
-                  variant="default"
-                  size="sm"
-                  leftSection={<Undo2 size={16} aria-hidden="true" />}
-                  loading={cambiandoEstado}
-                  disabled={sinAccionEstado}
-                  onClick={() => cambiarEstado(false)}
-                >
-                  Reopen as planned
-                </Button>
-              )}
-            </Group>
-          )}
-        </Group>
+                  {TEXTO_ESTADO_GUARDADO[estadoGuardado]}
+                </Text>
+                {estadoGuardado === 'error' && (
+                  <Button
+                    size="xs"
+                    variant="default"
+                    leftSection={<RotateCw size={14} aria-hidden="true" />}
+                    onClick={() => void guardar()}
+                  >
+                    Retry
+                  </Button>
+                )}
+                {cabecera.estado === 'PLANIFICADO' ? (
+                  <Button
+                    color="green"
+                    size="sm"
+                    leftSection={<Check size={16} aria-hidden="true" />}
+                    loading={cambiandoEstado}
+                    disabled={sinAccionEstado}
+                    onClick={() => cambiarEstado(true)}
+                  >
+                    Mark as completed
+                  </Button>
+                ) : (
+                  <Button
+                    variant="default"
+                    size="sm"
+                    leftSection={<Undo2 size={16} aria-hidden="true" />}
+                    loading={cambiandoEstado}
+                    disabled={sinAccionEstado}
+                    onClick={() => cambiarEstado(false)}
+                  >
+                    Reopen as planned
+                  </Button>
+                )}
+              </Group>
+            )}
+          </Group>
+        </Card>
 
         {cancelado && (
-          <Alert color="gray" title="Canceled practice">
+          <Alert color="gray" radius="lg" title="Canceled practice">
             This practice is canceled. The session log is read-only and cannot be modified.
           </Alert>
         )}
 
         {estadoGuardado === 'conflicto' && (
-          <Alert color="red" role="alert" title="Another device saved this session log">
+          <Alert color="red" radius="lg" role="alert" title="Another device saved this session log">
             <Stack gap="xs">
               <Text size="sm">
                 Auto-save was paused to avoid overwriting changes. Choose which version to keep in full (they are
@@ -1066,175 +1085,241 @@ function RegistroActivo({ id }: { id: number }) {
         )}
 
         {errorGuardado !== null && (
-          <Alert color="red" role="alert">
+          <Alert color="red" radius="lg" role="alert">
             {errorGuardado}
           </Alert>
         )}
 
-        <Title order={2} size="h3">
-          Blocks
-        </Title>
+        <Grid gap="lg" align="flex-start">
+          <Grid.Col span={{ base: 12, lg: 5 }}>
+            <Stack gap="md">
+              <Box className="vc-panel-suave" p="md">
+                <Stack gap="sm">
+                  <Group justify="space-between" align="center">
+                    <Title order={2} size="h4">
+                      Blocks
+                    </Title>
+                    <Text className="vc-section-label">Actual minutes</Text>
+                  </Group>
 
-        {borrador.bloques.length === 0 && <Text>This practice has no blocks.</Text>}
+                  {borrador.bloques.length === 0 && <Text c="dimmed">This practice has no blocks.</Text>}
 
-        {borrador.bloques.map((b, i) => (
-          <Card key={b.bloqueId} withBorder role="group" aria-label={`Block ${i + 1}: ${b.titulo}`}>
-            <Stack gap="xs">
-              <Group justify="space-between" align="center" wrap="wrap">
-                <Group gap="xs">
-                  <Title order={3} size="h4">
-                    {b.titulo}
-                  </Title>
-                  {b.tipo === 'LIBRE' ? (
-                    <Badge variant="outline">Free block</Badge>
-                  ) : (
-                    <Badge variant="light">Drill</Badge>
-                  )}
-                </Group>
-                <Text size="sm" c="dimmed">
-                  {b.duracionMinutos !== null ? `Planned: ${b.duracionMinutos} min` : 'No planned duration'}
-                </Text>
-              </Group>
+                  {borrador.bloques.map((b, i) => (
+                    <Card key={b.bloqueId} withBorder padding="sm" role="group" aria-label={`Block ${i + 1}: ${b.titulo}`}>
+                      <Stack gap="xs">
+                        <Group justify="space-between" align="center" wrap="wrap">
+                          <Group gap="xs">
+                            <Title order={3} size="h5" fw={700}>
+                              {b.titulo}
+                            </Title>
+                            {b.tipo === 'LIBRE' ? (
+                              <Badge variant="default" size="sm">
+                                Free block
+                              </Badge>
+                            ) : (
+                              <Badge variant="light" color="blue" size="sm">
+                                Drill
+                              </Badge>
+                            )}
+                          </Group>
+                          <Text size="xs" c="dimmed" fw={500}>
+                            {b.duracionMinutos !== null ? `Planned: ${b.duracionMinutos} min` : 'No planned duration'}
+                          </Text>
+                        </Group>
 
-              <Group align="flex-end" gap="lg" wrap="wrap">
-                <Switch
-                  label="Done"
-                  checked={b.hecho}
+                        <Group align="flex-end" justify="space-between" gap="md" wrap="wrap">
+                          <Switch
+                            label="Done"
+                            color="green"
+                            checked={b.hecho}
+                            disabled={cancelado}
+                            onChange={(e) => {
+                              const hecho = e.currentTarget.checked
+                              editarBloque(b.bloqueId, { hecho })
+                            }}
+                          />
+                          <NumberInput
+                            label="Actual minutes"
+                            min={0}
+                            max={MINUTOS_MAXIMOS}
+                            allowDecimal={false}
+                            allowNegative={false}
+                            clampBehavior="none"
+                            w={130}
+                            value={b.minutosReales}
+                            error={errorDeMinutos(b.minutosReales)}
+                            disabled={cancelado}
+                            onChange={(v) => editarBloque(b.bloqueId, { minutosReales: v })}
+                          />
+                        </Group>
+                      </Stack>
+                    </Card>
+                  ))}
+                </Stack>
+              </Box>
+
+              <Box className="vc-panel-suave" p="md">
+                <Textarea
+                  label="General note"
+                  placeholder="How did practice go? Focus points for next session…"
+                  maxLength={NOTA_GENERAL_MAXIMA}
+                  autosize
+                  minRows={4}
                   disabled={cancelado}
+                  value={borrador.notaGeneral}
+                  error={errorDeNotaGeneral(borrador.notaGeneral)}
                   onChange={(e) => {
-                    const hecho = e.currentTarget.checked
-                    editarBloque(b.bloqueId, { hecho })
+                    const notaGeneral = e.currentTarget.value
+                    editar((b) => ({ ...b, notaGeneral }))
                   }}
                 />
-                <NumberInput
-                  label="Actual minutes"
-                  min={0}
-                  max={MINUTOS_MAXIMOS}
-                  allowDecimal={false}
-                  allowNegative={false}
-                  clampBehavior="none"
-                  value={b.minutosReales}
-                  error={errorDeMinutos(b.minutosReales)}
-                  disabled={cancelado}
-                  onChange={(v) => editarBloque(b.bloqueId, { minutosReales: v })}
-                />
-              </Group>
+              </Box>
             </Stack>
-          </Card>
-        ))}
+          </Grid.Col>
 
-        <Textarea
-          label="General note"
-          maxLength={NOTA_GENERAL_MAXIMA}
-          autosize
-          minRows={3}
-          disabled={cancelado}
-          value={borrador.notaGeneral}
-          error={errorDeNotaGeneral(borrador.notaGeneral)}
-          onChange={(e) => {
-            const notaGeneral = e.currentTarget.value
-            editar((b) => ({ ...b, notaGeneral }))
-          }}
-        />
+          <Grid.Col span={{ base: 12, lg: 7 }}>
+            <Box className="vc-panel-suave" p="md">
+              <Stack gap="sm">
+                <Group justify="space-between" align="center" wrap="wrap" gap="xs">
+                  <Group gap="xs" wrap="wrap">
+                    <Title order={2} size="h4">
+                      Attendance & notes
+                    </Title>
+                    <Badge
+                      variant="light"
+                      color="teal"
+                      size="sm"
+                      leftSection={<Lock size={11} aria-hidden="true" />}
+                      style={{ border: '1px solid var(--vc-acento-borde)' }}
+                    >
+                      Private — hidden in Court Mode
+                    </Badge>
+                  </Group>
+                  {borrador.jugadoras.length > 0 && (
+                    <Button size="xs" variant="default" disabled={cancelado} onClick={marcarTodasPresentes}>
+                      Mark all present
+                    </Button>
+                  )}
+                </Group>
 
-        <Group justify="space-between" align="center" wrap="wrap">
-          <Title order={2} size="h3">
-            Attendance & notes
-          </Title>
-          {borrador.jugadoras.length > 0 && (
-            <Button size="xs" variant="default" disabled={cancelado} onClick={marcarTodasPresentes}>
-              Mark all present
-            </Button>
-          )}
-        </Group>
+                {borrador.jugadoras.length === 0 ? (
+                  <Text c="dimmed">No players in this session log.</Text>
+                ) : (
+                  <Stack gap="xs" role="list" aria-label="Players">
+                    {borrador.jugadoras.map((j) => {
+                      const detalle = [
+                        j.numero !== null ? `#${j.numero}` : null,
+                        j.puesto !== null ? NOMBRES_PUESTO[j.puesto] : null,
+                      ]
+                        .filter((x): x is string => x !== null)
+                        .join(' · ')
+                      const tieneNota = j.nota.trim() !== ''
+                      const errorNota = errorDeNotaJugadora(j.nota)
+                      const notaAbierta = notasAbiertas.has(j.jugadoraId)
+                      const avatar = estiloDePuesto(j.puesto)
 
-        {borrador.jugadoras.length === 0 ? (
-          <Text>No players in this session log.</Text>
-        ) : (
-          <Stack gap="xs" role="list" aria-label="Players">
-            {borrador.jugadoras.map((j) => {
-              const detalle = [
-                j.numero !== null ? `#${j.numero}` : null,
-                j.puesto !== null ? NOMBRES_PUESTO[j.puesto] : null,
-              ]
-                .filter((x): x is string => x !== null)
-                .join(' · ')
-              const tieneNota = j.nota.trim() !== ''
-              const errorNota = errorDeNotaJugadora(j.nota)
-              const notaAbierta = notasAbiertas.has(j.jugadoraId)
+                      return (
+                        <Card key={j.jugadoraId} withBorder padding="sm" role="listitem" aria-label={j.nombre}>
+                          <Stack gap="xs">
+                            <Group justify="space-between" align="center" wrap="wrap" gap="sm">
+                              <Group gap="sm" wrap="nowrap">
+                                <Box
+                                  aria-hidden="true"
+                                  style={{
+                                    width: 36,
+                                    height: 36,
+                                    borderRadius: '50%',
+                                    backgroundColor: avatar.color,
+                                    color: '#ffffff',
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    fontWeight: 800,
+                                    fontSize: avatar.inicial.length > 1 ? 11 : 13,
+                                    flexShrink: 0,
+                                  }}
+                                >
+                                  {avatar.inicial}
+                                </Box>
+                                <Stack gap={2}>
+                                  <Group gap="xs">
+                                    <Title order={3} size="h5" fw={700}>
+                                      {j.nombre}
+                                    </Title>
+                                    {!j.activa && (
+                                      <Badge color="gray" variant="light" size="xs">
+                                        Inactive
+                                      </Badge>
+                                    )}
+                                  </Group>
+                                  {detalle !== '' && (
+                                    <Text size="xs" c="dimmed" fw={500}>
+                                      {detalle}
+                                    </Text>
+                                  )}
+                                </Stack>
+                              </Group>
 
-              return (
-                <Card key={j.jugadoraId} withBorder role="listitem" aria-label={j.nombre}>
-                  <Stack gap="xs">
-                    <Group justify="space-between" align="center" wrap="wrap">
-                      <Stack gap={2}>
-                        <Group gap="xs">
-                          <Title order={3} size="h4">
-                            {j.nombre}
-                          </Title>
-                          {!j.activa && <Badge color="gray">Inactive</Badge>}
-                        </Group>
-                        {detalle !== '' && (
-                          <Text size="sm" c="dimmed">
-                            {detalle}
-                          </Text>
-                        )}
-                      </Stack>
+                              <Group gap={6} wrap="wrap">
+                                {OPCIONES_ASISTENCIA.map((opcion) => {
+                                  const seleccionada = j.asistencia === opcion.valor
+                                  return (
+                                    <Button
+                                      key={opcion.valor}
+                                      size="xs"
+                                      radius="xl"
+                                      variant={seleccionada ? 'filled' : 'default'}
+                                      color={seleccionada ? opcion.color : undefined}
+                                      aria-pressed={seleccionada}
+                                      disabled={cancelado}
+                                      onClick={() =>
+                                        editarJugadora(j.jugadoraId, {
+                                          asistencia: seleccionada ? null : opcion.valor,
+                                        })
+                                      }
+                                    >
+                                      {opcion.etiqueta}
+                                    </Button>
+                                  )
+                                })}
+                                <Button
+                                  size="xs"
+                                  radius="xl"
+                                  variant={tieneNota ? 'light' : 'default'}
+                                  color={errorNota !== null ? 'red' : undefined}
+                                  aria-expanded={notaAbierta}
+                                  onClick={() => alternarNota(j.jugadoraId)}
+                                >
+                                  {tieneNota ? 'Has note' : 'Note'}
+                                </Button>
+                              </Group>
+                            </Group>
 
-                      <Group gap="xs" wrap="wrap">
-                        {OPCIONES_ASISTENCIA.map((opcion) => {
-                          const seleccionada = j.asistencia === opcion.valor
-                          return (
-                            <Button
-                              key={opcion.valor}
-                              size="xs"
-                              variant={seleccionada ? 'filled' : 'default'}
-                              color={seleccionada ? opcion.color : undefined}
-                              aria-pressed={seleccionada}
-                              disabled={cancelado}
-                              onClick={() =>
-                                editarJugadora(j.jugadoraId, {
-                                  asistencia: seleccionada ? null : opcion.valor,
-                                })
-                              }
-                            >
-                              {opcion.etiqueta}
-                            </Button>
-                          )
-                        })}
-                        <Button
-                          size="xs"
-                          variant={tieneNota ? 'light' : 'default'}
-                          color={errorNota !== null ? 'red' : undefined}
-                          aria-expanded={notaAbierta}
-                          onClick={() => alternarNota(j.jugadoraId)}
-                        >
-                          {tieneNota ? 'Has note' : 'Note'}
-                        </Button>
-                      </Group>
-                    </Group>
-
-                    {notaAbierta && (
-                      <Textarea
-                        label={`Note for ${j.nombre}`}
-                        maxLength={NOTA_JUGADORA_MAXIMA}
-                        autosize
-                        minRows={2}
-                        disabled={cancelado}
-                        value={j.nota}
-                        error={errorNota}
-                        onChange={(e) => {
-                          const nota = e.currentTarget.value
-                          editarJugadora(j.jugadoraId, { nota })
-                        }}
-                      />
-                    )}
+                            {notaAbierta && (
+                              <Textarea
+                                label={`Note for ${j.nombre}`}
+                                maxLength={NOTA_JUGADORA_MAXIMA}
+                                autosize
+                                minRows={2}
+                                disabled={cancelado}
+                                value={j.nota}
+                                error={errorNota}
+                                onChange={(e) => {
+                                  const nota = e.currentTarget.value
+                                  editarJugadora(j.jugadoraId, { nota })
+                                }}
+                              />
+                            )}
+                          </Stack>
+                        </Card>
+                      )
+                    })}
                   </Stack>
-                </Card>
-              )
-            })}
-          </Stack>
-        )}
+                )}
+              </Stack>
+            </Box>
+          </Grid.Col>
+        </Grid>
       </Stack>
     </Container>
   )

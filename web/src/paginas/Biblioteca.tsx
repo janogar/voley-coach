@@ -1,6 +1,7 @@
 import {
   Alert,
   Badge,
+  Box,
   Button,
   Card,
   Chip,
@@ -35,6 +36,7 @@ import {
   OBJETIVOS,
 } from '../ejercicios/textos'
 import type { EjercicioResumen, Nivel, Objetivo } from '../ejercicios/tipos'
+import { colorDeObjetivo } from '../ui/colores'
 
 type Formulario = { ejercicio: EjercicioResumen | null } | null
 
@@ -101,12 +103,39 @@ export function Biblioteca() {
     setTrabajando(false)
   }
 
+  const hayFiltroActivo =
+    filtros.texto !== '' ||
+    filtros.objetivo !== '' ||
+    filtros.nivel !== '' ||
+    filtros.hastaJugadoras !== '' ||
+    filtros.materiales.length > 0
+
   return (
     <Container size="lg" py="md">
-      <Stack>
-        <Group justify="space-between">
-          <Title order={1}>Library</Title>
+      <Stack gap="lg">
+        <Group justify="space-between" align="flex-end" wrap="wrap" gap="sm">
+          <Stack gap={4}>
+            <Text className="vc-eyebrow">Visual drill library</Text>
+            <Group gap="sm" align="center" wrap="wrap">
+              <Title order={1} fz={{ base: 28, sm: 34 }}>
+                Library
+              </Title>
+              {ejercicios !== null && (
+                <Badge
+                  variant="light"
+                  color={hayFiltroActivo ? 'teal' : 'gray'}
+                  size="lg"
+                  style={hayFiltroActivo ? { border: '1px solid var(--vc-acento-borde)' } : undefined}
+                >
+                  {hayFiltroActivo
+                    ? `${visibles.length} of ${ejercicios.length}`
+                    : `${ejercicios.length} ${ejercicios.length === 1 ? 'drill' : 'drills'}`}
+                </Badge>
+              )}
+            </Group>
+          </Stack>
           <Button
+            size="md"
             leftSection={<Plus size={16} aria-hidden="true" />}
             onClick={() => setFormulario({ ejercicio: null })}
           >
@@ -114,47 +143,54 @@ export function Biblioteca() {
           </Button>
         </Group>
 
-        <Group align="flex-end">
-          <TextInput
-            label="Search"
-            leftSection={<Search size={16} aria-hidden="true" />}
-            value={filtros.texto}
-            onChange={(e) => cambiar({ texto: e.currentTarget.value })}
-          />
-          <NativeSelect
-            label="Goal"
-            value={filtros.objetivo}
-            onChange={(e) => cambiar({ objetivo: e.currentTarget.value as Objetivo | '' })}
-            data={[{ value: '', label: 'All' }, ...OBJETIVOS.map((o) => ({ value: o, label: NOMBRES_OBJETIVO[o] }))]}
-          />
-          <NativeSelect
-            label="Level"
-            value={filtros.nivel}
-            onChange={(e) => cambiar({ nivel: e.currentTarget.value as Nivel | '' })}
-            data={[{ value: '', label: 'All' }, ...NIVELES.map((n) => ({ value: n, label: NOMBRES_NIVEL[n] }))]}
-          />
-          <NumberInput
-            label="Max players"
-            min={0}
-            allowDecimal={false}
-            allowNegative={false}
-            value={filtros.hastaJugadoras}
-            onChange={(v) => cambiar({ hastaJugadoras: typeof v === 'number' ? v : '' })}
-          />
-        </Group>
+        <Card withBorder padding="md">
+          <Stack gap="sm">
+            <Group align="flex-end" wrap="wrap" gap="sm">
+              <TextInput
+                label="Search"
+                placeholder="Search by name or tag…"
+                leftSection={<Search size={16} aria-hidden="true" />}
+                value={filtros.texto}
+                onChange={(e) => cambiar({ texto: e.currentTarget.value })}
+                style={{ flex: '1 1 220px' }}
+              />
+              <NativeSelect
+                label="Goal"
+                value={filtros.objetivo}
+                onChange={(e) => cambiar({ objetivo: e.currentTarget.value as Objetivo | '' })}
+                data={[{ value: '', label: 'All' }, ...OBJETIVOS.map((o) => ({ value: o, label: NOMBRES_OBJETIVO[o] }))]}
+              />
+              <NativeSelect
+                label="Level"
+                value={filtros.nivel}
+                onChange={(e) => cambiar({ nivel: e.currentTarget.value as Nivel | '' })}
+                data={[{ value: '', label: 'All' }, ...NIVELES.map((n) => ({ value: n, label: NOMBRES_NIVEL[n] }))]}
+              />
+              <NumberInput
+                label="Max players"
+                min={0}
+                allowDecimal={false}
+                allowNegative={false}
+                w={120}
+                value={filtros.hastaJugadoras}
+                onChange={(v) => cambiar({ hastaJugadoras: typeof v === 'number' ? v : '' })}
+              />
+            </Group>
 
-        <Chip.Group multiple value={filtros.materiales} onChange={(materiales) => cambiar({ materiales })}>
-          <Group gap="xs">
-            <Text size="sm" fw={500}>
-              Equipment
-            </Text>
-            {MATERIALES.map((m) => (
-              <Chip key={m} value={m}>
-                {nombreDeMaterial(m)}
-              </Chip>
-            ))}
-          </Group>
-        </Chip.Group>
+            <Chip.Group multiple value={filtros.materiales} onChange={(materiales) => cambiar({ materiales })}>
+              <Group gap="xs" wrap="wrap">
+                <Text className="vc-section-label" mr={4}>
+                  Equipment
+                </Text>
+                {MATERIALES.map((m) => (
+                  <Chip key={m} value={m} size="xs" variant="light">
+                    {nombreDeMaterial(m)}
+                  </Chip>
+                ))}
+              </Group>
+            </Chip.Group>
+          </Stack>
+        </Card>
 
         {errorAccion !== null && (
           <Alert color="red" role="alert">
@@ -182,28 +218,57 @@ export function Biblioteca() {
 
         {ejercicios === null && errorCarga === null && <Loader aria-label="Loading" />}
 
-        {ejercicios !== null && ejercicios.length === 0 && <Text>You do not have any drills yet.</Text>}
+        {ejercicios !== null && ejercicios.length === 0 && (
+          <Card withBorder padding="xl">
+            <Text c="dimmed">You do not have any drills yet.</Text>
+          </Card>
+        )}
         {ejercicios !== null && ejercicios.length > 0 && visibles.length === 0 && (
-          <Text>No drills match your search.</Text>
+          <Card withBorder padding="xl">
+            <Text c="dimmed">No drills match your search.</Text>
+          </Card>
         )}
 
         {visibles.length > 0 && (
-          <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }}>
+          <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }} spacing="md">
             {visibles.map((e) => (
-              <Card key={e.id} withBorder>
-                <Card.Section withBorder>
-                  <MiniaturaCancha dibujo={e.miniatura} etiqueta={`Court diagram for ${e.nombre}`} />
-                </Card.Section>
-                <Stack gap="xs" mt="sm">
-                  <Title order={3} size="h4">
-                    {e.nombre}
-                  </Title>
-                  <Group gap="xs">
-                    <Badge>{NOMBRES_OBJETIVO[e.objetivo]}</Badge>
-                    <Badge variant="outline">{NOMBRES_NIVEL[e.nivel]}</Badge>
-                  </Group>
-                  <DatosEjercicio ejercicio={e} />
-                  <Group gap="xs">
+              <Card key={e.id} withBorder padding="md" className="vc-card-interactiva">
+                <Stack gap="sm" h="100%">
+                  <Box
+                    p={8}
+                    style={{
+                      borderRadius: 12,
+                      backgroundColor: 'var(--vc-superficie-suave)',
+                      border: '1px solid var(--mantine-color-default-border)',
+                    }}
+                  >
+                    <Box
+                      style={{
+                        borderRadius: 8,
+                        overflow: 'hidden',
+                        lineHeight: 0,
+                      }}
+                    >
+                      <MiniaturaCancha dibujo={e.miniatura} etiqueta={`Court diagram for ${e.nombre}`} />
+                    </Box>
+                  </Box>
+                  <Stack gap="xs" style={{ flex: 1 }}>
+                    <Title order={3} size="h4" style={{ overflowWrap: 'anywhere' }}>
+                      {e.nombre}
+                    </Title>
+                    <Group gap="xs">
+                      <Badge variant="light" color={colorDeObjetivo(e.objetivo)}>
+                        {NOMBRES_OBJETIVO[e.objetivo]}
+                      </Badge>
+                      <Badge variant="default">{NOMBRES_NIVEL[e.nivel]}</Badge>
+                    </Group>
+                    <DatosEjercicio ejercicio={e} />
+                  </Stack>
+                  <Group
+                    gap="xs"
+                    pt="xs"
+                    style={{ borderTop: '1px solid var(--mantine-color-default-border)' }}
+                  >
                     <Button
                       component={Link}
                       to={`/ejercicios/${e.id}`}
@@ -233,7 +298,7 @@ export function Biblioteca() {
                       Duplicate
                     </Button>
                     <Button
-                      variant="default"
+                      variant="subtle"
                       color="red"
                       size="xs"
                       leftSection={<Trash2 size={14} aria-hidden="true" />}

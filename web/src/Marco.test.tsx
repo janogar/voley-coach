@@ -372,4 +372,18 @@ describe('Marco', () => {
     const pie = screen.getByRole('contentinfo')
     expect(within(pie).getByRole('link', { name: 'Teams' })).toHaveAttribute('data-active', 'true')
   })
+
+  it('permite alternar entre modo claro y modo oscuro desde el encabezado', async () => {
+    apiFalsa({ 'POST /api/auth/refresh': sesionCon(jwt()) })
+    montar('/')
+
+    expect(await screen.findByText('Pantalla de inicio')).toBeInTheDocument()
+    const boton = screen.getByRole('button', { name: 'Switch to dark mode' })
+    fireEvent.click(boton)
+    expect(document.documentElement.dataset.mantineColorScheme).toBe('dark')
+    expect(screen.getByRole('button', { name: 'Switch to light mode' })).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Switch to light mode' }))
+    expect(document.documentElement.dataset.mantineColorScheme).toBe('light')
+  })
 })

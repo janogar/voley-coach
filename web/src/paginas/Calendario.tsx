@@ -4,6 +4,7 @@ import {
   Badge,
   Box,
   Button,
+  Card,
   Container,
   Group,
   Loader,
@@ -24,6 +25,7 @@ import { Link } from 'react-router'
 import { pedir } from '../api/cliente'
 import { detalleDe } from '../api/errores'
 import type { EquipoResumen } from '../equipos/tipos'
+import { colorDeEquipo } from '../ui/colores'
 import {
   diaCorto,
   diasDeLaSemana,
@@ -93,18 +95,34 @@ function Dia({
       role="group"
       aria-label={largo}
       aria-current={esHoy ? 'date' : undefined}
-      p={{ base: recortar ? 4 : 'xs', md: 6 }}
-      bd={esHoy ? '2px solid var(--mantine-primary-color-filled)' : '1px solid var(--mantine-color-default-border)'}
-      style={{ borderRadius: 'var(--mantine-radius-sm)', opacity: atenuado ? 0.55 : 1, minWidth: 0 }}
+      p={{ base: recortar ? 4 : 'xs', md: 8 }}
+      style={{
+        borderRadius: 14,
+        backgroundColor: esHoy ? 'var(--vc-acento-suave)' : 'var(--vc-superficie-suave)',
+        border: esHoy
+          ? '2px solid var(--mantine-primary-color-filled)'
+          : '1px solid var(--mantine-color-default-border)',
+        opacity: atenuado ? 0.55 : 1,
+        minWidth: 0,
+      }}
     >
       <Stack gap="xs">
-        <Group justify="space-between" wrap="nowrap" gap={recortar ? 4 : undefined}>
-          <Text size="sm" fw={esHoy ? 700 : 500}>
-            {conNombre ? `${diaCorto(dia)} ${numeroDeDia(dia)}` : numeroDeDia(dia)}
-          </Text>
+        <Group
+          justify="space-between"
+          wrap="nowrap"
+          gap={recortar ? 4 : 'xs'}
+          pb={6}
+          style={{ borderBottom: '1px solid var(--mantine-color-default-border)' }}
+        >
+          <Group gap={6} wrap="nowrap" style={{ minWidth: 0 }}>
+            <Text size="sm" fw={esHoy ? 800 : 700} c={esHoy ? 'var(--vc-acento-texto)' : undefined}>
+              {conNombre ? `${diaCorto(dia)} ${numeroDeDia(dia)}` : numeroDeDia(dia)}
+            </Text>
+          </Group>
           <ActionIcon
             variant="subtle"
             size="sm"
+            radius="md"
             aria-label={`New practice on ${largo}`}
             disabled={!puedeCrear}
             onClick={alCrear}
@@ -115,22 +133,36 @@ function Dia({
         {entrenamientos.map((e) => {
           const cancelado = e.estado === 'CANCELADO'
           const realizado = e.estado === 'REALIZADO'
+          const acento = colorDeEquipo(e.equipoId)
           return (
             <Menu key={e.id} position="bottom-start">
               <Menu.Target>
                 <UnstyledButton
                   w="100%"
-                  p={{ base: recortar ? 2 : 'xs', md: 6 }}
-                  bd="1px solid var(--mantine-color-default-border)"
-                  style={{ borderRadius: 'var(--mantine-radius-sm)', opacity: cancelado ? 0.6 : 1, minWidth: 0 }}
+                  p={{ base: recortar ? 4 : 'xs', md: 8 }}
+                  className="vc-card-interactiva"
+                  style={{
+                    borderRadius: 10,
+                    backgroundColor: 'var(--vc-superficie)',
+                    border: '1px solid var(--mantine-color-default-border)',
+                    borderLeft: `4px solid ${cancelado ? 'var(--mantine-color-gray-5)' : acento.hex}`,
+                    boxShadow: 'var(--vc-sombra-tarjeta)',
+                    opacity: cancelado ? 0.62 : 1,
+                    minWidth: 0,
+                  }}
                 >
-                  <Stack gap={2}>
+                  <Stack gap={4}>
                     {e.hora !== null && (
-                      <Text size="xs" fw={600}>
+                      <Text size="xs" fw={700}>
                         {e.hora}
                       </Text>
                     )}
-                    <Text size="sm" fz={recortar ? { base: 11, md: 'sm' } : undefined} style={{ overflowWrap: 'anywhere' }}>
+                    <Text
+                      size="sm"
+                      fw={600}
+                      fz={recortar ? { base: 11, md: 'sm' } : undefined}
+                      style={{ overflowWrap: 'anywhere' }}
+                    >
                       {e.equipoNombre}
                     </Text>
                     {e.objetivo !== null && (
@@ -151,7 +183,7 @@ function Dia({
                     )}
                     {cancelado && !recortar && (
                       <Group gap="xs">
-                        <Badge color="gray" size="xs" px={4} tt="none">
+                        <Badge color="gray" variant="light" size="xs" px={6}>
                           Canceled
                         </Badge>
                       </Group>
@@ -163,7 +195,7 @@ function Dia({
                     )}
                     {realizado && !recortar && (
                       <Group gap="xs">
-                        <Badge color="green" size="xs" px={4} tt="none">
+                        <Badge color="green" variant="light" size="xs" px={6}>
                           Completed
                         </Badge>
                       </Group>
@@ -317,10 +349,16 @@ export function Calendario() {
 
   return (
     <Container size="xl" py="md">
-      <Stack>
-        <Group justify="space-between">
-          <Title order={1}>Calendar</Title>
+      <Stack gap="lg">
+        <Group justify="space-between" align="flex-end" wrap="wrap" gap="sm">
+          <Stack gap={4}>
+            <Text className="vc-eyebrow">Weekly schedule</Text>
+            <Title order={1} fz={{ base: 28, sm: 34 }}>
+              Calendar
+            </Title>
+          </Stack>
           <Button
+            size="md"
             leftSection={<Plus size={16} aria-hidden="true" />}
             disabled={!puedeCrear}
             onClick={() => setFormulario({ original: null, fechaInicial: proponerFecha(), equipoInicial: equipoFiltrado })}
@@ -329,51 +367,53 @@ export function Calendario() {
           </Button>
         </Group>
 
-        <Group justify="space-between" align="flex-end">
-          <Group>
-            <SegmentedControl
-              value={vista}
-              onChange={(v) => setVista(v as Vista)}
+        <Card withBorder padding="md">
+          <Group justify="space-between" align="flex-end" wrap="wrap" gap="sm">
+            <Group wrap="wrap" gap="sm">
+              <SegmentedControl
+                value={vista}
+                onChange={(v) => setVista(v as Vista)}
+                data={[
+                  { label: 'Week', value: 'semana' },
+                  { label: 'Month', value: 'mes' },
+                ]}
+              />
+              <Group gap="xs">
+                <Button
+                  variant="default"
+                  leftSection={<ChevronLeft size={16} aria-hidden="true" />}
+                  aria-label={`Previous ${nombreVista}`}
+                  onClick={() => mover(-1)}
+                >
+                  Previous
+                </Button>
+                <Button variant="default" aria-label="Today" onClick={() => setFecha(hoyTexto)}>
+                  Today
+                </Button>
+                <Button
+                  variant="default"
+                  rightSection={<ChevronRight size={16} aria-hidden="true" />}
+                  aria-label={`Next ${nombreVista}`}
+                  onClick={() => mover(1)}
+                >
+                  Next
+                </Button>
+              </Group>
+            </Group>
+            <NativeSelect
+              label="Team"
+              value={equipoFiltrado === null ? '' : String(equipoFiltrado)}
+              onChange={(e) => setFiltro(e.currentTarget.value === '' ? null : Number(e.currentTarget.value))}
               data={[
-                { label: 'Week', value: 'semana' },
-                { label: 'Month', value: 'mes' },
+                { value: '', label: 'All teams' },
+                ...(equipos ?? []).map((e) => ({
+                  value: String(e.id),
+                  label: e.archivado ? `${e.nombre} (archived)` : e.nombre,
+                })),
               ]}
             />
-            <Group gap="xs">
-              <Button
-                variant="default"
-                leftSection={<ChevronLeft size={16} aria-hidden="true" />}
-                aria-label={`Previous ${nombreVista}`}
-                onClick={() => mover(-1)}
-              >
-                Previous
-              </Button>
-              <Button variant="default" aria-label="Today" onClick={() => setFecha(hoyTexto)}>
-                Today
-              </Button>
-              <Button
-                variant="default"
-                rightSection={<ChevronRight size={16} aria-hidden="true" />}
-                aria-label={`Next ${nombreVista}`}
-                onClick={() => mover(1)}
-              >
-                Next
-              </Button>
-            </Group>
           </Group>
-          <NativeSelect
-            label="Team"
-            value={equipoFiltrado === null ? '' : String(equipoFiltrado)}
-            onChange={(e) => setFiltro(e.currentTarget.value === '' ? null : Number(e.currentTarget.value))}
-            data={[
-              { value: '', label: 'All teams' },
-              ...(equipos ?? []).map((e) => ({
-                value: String(e.id),
-                label: e.archivado ? `${e.nombre} (archived)` : e.nombre,
-              })),
-            ]}
-          />
-        </Group>
+        </Card>
 
         <Title order={2} size="h3">
           {vista === 'semana' ? tituloSemana(fecha) : tituloMes(fecha)}

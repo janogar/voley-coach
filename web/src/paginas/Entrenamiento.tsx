@@ -7,16 +7,18 @@ import {
   Card,
   Container,
   Flex,
+  Grid,
   Group,
   Loader,
   NumberInput,
+  SimpleGrid,
   Stack,
   Text,
   Textarea,
   TextInput,
   Title,
 } from '@mantine/core'
-import { ClipboardCheck, Play, RotateCw } from 'lucide-react'
+import { ArrowDown, ArrowUp, ClipboardCheck, Play, Plus, RotateCw } from 'lucide-react'
 import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
 
@@ -26,6 +28,7 @@ import { nombreDeMaterial } from '../ejercicios/textos'
 import { MiniaturaCancha } from '../editor/MiniaturaCancha'
 import type { Equipo, Jugadora } from '../equipos/tipos'
 import type { EjercicioResumen } from '../ejercicios/tipos'
+import { colorDeMaterial } from '../ui/colores'
 import {
   type Armado,
   armadoDe,
@@ -492,72 +495,96 @@ function EntrenamientoActivo({ id }: { id: number }) {
   const materiales = materialesDe(armado.bloques)
   const bloqueAnimado = animando === null ? null : (armado.bloques.find((b) => b.clave === animando) ?? null)
   const sinActualizar = actualizando || estadoGuardado === 'invalido' || estadoGuardado === 'conflicto'
+  const tonoEstado =
+    estadoGuardado === 'error' || estadoGuardado === 'conflicto'
+      ? 'error'
+      : estadoGuardado === 'pendiente' || estadoGuardado === 'invalido'
+        ? 'warn'
+        : estadoGuardado === 'guardando'
+          ? 'muted'
+          : 'ok'
 
   return (
-    <Container size="lg" py="md">
-      <Stack>
-        <Anchor component={Link} to="/calendario" style={{ alignSelf: 'flex-start' }}>
+    <Container size="xl" py="md">
+      <Stack gap="lg">
+        <Anchor component={Link} to="/calendario" style={{ alignSelf: 'flex-start' }} fw={600} size="sm">
           Back to Calendar
         </Anchor>
 
-        <Group justify="space-between">
-          <Group>
-            <Title order={1}>{cabecera.equipoNombre}</Title>
-            {cabecera.estado === 'CANCELADO' && <Badge color="gray">Canceled</Badge>}
-            {soloLectura && <Badge color="green">Completed</Badge>}
-          </Group>
-          <Group gap="xs">
-            {!soloLectura && (
-              <>
-                <Text
-                  size="sm"
-                  c={estadoGuardado === 'error' || estadoGuardado === 'conflicto' ? 'red' : 'dimmed'}
-                  role="status"
-                >
-                  {TEXTO_ESTADO[estadoGuardado]}
-                </Text>
-                {estadoGuardado === 'error' && (
-                  <Button
-                    size="xs"
-                    variant="default"
-                    leftSection={<RotateCw size={14} aria-hidden="true" />}
-                    onClick={() => void guardar()}
-                  >
-                    Retry
-                  </Button>
+        <Card withBorder padding="lg">
+          <Group justify="space-between" align="center" gap="md" wrap="wrap">
+            <Stack gap={4}>
+              <Text className="vc-eyebrow">Practice plan</Text>
+              <Group gap="sm" wrap="wrap">
+                <Title order={1} fz={{ base: 26, sm: 32 }}>
+                  {cabecera.equipoNombre}
+                </Title>
+                {cabecera.estado === 'CANCELADO' && (
+                  <Badge color="gray" variant="light">
+                    Canceled
+                  </Badge>
                 )}
-              </>
-            )}
-            <Button
-              component={Link}
-              to={`/entrenamientos/${id}/registro`}
-              variant={soloLectura ? 'filled' : 'default'}
-              size="sm"
-              leftSection={<ClipboardCheck size={16} aria-hidden="true" />}
-            >
-              Open Log
-            </Button>
-            {cabecera.estado !== 'CANCELADO' && (
+                {soloLectura && (
+                  <Badge color="green" variant="light">
+                    Completed
+                  </Badge>
+                )}
+              </Group>
+            </Stack>
+            <Group gap="xs" wrap="wrap">
+              {!soloLectura && (
+                <>
+                  <Text
+                    component="span"
+                    className="vc-pill-estado"
+                    data-tone={tonoEstado}
+                    role="status"
+                  >
+                    {TEXTO_ESTADO[estadoGuardado]}
+                  </Text>
+                  {estadoGuardado === 'error' && (
+                    <Button
+                      size="xs"
+                      variant="default"
+                      leftSection={<RotateCw size={14} aria-hidden="true" />}
+                      onClick={() => void guardar()}
+                    >
+                      Retry
+                    </Button>
+                  )}
+                </>
+              )}
               <Button
                 component={Link}
-                to={`/entrenamientos/${id}/cancha`}
-                variant={soloLectura ? 'default' : 'filled'}
+                to={`/entrenamientos/${id}/registro`}
+                variant={soloLectura ? 'filled' : 'default'}
                 size="sm"
-                leftSection={<Play size={16} aria-hidden="true" />}
+                leftSection={<ClipboardCheck size={16} aria-hidden="true" />}
               >
-                Open Court Mode
+                Open Log
               </Button>
-            )}
+              {cabecera.estado !== 'CANCELADO' && (
+                <Button
+                  component={Link}
+                  to={`/entrenamientos/${id}/cancha`}
+                  variant={soloLectura ? 'default' : 'filled'}
+                  size="sm"
+                  leftSection={<Play size={16} aria-hidden="true" />}
+                >
+                  Open Court Mode
+                </Button>
+              )}
+            </Group>
           </Group>
-        </Group>
+        </Card>
 
         {soloLectura && (
-          <Alert color="blue" title="This practice is completed">
+          <Alert color="blue" radius="lg" title="This practice is completed">
             <Group justify="space-between" align="center" wrap="wrap">
               <Text size="sm">
                 This plan is read-only. To edit it, reopen it as planned from the session log first.
               </Text>
-              <Anchor component={Link} to={`/entrenamientos/${id}/registro`} size="sm">
+              <Anchor component={Link} to={`/entrenamientos/${id}/registro`} size="sm" fw={600}>
                 Go to Session Log
               </Anchor>
             </Group>
@@ -565,7 +592,7 @@ function EntrenamientoActivo({ id }: { id: number }) {
         )}
 
         {estadoGuardado === 'conflicto' && (
-          <Alert color="red" role="alert" title="Another device saved this practice">
+          <Alert color="red" radius="lg" role="alert" title="Another device saved this practice">
             <Group justify="space-between" align="center" wrap="wrap">
               <Text size="sm">
                 Auto-save was paused to avoid overwriting saved changes. You can load the saved version
@@ -585,13 +612,13 @@ function EntrenamientoActivo({ id }: { id: number }) {
         )}
 
         {errorGuardado !== null && (
-          <Alert color="red" role="alert">
+          <Alert color="red" radius="lg" role="alert">
             {errorGuardado}
           </Alert>
         )}
 
         {errorPlantel !== null && (
-          <Alert color="red" role="alert" title="Could not load roster">
+          <Alert color="red" radius="lg" role="alert" title="Could not load roster">
             <Group justify="space-between" align="center" wrap="wrap">
               <Text size="sm">{errorPlantel}</Text>
               <Button
@@ -610,238 +637,318 @@ function EntrenamientoActivo({ id }: { id: number }) {
         )}
 
         {errorActualizar !== null && (
-          <Alert color="red" role="alert">
+          <Alert color="red" radius="lg" role="alert">
             {errorActualizar}
           </Alert>
         )}
 
-        <Group align="flex-start" grow>
-          <TextInput
-            label="Date"
-            type="date"
-            required
-            max="9999-12-31"
-            disabled={soloLectura}
-            value={armado.fecha}
-            error={errorDeFecha(armado.fecha)}
-            onChange={(e) => {
-              const fecha = e.currentTarget.value
-              editar((a) => ({ ...a, fecha }))
-            }}
-          />
-          <TextInput
-            label="Time"
-            type="time"
-            disabled={soloLectura}
-            value={armado.hora}
-            onChange={(e) => {
-              const hora = e.currentTarget.value
-              editar((a) => ({ ...a, hora }))
-            }}
-          />
-        </Group>
-        <Textarea
-          label="Goal"
-          maxLength={500}
-          autosize
-          minRows={2}
-          disabled={soloLectura}
-          value={armado.objetivo}
-          onChange={(e) => {
-            const objetivo = e.currentTarget.value
-            editar((a) => ({ ...a, objetivo }))
-          }}
-        />
-
-        <Stack gap={4}>
-          <Text fw={600}>{`Total time: ${minutos} min`}</Text>
-          {sinDuracion > 0 && (
-            <Text size="sm" c="orange">
-              {sinDuracion === 1 ? '1 block without duration' : `${sinDuracion} blocks without duration`}
-            </Text>
-          )}
-        </Stack>
-
-        <Stack gap={4}>
-          <Text fw={600}>Equipment</Text>
-          {materiales.length === 0 ? (
-            <Text size="sm">No equipment</Text>
-          ) : (
-            <Group gap="md">
-              {materiales.map((m) => (
-                <Text key={m.material} size="sm">{`${nombreDeMaterial(m.material)}: ${m.cantidad}`}</Text>
-              ))}
-            </Group>
-          )}
-          {hayBloquesSinCopia(armado.bloques) && (
-            <Text size="xs" c="dimmed">
-              Equipment from newly added drills will be included after saving.
-            </Text>
-          )}
-        </Stack>
-
-        {armado.bloques.length === 0 && <Text>This practice does not have any blocks yet.</Text>}
-
-        {armado.bloques.map((b, i) => {
-          const contenido = (
-            <Stack gap="xs" style={{ flex: 1, minWidth: 0, width: '100%' }}>
-              {b.tipo === 'LIBRE' ? (
-                <Group align="flex-start" wrap="nowrap">
-                  <TextInput
-                    label="Title"
-                    maxLength={100}
-                    disabled={soloLectura}
-                    value={b.titulo}
-                    error={errorDeTitulo(b)}
-                    style={{ flex: 1 }}
-                    onChange={(e) => editarBloque(b.clave, { titulo: e.currentTarget.value })}
-                  />
-                  <Badge variant="outline" mt={28}>
-                    Free block
-                  </Badge>
-                </Group>
-              ) : (
-                <Title order={3} size="h4">
-                  {b.titulo}
-                </Title>
-              )}
-              <NumberInput
-                label="Duration (minutes)"
-                min={1}
-                max={180}
-                allowDecimal={false}
-                allowNegative={false}
-                clampBehavior="none"
-                disabled={soloLectura}
-                value={b.duracion}
-                error={errorDeDuracion(b)}
-                onChange={(v) => editarBloque(b.clave, { duracion: v })}
-              />
-              <Textarea
-                label="Notes"
-                maxLength={4000}
-                autosize
-                minRows={2}
-                disabled={soloLectura}
-                value={b.notas}
-                onChange={(e) => editarBloque(b.clave, { notas: e.currentTarget.value })}
-              />
-              {b.ejercicio !== null && (
-                <AsignarNombres
-                  bloque={b}
-                  plantel={soloLectura ? null : plantel}
-                  alAsignar={(elementoId, jugadora) =>
-                    editar((a) => ({
-                      ...a,
-                      bloques: a.bloques.map((x) => (x.clave === b.clave ? asignar(x, elementoId, jugadora) : x)),
-                    }))
-                  }
-                />
-              )}
-              <Group gap="xs">
-                {!soloLectura && (
-                  <>
-                    <Button
-                      variant="default"
-                      size="xs"
-                      aria-label={`Move up ${b.titulo}`}
-                      disabled={i === 0}
-                      onClick={() => mover(b.clave, -1)}
-                    >
-                      Move up
-                    </Button>
-                    <Button
-                      variant="default"
-                      size="xs"
-                      aria-label={`Move down ${b.titulo}`}
-                      disabled={i === armado.bloques.length - 1}
-                      onClick={() => mover(b.clave, 1)}
-                    >
-                      Move down
-                    </Button>
-                    <Button
-                      variant="default"
-                      color="red"
-                      size="xs"
-                      aria-label={`Remove ${b.titulo}`}
-                      onClick={() => editar((a) => ({ ...a, bloques: a.bloques.filter((x) => x.clave !== b.clave) }))}
-                    >
-                      Remove
-                    </Button>
-                  </>
-                )}
-                {b.ejercicio !== null && (
-                  <Button
-                    variant="default"
-                    size="xs"
-                    aria-label={`View animation for ${b.titulo}`}
-                    onClick={() => setAnimando(b.clave)}
-                  >
-                    View animation
-                  </Button>
-                )}
-                {!soloLectura && b.ejercicioId !== null && (
-                  <Button
-                    variant="default"
-                    size="xs"
-                    aria-label={`Update ${b.titulo} from library`}
-                    disabled={sinActualizar}
-                    onClick={() => void actualizar(b.clave)}
-                  >
-                    Update from library
-                  </Button>
-                )}
-              </Group>
-            </Stack>
-          )
-          return (
-            <Card key={b.clave} withBorder role="group" aria-label={`Block ${i + 1}: ${b.titulo}`}>
-              {b.tipo === 'EJERCICIO' ? (
-                <Flex direction={{ base: 'column', sm: 'row' }} align="flex-start" gap="md">
-                  <Box
-                    w={{ base: '100%', sm: 220 }}
-                    style={{ flexShrink: 0, borderRadius: 'var(--mantine-radius-sm)', overflow: 'hidden' }}
-                  >
-                    <MiniaturaCancha
-                      dibujo={b.ejercicio !== null ? b.ejercicio.dibujo : b.miniatura}
-                      etiqueta={`Court diagram for ${b.titulo}`}
-                      jugadorasGrandes
+        <Grid gap="lg" align="flex-start">
+          <Grid.Col span={{ base: 12, lg: 8 }}>
+            <Stack gap="md">
+              <Card withBorder padding="md">
+                <Stack gap="sm">
+                  <Text className="vc-section-label">Session details</Text>
+                  <Group align="flex-start" grow>
+                    <TextInput
+                      label="Date"
+                      type="date"
+                      required
+                      max="9999-12-31"
+                      disabled={soloLectura}
+                      value={armado.fecha}
+                      error={errorDeFecha(armado.fecha)}
+                      onChange={(e) => {
+                        const fecha = e.currentTarget.value
+                        editar((a) => ({ ...a, fecha }))
+                      }}
                     />
-                  </Box>
-                  {contenido}
-                </Flex>
-              ) : (
-                contenido
+                    <TextInput
+                      label="Time"
+                      type="time"
+                      disabled={soloLectura}
+                      value={armado.hora}
+                      onChange={(e) => {
+                        const hora = e.currentTarget.value
+                        editar((a) => ({ ...a, hora }))
+                      }}
+                    />
+                  </Group>
+                  <Textarea
+                    label="Goal"
+                    maxLength={500}
+                    autosize
+                    minRows={2}
+                    disabled={soloLectura}
+                    value={armado.objetivo}
+                    onChange={(e) => {
+                      const objetivo = e.currentTarget.value
+                      editar((a) => ({ ...a, objetivo }))
+                    }}
+                  />
+                </Stack>
+              </Card>
+
+              <Text className="vc-section-label" px={4}>
+                Ordered practice blocks
+              </Text>
+
+              {armado.bloques.length === 0 && (
+                <Card withBorder padding="lg">
+                  <Text c="dimmed">This practice does not have any blocks yet.</Text>
+                </Card>
               )}
-            </Card>
-          )
-        })}
 
-        {!soloLectura && (
-          <>
-            <Group align="flex-start">
-              <Button onClick={() => setEligiendo(true)}>Add from library</Button>
-            </Group>
+              {armado.bloques.map((b, i) => {
+                const contenido = (
+                  <Stack gap="xs" style={{ flex: 1, minWidth: 0, width: '100%' }}>
+                    {b.tipo === 'LIBRE' ? (
+                      <Group align="flex-start" wrap="nowrap">
+                        <TextInput
+                          label="Title"
+                          maxLength={100}
+                          disabled={soloLectura}
+                          value={b.titulo}
+                          error={errorDeTitulo(b)}
+                          style={{ flex: 1 }}
+                          onChange={(e) => editarBloque(b.clave, { titulo: e.currentTarget.value })}
+                        />
+                        <Badge variant="default" mt={28}>
+                          Free block
+                        </Badge>
+                      </Group>
+                    ) : (
+                      <Group gap="xs" wrap="wrap" align="center">
+                        <Badge variant="light" color="teal" size="sm">
+                          {i + 1}
+                        </Badge>
+                        <Title order={3} size="h4" style={{ overflowWrap: 'anywhere' }}>
+                          {b.titulo}
+                        </Title>
+                      </Group>
+                    )}
+                    <NumberInput
+                      label="Duration (minutes)"
+                      min={1}
+                      max={180}
+                      allowDecimal={false}
+                      allowNegative={false}
+                      clampBehavior="none"
+                      disabled={soloLectura}
+                      w={180}
+                      value={b.duracion}
+                      error={errorDeDuracion(b)}
+                      onChange={(v) => editarBloque(b.clave, { duracion: v })}
+                    />
+                    <Textarea
+                      label="Notes"
+                      maxLength={4000}
+                      autosize
+                      minRows={2}
+                      disabled={soloLectura}
+                      value={b.notas}
+                      onChange={(e) => editarBloque(b.clave, { notas: e.currentTarget.value })}
+                    />
+                    {b.ejercicio !== null && (
+                      <AsignarNombres
+                        bloque={b}
+                        plantel={soloLectura ? null : plantel}
+                        alAsignar={(elementoId, jugadora) =>
+                          editar((a) => ({
+                            ...a,
+                            bloques: a.bloques.map((x) => (x.clave === b.clave ? asignar(x, elementoId, jugadora) : x)),
+                          }))
+                        }
+                      />
+                    )}
+                    <Group
+                      gap="xs"
+                      pt="xs"
+                      style={{ borderTop: '1px solid var(--mantine-color-default-border)' }}
+                    >
+                      {!soloLectura && (
+                        <>
+                          <Button
+                            variant="default"
+                            size="xs"
+                            leftSection={<ArrowUp size={13} aria-hidden="true" />}
+                            aria-label={`Move up ${b.titulo}`}
+                            disabled={i === 0}
+                            onClick={() => mover(b.clave, -1)}
+                          >
+                            Move up
+                          </Button>
+                          <Button
+                            variant="default"
+                            size="xs"
+                            leftSection={<ArrowDown size={13} aria-hidden="true" />}
+                            aria-label={`Move down ${b.titulo}`}
+                            disabled={i === armado.bloques.length - 1}
+                            onClick={() => mover(b.clave, 1)}
+                          >
+                            Move down
+                          </Button>
+                          <Button
+                            variant="subtle"
+                            color="red"
+                            size="xs"
+                            aria-label={`Remove ${b.titulo}`}
+                            onClick={() =>
+                              editar((a) => ({ ...a, bloques: a.bloques.filter((x) => x.clave !== b.clave) }))
+                            }
+                          >
+                            Remove
+                          </Button>
+                        </>
+                      )}
+                      {b.ejercicio !== null && (
+                        <Button
+                          variant="light"
+                          size="xs"
+                          leftSection={<Play size={13} aria-hidden="true" />}
+                          aria-label={`View animation for ${b.titulo}`}
+                          onClick={() => setAnimando(b.clave)}
+                        >
+                          View animation
+                        </Button>
+                      )}
+                      {!soloLectura && b.ejercicioId !== null && (
+                        <Button
+                          variant="default"
+                          size="xs"
+                          aria-label={`Update ${b.titulo} from library`}
+                          disabled={sinActualizar}
+                          onClick={() => void actualizar(b.clave)}
+                        >
+                          Update from library
+                        </Button>
+                      )}
+                    </Group>
+                  </Stack>
+                )
+                return (
+                  <Card
+                    key={b.clave}
+                    withBorder
+                    padding="md"
+                    role="group"
+                    aria-label={`Block ${i + 1}: ${b.titulo}`}
+                    style={
+                      b.tipo === 'EJERCICIO'
+                        ? { borderLeft: '4px solid var(--mantine-primary-color-filled)' }
+                        : undefined
+                    }
+                  >
+                    {b.tipo === 'EJERCICIO' ? (
+                      <Flex direction={{ base: 'column', sm: 'row' }} align="flex-start" gap="md">
+                        <Box
+                          w={{ base: '100%', sm: 220 }}
+                          p={6}
+                          className="vc-panel-suave"
+                          style={{ flexShrink: 0 }}
+                        >
+                          <Box style={{ borderRadius: 8, overflow: 'hidden', lineHeight: 0 }}>
+                            <MiniaturaCancha
+                              dibujo={b.ejercicio !== null ? b.ejercicio.dibujo : b.miniatura}
+                              etiqueta={`Court diagram for ${b.titulo}`}
+                              jugadorasGrandes
+                            />
+                          </Box>
+                        </Box>
+                        {contenido}
+                      </Flex>
+                    ) : (
+                      contenido
+                    )}
+                  </Card>
+                )
+              })}
 
-            <form onSubmit={agregarLibre} noValidate>
-              <Group align="flex-end">
-                <TextInput
-                  label="Free block title"
-                  maxLength={100}
-                  value={tituloLibre}
-                  error={errorLibre}
-                  onChange={(e) => {
-                    setTituloLibre(e.currentTarget.value)
-                    setErrorLibre(null)
-                  }}
-                />
-                <Button type="submit" variant="default">
-                  Add free block
-                </Button>
-              </Group>
-            </form>
-          </>
-        )}
+              {!soloLectura && (
+                <Card withBorder padding="md">
+                  <Stack gap="md">
+                    <Text className="vc-section-label">Add blocks</Text>
+                    <Group align="flex-start">
+                      <Button leftSection={<Plus size={16} aria-hidden="true" />} onClick={() => setEligiendo(true)}>
+                        Add from library
+                      </Button>
+                    </Group>
+
+                    <form onSubmit={agregarLibre} noValidate>
+                      <Group align="flex-end" wrap="wrap">
+                        <TextInput
+                          label="Free block title"
+                          maxLength={100}
+                          value={tituloLibre}
+                          error={errorLibre}
+                          style={{ flex: '1 1 220px' }}
+                          onChange={(e) => {
+                            setTituloLibre(e.currentTarget.value)
+                            setErrorLibre(null)
+                          }}
+                        />
+                        <Button type="submit" variant="default">
+                          Add free block
+                        </Button>
+                      </Group>
+                    </form>
+                  </Stack>
+                </Card>
+              )}
+            </Stack>
+          </Grid.Col>
+
+          <Grid.Col span={{ base: 12, lg: 4 }}>
+            <Stack gap="md" style={{ position: 'sticky', top: 76 }}>
+              <Card withBorder padding="lg" style={{ borderTop: '3px solid var(--mantine-primary-color-filled)' }}>
+                <Stack gap="md">
+                  <Stack gap={4}>
+                    <Text className="vc-eyebrow">Session summary</Text>
+                    <Text fw={800} size="xl">
+                      {`Total time: ${minutos} min`}
+                    </Text>
+                    {sinDuracion > 0 && (
+                      <Text size="sm" c="orange" fw={600}>
+                        {sinDuracion === 1 ? '1 block without duration' : `${sinDuracion} blocks without duration`}
+                      </Text>
+                    )}
+                  </Stack>
+
+                  <Stack gap="xs" pt="sm" style={{ borderTop: '1px solid var(--mantine-color-default-border)' }}>
+                    <Text className="vc-section-label">Auto equipment list</Text>
+                    <Text size="xs" c="dimmed">
+                      Max needed across any single block
+                    </Text>
+                    {materiales.length === 0 ? (
+                      <Text size="sm" c="dimmed">
+                        No equipment
+                      </Text>
+                    ) : (
+                      <SimpleGrid cols={2} spacing="xs">
+                        {materiales.map((m) => (
+                          <Box key={m.material} className="vc-panel-suave" px="sm" py="xs">
+                            <Group gap="xs" wrap="nowrap">
+                              <span
+                                className="vc-dot"
+                                style={{ backgroundColor: colorDeMaterial(m.material) }}
+                                aria-hidden="true"
+                              />
+                              <Text size="sm" fw={700}>{`${nombreDeMaterial(m.material)}: ${m.cantidad}`}</Text>
+                            </Group>
+                          </Box>
+                        ))}
+                      </SimpleGrid>
+                    )}
+                    {hayBloquesSinCopia(armado.bloques) && (
+                      <Text size="xs" c="dimmed">
+                        Equipment from newly added drills will be included after saving.
+                      </Text>
+                    )}
+                  </Stack>
+                </Stack>
+              </Card>
+            </Stack>
+          </Grid.Col>
+        </Grid>
       </Stack>
 
       {bloqueAnimado?.ejercicio != null && (

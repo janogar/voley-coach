@@ -11,6 +11,22 @@
     <link rel="icon" href="/icono.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
     <title>Volley Coach</title>
+    <script>
+      (function () {
+        try {
+          var stored = window.localStorage.getItem('mantine-color-scheme-value');
+          var scheme =
+            stored === 'light' || stored === 'dark'
+              ? stored
+              : window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+                ? 'dark'
+                : 'light';
+          document.documentElement.dataset.mantineColorScheme = scheme;
+        } catch (e) {
+          // Ignore storage access errors in restricted contexts.
+        }
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

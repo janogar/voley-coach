@@ -1,4 +1,4 @@
-import { Alert, Anchor, Box, Button, Container, Group, Loader, Stack, Switch, Text, Title } from '@mantine/core'
+import { Alert, Anchor, Badge, Box, Button, Card, Container, Group, Loader, Stack, Switch, Text, Title } from '@mantine/core'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
 
@@ -9,9 +9,11 @@ import {
   calcularFotograma,
   duracionDePaso,
   duracionTotalAnimacion,
+  ESTILO_RECORRIDO,
   resolverPaso,
   tiempoDePaso,
   type TipoRecorrido,
+  TIPOS_RECORRIDO,
   type VelocidadReproduccion,
 } from '../editor/animacion'
 import { BarraPasos } from '../editor/BarraPasos'
@@ -62,6 +64,8 @@ import {
 } from '../editor/modelo'
 import { Paleta } from '../editor/Paleta'
 import type { EjercicioResumen } from '../ejercicios/tipos'
+import { BotonTema } from '../ui/BotonTema'
+import { LogoVolley } from '../ui/LogoVolley'
 
 const ESPERA_GUARDADO_MS = 2000
 
@@ -865,27 +869,46 @@ function EditorActivo({ id }: { id: number }) {
     dibujo.elementos.filter((e) => e.tipo === 'aroBasquet').length >= 2
   const hayVarillas = dibujo.elementos.some((e) => e.tipo === 'varilla')
 
+  const tonoEstado =
+    estadoGuardado === 'error' || estadoGuardado === 'conflicto'
+      ? 'error'
+      : estadoGuardado === 'pendiente'
+        ? 'warn'
+        : estadoGuardado === 'guardando'
+          ? 'muted'
+          : 'ok'
+
   return (
     <Stack gap={0} mih="100vh">
       <Box
         component="header"
         px="md"
         py="xs"
-        style={{ borderBottom: '1px solid var(--mantine-color-default-border)' }}
+        style={{
+          position: 'sticky',
+          top: 0,
+          zIndex: 10,
+          backgroundColor: 'var(--vc-superficie-vidrio)',
+          backdropFilter: 'blur(12px)',
+          WebkitBackdropFilter: 'blur(12px)',
+          borderBottom: '1px solid var(--mantine-color-default-border)',
+        }}
       >
-        <Group justify="space-between" wrap="wrap">
-          <Group gap="sm">
+        <Group justify="space-between" wrap="wrap" gap="sm">
+          <Group gap="sm" wrap="nowrap" style={{ minWidth: 0 }}>
             <Button component={Link} to="/ejercicios" variant="subtle" size="sm">
               ← Library
             </Button>
-            <Title order={1} size="h4">
+            <LogoVolley size={26} />
+            <Title order={1} size="h4" style={{ overflowWrap: 'anywhere' }}>
               {ejercicio.nombre}
             </Title>
           </Group>
-          <Group gap="xs">
+          <Group gap="xs" wrap="nowrap">
             <Text
-              size="sm"
-              c={estadoGuardado === 'error' || estadoGuardado === 'conflicto' ? 'red' : 'dimmed'}
+              component="span"
+              className="vc-pill-estado"
+              data-tone={tonoEstado}
               role="status"
             >
               {TEXTO_ESTADO[estadoGuardado]}
@@ -895,13 +918,14 @@ function EditorActivo({ id }: { id: number }) {
                 Retry
               </Button>
             )}
+            <BotonTema />
           </Group>
         </Group>
       </Box>
 
       <Stack p="md" gap="md" style={{ flex: 1 }}>
         {estadoGuardado === 'conflicto' && (
-          <Alert color="red" role="alert" title="Another device saved this drill">
+          <Alert color="red" radius="lg" role="alert" title="Another device saved this drill">
             <Group justify="space-between" align="center" wrap="wrap">
               <Text size="sm">
                 Auto-save was paused to avoid overwriting saved changes. You can load the saved version
@@ -921,13 +945,13 @@ function EditorActivo({ id }: { id: number }) {
         )}
 
         {estadoGuardado === 'error' && errorGuardado !== null && (
-          <Alert color="red" role="alert">
+          <Alert color="red" radius="lg" role="alert">
             {errorGuardado}
           </Alert>
         )}
 
         {estadoGuardado === 'conflicto' && errorGuardado !== null && (
-          <Alert color="red" role="alert">
+          <Alert color="red" radius="lg" role="alert">
             {errorGuardado}
           </Alert>
         )}
@@ -954,46 +978,73 @@ function EditorActivo({ id }: { id: number }) {
             deshabilitado={reproduciendo}
           />
           <Stack gap="sm" style={{ flex: 1, minWidth: 0 }}>
-            <Group justify="space-between" align="center" wrap="wrap" role="toolbar" aria-label="Editing tools">
-              <Group gap="xs">
-                <Button
-                  size="xs"
-                  variant="default"
-                  disabled={reproduciendo || !puedeDeshacer(historial)}
-                  onClick={deshacerCambio}
-                >
-                  Undo
-                </Button>
-                <Button
-                  size="xs"
-                  variant="default"
-                  disabled={reproduciendo || !puedeRehacer(historial)}
-                  onClick={rehacerCambio}
-                >
-                  Redo
-                </Button>
+            <Card withBorder padding="xs">
+              <Group justify="space-between" align="center" wrap="wrap" gap="sm" role="toolbar" aria-label="Editing tools">
+                <Group gap="xs" wrap="wrap">
+                  <Button
+                    size="xs"
+                    variant="default"
+                    disabled={reproduciendo || !puedeDeshacer(historial)}
+                    onClick={deshacerCambio}
+                  >
+                    Undo
+                  </Button>
+                  <Button
+                    size="xs"
+                    variant="default"
+                    disabled={reproduciendo || !puedeRehacer(historial)}
+                    onClick={rehacerCambio}
+                  >
+                    Redo
+                  </Button>
+                  <Switch
+                    size="xs"
+                    label="Snap to grid"
+                    checked={grillaActiva}
+                    onChange={(e) => setGrillaActiva(e.currentTarget.checked)}
+                    ml="xs"
+                  />
+                </Group>
+                <Group gap={6} wrap="wrap" aria-hidden="true">
+                  {TIPOS_RECORRIDO.map((tipo) => {
+                    const estilo = ESTILO_RECORRIDO[tipo]
+                    return (
+                      <Badge
+                        key={tipo}
+                        variant="default"
+                        size="sm"
+                        leftSection={
+                          <span
+                            className="vc-dot"
+                            style={{ backgroundColor: estilo.color, width: 7, height: 7 }}
+                          />
+                        }
+                      >
+                        {estilo.nombre}
+                      </Badge>
+                    )
+                  })}
+                </Group>
               </Group>
-              <Switch
-                size="xs"
-                label="Snap to grid"
-                checked={grillaActiva}
-                onChange={(e) => setGrillaActiva(e.currentTarget.checked)}
+            </Card>
+
+            <Box className="vc-cancha-marco">
+              <Cancha
+                dibujo={dibujo}
+                pasoIndice={indiceSeguro}
+                estados={estadosCancha}
+                modoReproduccion={modoReproduccion}
+                grillaActiva={grillaActiva}
+                seleccionadoId={seleccionadoId}
+                alSeleccionar={setSeleccionadoId}
+                alMover={mover}
+                alMoverExtremo={moverExtremo}
+                alRedimensionarEsquina={redimensionarEsquina}
+                alCambiarCurva={cambiarCurva}
+                alSoltarNuevo={agregarEnPosicion}
               />
-            </Group>
-            <Cancha
-              dibujo={dibujo}
-              pasoIndice={indiceSeguro}
-              estados={estadosCancha}
-              modoReproduccion={modoReproduccion}
-              grillaActiva={grillaActiva}
-              seleccionadoId={seleccionadoId}
-              alSeleccionar={setSeleccionadoId}
-              alMover={mover}
-              alMoverExtremo={moverExtremo}
-              alRedimensionarEsquina={redimensionarEsquina}
-              alCambiarCurva={cambiarCurva}
-              alSoltarNuevo={agregarEnPosicion}
-            />
+            </Box>
+
             <BarraPasos
               cantidadPasos={dibujo.pasos.length}
               pasoIndice={indiceSeguro}
