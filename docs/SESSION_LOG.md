@@ -2,6 +2,13 @@
 
 Una entrada breve por sesión de trabajo, escrita con `/cierre`. La más nueva va primero.
 
+## 2026-12-20 — Ajustes visuales después del paso 7
+
+- **Objetivo:** comparar la app publicada con la dirección visual elegida (decisión 67) y corregir las diferencias que aprobó el usuario.
+- **Resultado:** el próximo entrenamiento del inicio muestra el tiempo total (con los bloques libres) y los minutos de cada ejercicio. La biblioteca pasa a tres columnas desde 992 px, con jugadoras, materiales y duración en una línea (`DatosEjercicio`). `MiniaturaCancha` recorta la zona libre vacía, siempre con la cancha entera (decisión 8), y en el armado y en `ElegirEjercicio` agranda las jugadoras. El fondo gris verdoso quedó como estaba.
+- **Verificaciones:** `./mvnw clean verify` y lint en verde (176 tests del backend y 492 de Vitest). Revisión en navegador con una base temporal, ya borrada, en 1180×820 y 1000×760 en claro y 768×1024 en oscuro. En `localhost`, el navegador integrado abrió la app con el servidor apagado y mostró el entrenamiento descargado.
+- **Pendientes:** actualizar el servidor.
+
 ## 2026-12-20 — T55. Cierre del paso 7: revisión completa y actualización del servidor
 
 - **Objetivo:** cerrar el paso 7 con verificación completa local, revisión visual en escritorio y tablet en navegador (salteando la tablet física por decisión del usuario), actualización del servidor con `V8__miniatura_ejercicio.sql` y comprobación de reinicio en vivo pendiente de T48.

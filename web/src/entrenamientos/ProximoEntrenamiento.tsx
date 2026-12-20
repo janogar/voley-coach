@@ -23,6 +23,16 @@ import { trasGuardar } from './guardadoPendiente'
 import { fechaLarga, hoy, sumarDias } from './fechas'
 import type { Bloque, EntrenamientoCompleto, EntrenamientoResumen } from './tipos'
 
+/** El tiempo total de todos los bloques, también los libres; null si ninguno tiene duración. */
+function textoDuracion(bloques: Bloque[]): string | null {
+  const duraciones = bloques.flatMap((b) => (b.duracionMinutos === null ? [] : [b.duracionMinutos]))
+  if (duraciones.length === 0) return null
+  const total = `Tiempo total: ${duraciones.reduce((suma, d) => suma + d, 0)} min`
+  const sinDuracion = bloques.length - duraciones.length
+  if (sinDuracion === 0) return total
+  return `${total} (${sinDuracion === 1 ? '1 bloque' : `${sinDuracion} bloques`} sin duración)`
+}
+
 export function ProximoEntrenamiento() {
   const id = useId()
   const [proximos, setProximos] = useState<EntrenamientoResumen[] | null>(null)
@@ -48,8 +58,7 @@ export function ProximoEntrenamiento() {
           pedir<EntrenamientoCompleto>(`/api/entrenamientos/${e.id}`).then(
             (completo) => {
               if (!vigente) return
-              const ejercicios = completo.bloques.filter((b) => b.tipo === 'EJERCICIO')
-              setDetalles((actual) => ({ ...actual, [e.id]: ejercicios }))
+              setDetalles((actual) => ({ ...actual, [e.id]: completo.bloques }))
             },
             () => {
               // Si falla la carga del detalle, la tarjeta sigue mostrando los datos y accesos sin romper.
@@ -100,7 +109,9 @@ export function ProximoEntrenamiento() {
         </>
       ) : (
         proximos.map((e) => {
-          const ejercicios = detalles[e.id] ?? []
+          const bloques = detalles[e.id] ?? []
+          const ejercicios = bloques.filter((b) => b.tipo === 'EJERCICIO')
+          const duracion = textoDuracion(bloques)
           return (
             <Card key={e.id} withBorder shadow="sm" padding="lg" w="100%" style={{ minWidth: 0 }}>
               <Stack gap="md">
@@ -116,6 +127,7 @@ export function ProximoEntrenamiento() {
                       </Text>
                       <Text size="sm">{fechaLarga(e.fecha)}</Text>
                       {e.hora !== null && <Text size="sm">{e.hora}</Text>}
+                      {duracion !== null && <Text size="sm">{duracion}</Text>}
                       {e.objetivo !== null && (
                         <Text size="sm" c="dimmed" style={{ overflowWrap: 'anywhere' }}>
                           {e.objetivo}
@@ -146,6 +158,11 @@ export function ProximoEntrenamiento() {
                         <Text size="sm" fw={500} style={{ overflowWrap: 'anywhere' }}>
                           {b.titulo}
                         </Text>
+                        {b.duracionMinutos !== null && (
+                          <Text size="sm" c="dimmed">
+                            {b.duracionMinutos} min
+                          </Text>
+                        )}
                       </Stack>
                     ))}
                   </SimpleGrid>

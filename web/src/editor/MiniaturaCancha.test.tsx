@@ -179,4 +179,71 @@ describe('MiniaturaCancha', () => {
     expect(svg.querySelector('[data-trayectoria="j4"]')).toBeNull()
     expect(svg.querySelector('[data-trayectoria="j5"]')).toBeNull()
   })
+
+  describe('recorte de la zona libre', () => {
+    const PROPORCION = 28 / 15
+
+    function recorteDe(posiciones: Record<string, unknown>, elementos: unknown[], segundo?: Record<string, unknown>) {
+      const pasos = [{ posiciones }, ...(segundo ? [{ posiciones: segundo }] : [])]
+      const { container } = render(<MiniaturaCancha dibujo={{ version: 1, elementos, pasos }} />)
+      const [x, y, ancho, alto] = container.querySelector('svg')!.getAttribute('viewBox')!.split(' ').map(Number)
+      return { x1: x, y1: y, x2: x + ancho, y2: y + alto, ancho, alto }
+    }
+
+    const JUGADORA = [{ id: 'j', tipo: 'jugadora', puesto: 'punta' }]
+
+    it('con todo dentro de la cancha recorta el margen, deja la cancha entera y conserva la proporción', () => {
+      const r = recorteDe({ j: { x: 4, y: 4 } }, JUGADORA)
+      expect(r.ancho).toBeLessThan(210)
+      expect(r.ancho / r.alto).toBeCloseTo(PROPORCION)
+      // La cancha ocupa de 50 a 230 a lo ancho y de 30 a 120 a lo alto.
+      expect(r.x1).toBeLessThanOrEqual(40)
+      expect(r.x2).toBeGreaterThanOrEqual(240)
+      expect(r.y1).toBeLessThanOrEqual(20)
+      expect(r.y2).toBeGreaterThanOrEqual(130)
+    })
+
+    it('se agranda para no cortar lo que está en la zona libre, sin salir del área', () => {
+      const r = recorteDe({ j: { x: -2.5, y: -4.5 } }, JUGADORA)
+      expect(r.x1).toBe(0)
+      expect(r.y1).toBe(0)
+      expect(r.x2).toBeGreaterThanOrEqual(240)
+      expect(r.y2).toBeGreaterThanOrEqual(130)
+      expect(r.ancho / r.alto).toBeCloseTo(PROPORCION)
+    })
+
+    it('incluye el destino del primer movimiento y las zonas rotadas', () => {
+      const pelota = recorteDe({ p: { x: 4, y: 4 } }, [{ id: 'p', tipo: 'pelota' }], { p: { x: 4, y: 22 } })
+      expect(pelota.x2).toBeGreaterThan(270)
+
+      const zona = [{ id: 'z', tipo: 'zona', color: 'azul', ancho: 6, alto: 1, rotacion: 90 }]
+      // Rotada 90 grados, los 6 m van a lo alto: llega hasta y = 1,0 m del borde del área.
+      expect(recorteDe({ z: { x: 1, y: 9 } }, zona).y1).toBeLessThanOrEqual(10)
+    })
+
+    it('con elementos en las dos esquinas opuestas muestra el área completa', () => {
+      const r = recorteDe({ a: { x: -3, y: -5 }, b: { x: 12, y: 23 } }, [
+        { id: 'a', tipo: 'cono', color: 'naranja' },
+        { id: 'b', tipo: 'cono', color: 'naranja' },
+      ])
+      expect([r.x1, r.y1, r.ancho, r.alto]).toEqual([0, 0, 280, 150])
+    })
+  })
+
+  it('con jugadorasGrandes agranda el círculo y la letra', () => {
+    const dibujo = {
+      version: 1,
+      elementos: [{ id: 'j', tipo: 'jugadora', puesto: 'punta' }],
+      pasos: [{ posiciones: { j: { x: 4, y: 4 } } }],
+    }
+    const medidas = (grandes: boolean) => {
+      const { container } = render(<MiniaturaCancha dibujo={dibujo} jugadorasGrandes={grandes} />)
+      const g = container.querySelector('[data-elemento="j"]')!
+      return [g.querySelector('circle')!.getAttribute('r'), g.querySelector('text')!.getAttribute('font-size')].map(Number)
+    }
+    const [radio, letra] = medidas(false)
+    const [radioGrande, letraGrande] = medidas(true)
+    expect(radioGrande).toBeGreaterThan(radio)
+    expect(letraGrande).toBeGreaterThan(letra)
+  })
 })
