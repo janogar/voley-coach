@@ -1,5 +1,18 @@
 import { Alert, AppShell, Badge, Burger, Button, Group, Menu, Modal, NavLink, Stack, Text } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
+import {
+  AlertTriangle,
+  BookOpen,
+  Calendar,
+  CheckCircle2,
+  CloudUpload,
+  Home,
+  KeyRound,
+  LogOut,
+  User,
+  Users,
+  Volleyball,
+} from 'lucide-react'
 import { useState } from 'react'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router'
 
@@ -9,10 +22,10 @@ import { leerRegistrosPendientes } from './offline/copiaLocal'
 import { useSesion } from './sesion/contexto'
 
 const ENLACES = [
-  { ruta: '/', texto: 'Inicio' },
-  { ruta: '/calendario', texto: 'Calendario' },
-  { ruta: '/ejercicios', texto: 'Biblioteca' },
-  { ruta: '/equipos', texto: 'Equipos' },
+  { ruta: '/', texto: 'Inicio', Icono: Home },
+  { ruta: '/calendario', texto: 'Calendario', Icono: Calendar },
+  { ruta: '/ejercicios', texto: 'Biblioteca', Icono: BookOpen },
+  { ruta: '/equipos', texto: 'Equipos', Icono: Users },
 ]
 
 // El calendario también es la sección de un entrenamiento abierto.
@@ -76,41 +89,75 @@ export function Marco() {
         <Group h="100%" px="md" justify="space-between">
           <Group>
             <Burger opened={menuAbierto} onClick={toggle} hiddenFrom="sm" size="sm" aria-label="Abrir o cerrar el menú" />
-            <Text fw={700}>Voley Coach</Text>
+            <Group gap="xs" wrap="nowrap">
+              <Volleyball size={20} color="var(--mantine-primary-color-filled)" aria-hidden="true" />
+              <Text fw={700}>Voley Coach</Text>
+            </Group>
           </Group>
           <Group gap="sm">
             {pendientes > 0 && (
-              <Badge variant="light" color={conflictos > 0 ? 'red' : 'yellow'} role="status">
+              <Badge
+                variant="light"
+                color={conflictos > 0 ? 'red' : 'yellow'}
+                leftSection={
+                  conflictos > 0 ? (
+                    <AlertTriangle size={14} aria-hidden="true" />
+                  ) : (
+                    <CloudUpload size={14} aria-hidden="true" />
+                  )
+                }
+                role="status"
+              >
                 Cambios sin enviar
               </Badge>
             )}
             {listo && (
-              <Badge variant="light" color="green" role="status">
+              <Badge
+                variant="light"
+                color="green"
+                leftSection={<CheckCircle2 size={14} aria-hidden="true" />}
+                role="status"
+              >
                 Listo para usar sin internet
               </Badge>
             )}
             <Menu position="bottom-end">
               <Menu.Target>
-                <Button variant="default" aria-label="Menú del usuario">
+                <Button
+                  variant="default"
+                  leftSection={<User size={16} aria-hidden="true" />}
+                  aria-label="Menú del usuario"
+                >
                   Mi cuenta
                 </Button>
               </Menu.Target>
               <Menu.Dropdown>
-                <Menu.Item onClick={() => navigate('/cambiar-password')}>Cambiar contraseña</Menu.Item>
-                <Menu.Item onClick={() => void manejarCerrarSesion()}>Cerrar sesión</Menu.Item>
+                <Menu.Item
+                  leftSection={<KeyRound size={16} aria-hidden="true" />}
+                  onClick={() => navigate('/cambiar-password')}
+                >
+                  Cambiar contraseña
+                </Menu.Item>
+                <Menu.Item
+                  leftSection={<LogOut size={16} aria-hidden="true" />}
+                  onClick={() => void manejarCerrarSesion()}
+                >
+                  Cerrar sesión
+                </Menu.Item>
               </Menu.Dropdown>
             </Menu>
           </Group>
         </Group>
       </AppShell.Header>
       <AppShell.Navbar p="md">
-        {ENLACES.map((enlace) => (
+        {ENLACES.map(({ ruta, texto, Icono }) => (
           <NavLink
-            key={enlace.ruta}
+            key={ruta}
             component={Link}
-            to={enlace.ruta}
-            label={enlace.texto}
-            active={activo(enlace.ruta, pathname)}
+            to={ruta}
+            label={texto}
+            leftSection={<Icono size={18} aria-hidden="true" />}
+            active={activo(ruta, pathname)}
             onClick={close}
           />
         ))}

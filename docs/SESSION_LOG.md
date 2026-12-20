@@ -2,6 +2,13 @@
 
 Una entrada breve por sesión de trabajo, escrita con `/cierre`. La más nueva va primero.
 
+## 2026-12-20 — T49. Base visual: colores, tipografía e íconos
+
+- **Objetivo:** aplicar la nueva paleta verde azulado en claro y oscuro automático, la tipografía local y los íconos locales sin conexión en el menú, los botones y las tarjetas, sin tocar los colores de la cancha ni la posición del menú (decisiones 67, 69 y 70).
+- **Resultado:** se instalaron `@fontsource-variable/plus-jakarta-sans` y `lucide-react`, se configuró el tema de Mantine 9 (`teal` personalizado con `#0f766e` en claro y `#14b8a6` en oscuro, superficies `#f4f7f7`/`#ffffff` en claro y pizarra verdosa `#0f1717`/`#172223` en oscuro, `defaultColorScheme="auto"`, radios y estilos base de `AppShell`, `Card`, `Button`, `NavLink` y `Badge`) en `web/src/main.tsx`, se actualizó `theme_color` y el precache `.woff2` de la PWA (`web/vite.config.ts` y `web/index.html`), se pasaron las tarjetas de inicio y modo offline a `<Card>` y se sumaron íconos `aria-hidden` en `Marco`, `Inicio` y las vistas principales, dejando `web/src/editor/Cancha.tsx` intacto. Se actualizaron `web/src/Inicio.test.tsx` y `docs/PROJECT_MAP.md`. Commit `feat: base visual con paleta verde azulado, tipografía local e íconos (T49)`.
+- **Verificaciones:** `npm --prefix web run lint` sin errores; `npm --prefix web run build` con los 3 `.woff2` de `Plus Jakarta Sans Variable` en el precache de `web/dist/sw.js` y sin CDNs externos; `./mvnw clean verify` en verde (`172` tests backend, `30` archivos / `463` tests frontend).
+- **Pendientes:** ninguno nuevo (revisión visual manual en claro/oscuro en navegador/tablet queda para T55 o cuando el usuario pruebe).
+
 ## 2026-12-20 — T48. Cierre del paso 6: prueba en la app publicada
 
 - **Objetivo:** completar la prueba de la app publicada en `https://erreme.tail7a67d4.ts.net:8443` (ejercicio, entrenamiento, modo cancha, registro sin conexión y tablet física) y verificar la recuperación tras reiniciar el servidor (decisiones 20, 63, 64 y 66).

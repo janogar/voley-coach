@@ -2,14 +2,14 @@
 
 En qué punto está el proyecto. Se actualiza al cerrar cada tarea, en el mismo commit.
 
-**Última actualización:** 2026-12-20, se cerró T48 y el paso 6 (publicación en el servidor). Siguiente: T49 (inicio del paso 7).
+**Última actualización:** 2026-12-20, se cerró T49 (base visual: colores, tipografía e íconos). Siguiente: T50 (menú abajo en pantallas menores a 1200 px).
 
 ## Resumen
 
 - **Paso actual:** 7 (aspecto nuevo, con los ejercicios en miniatura).
-- **Tarea actual:** T49, base visual: colores, tipografía e íconos en claro y en oscuro (ver `NEXT_ACTION.md`).
+- **Tarea actual:** T50, menú abajo, con íconos, en pantallas de menos de 1200 px de ancho (ver `NEXT_ACTION.md`).
 - **Rama de trabajo:** `desarrollo`. Repositorio privado `janogar/voley-coach` conectado como `origin` (subido hasta T45, `c7cc3b9`) y clonado en el servidor (`~/voley-coach`).
-- **Tests:** 172 del backend en verde en `./mvnw clean test` (2026-12-20, T48); 463 de Vitest en verde (en `./mvnw clean verify`) y `npm run lint` sin errores (2026-12-19, T40; sin cambios en `web/` desde entonces).
+- **Tests:** 172 del backend y 463 de Vitest en verde en `./mvnw clean verify`, y `npm --prefix web run lint` sin errores (2026-12-20, T49).
 
 ## Hoja de ruta
 
@@ -27,7 +27,7 @@ En qué punto está el proyecto. Se actualiza al cerrar cada tarea, en el mismo 
 
 Aprobadas el 2026-12-20, con las decisiones 67 a 71.
 
-- [ ] **T49.** Base visual: colores, tipografía e íconos en el menú, los botones y las tarjetas, en claro y en oscuro (decisiones 67, 69 y 70). La tipografía y los íconos van incluidos en la app, para que se vean sin conexión.
+- [x] **T49.** Base visual: colores, tipografía e íconos en el menú, los botones y las tarjetas, en claro y en oscuro (decisiones 67, 69 y 70). La tipografía y los íconos van incluidos en la app, para que se vean sin conexión. Hecho: paleta verde azulado claro/oscuro automático, `Plus Jakarta Sans` local precacheada en `.woff2` e íconos `lucide-react` aplicados en menú, botones y tarjetas sin tocar `Cancha.tsx`.
 - [ ] **T50.** Menú abajo, con íconos, en pantallas de menos de 1200 px de ancho (decisión 71).
 - [ ] **T51.** Miniatura en la API: cada ejercicio guarda una versión reducida de su dibujo, calculada al guardar, y la lista la devuelve. Una migración completa los que ya existen (decisión 68).
 - [ ] **T52.** Miniaturas en la biblioteca y en la ventana para agregar un ejercicio (decisiones 67 y 68).

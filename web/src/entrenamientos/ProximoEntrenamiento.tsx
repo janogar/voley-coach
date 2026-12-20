@@ -1,4 +1,5 @@
-import { Alert, Anchor, Button, Loader, Stack, Text, Title, UnstyledButton } from '@mantine/core'
+import { Alert, Anchor, Button, Card, Loader, Stack, Text, Title, UnstyledButton } from '@mantine/core'
+import { Play, RotateCw } from 'lucide-react'
 import { useCallback, useEffect, useId, useState } from 'react'
 import { Link } from 'react-router'
 
@@ -51,7 +52,11 @@ export function ProximoEntrenamiento() {
           <Alert color="red" role="alert">
             {error}
           </Alert>
-          <Button onClick={reintentar} style={{ alignSelf: 'flex-start' }}>
+          <Button
+            leftSection={<RotateCw size={16} aria-hidden="true" />}
+            onClick={reintentar}
+            style={{ alignSelf: 'flex-start' }}
+          >
             Reintentar
           </Button>
         </>
@@ -66,38 +71,34 @@ export function ProximoEntrenamiento() {
         </>
       ) : (
         proximos.map((e) => (
-          <Stack
-            key={e.id}
-            gap="xs"
-            w="100%"
-            p="xs"
-            bd="1px solid var(--mantine-color-default-border)"
-            style={{ borderRadius: 'var(--mantine-radius-sm)', minWidth: 0 }}
-          >
-            <UnstyledButton component={Link} to={`/entrenamientos/${e.id}`} w="100%">
-              <Stack gap={2}>
-                <Text fw={600} style={{ overflowWrap: 'anywhere' }}>
-                  {e.equipoNombre}
-                </Text>
-                <Text size="sm">{fechaLarga(e.fecha)}</Text>
-                {e.hora !== null && <Text size="sm">{e.hora}</Text>}
-                {e.objetivo !== null && (
-                  <Text size="sm" c="dimmed" style={{ overflowWrap: 'anywhere' }}>
-                    {e.objetivo}
+          <Card key={e.id} withBorder w="100%" style={{ minWidth: 0 }}>
+            <Stack gap="xs">
+              <UnstyledButton component={Link} to={`/entrenamientos/${e.id}`} w="100%">
+                <Stack gap={2}>
+                  <Text fw={600} style={{ overflowWrap: 'anywhere' }}>
+                    {e.equipoNombre}
                   </Text>
-                )}
-              </Stack>
-            </UnstyledButton>
-            <Button
-              component={Link}
-              to={`/entrenamientos/${e.id}/cancha`}
-              variant="light"
-              size="sm"
-              style={{ alignSelf: 'flex-start' }}
-            >
-              Abrir en la cancha
-            </Button>
-          </Stack>
+                  <Text size="sm">{fechaLarga(e.fecha)}</Text>
+                  {e.hora !== null && <Text size="sm">{e.hora}</Text>}
+                  {e.objetivo !== null && (
+                    <Text size="sm" c="dimmed" style={{ overflowWrap: 'anywhere' }}>
+                      {e.objetivo}
+                    </Text>
+                  )}
+                </Stack>
+              </UnstyledButton>
+              <Button
+                component={Link}
+                to={`/entrenamientos/${e.id}/cancha`}
+                variant="light"
+                size="sm"
+                leftSection={<Play size={16} aria-hidden="true" />}
+                style={{ alignSelf: 'flex-start' }}
+              >
+                Abrir en la cancha
+              </Button>
+            </Stack>
+          </Card>
         ))
       )}
     </Stack>

@@ -1,4 +1,5 @@
-import { Alert, Button, Card, Container, PasswordInput, Stack, TextInput, Title } from '@mantine/core'
+import { Alert, Button, Card, Container, Group, PasswordInput, Stack, TextInput, Title } from '@mantine/core'
+import { LogIn, Volleyball } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
 import { Navigate, useLocation } from 'react-router'
 
@@ -40,9 +41,10 @@ export function Login() {
   return (
     <Container size={440} py="xl">
       <Card withBorder p="xl">
-        <Title order={1} mb="lg">
-          Voley Coach
-        </Title>
+        <Group gap="xs" mb="lg" wrap="nowrap">
+          <Volleyball size={26} color="var(--mantine-primary-color-filled)" aria-hidden="true" />
+          <Title order={1}>Voley Coach</Title>
+        </Group>
         {sesion.estado === 'sin-sesion' && sesion.motivo === 'terminada' && (
           <Alert color="yellow" mb="md">
             Tu sesión terminó, volvé a entrar
@@ -70,7 +72,13 @@ export function Login() {
                 {error}
               </Alert>
             )}
-            <Button type="submit" fullWidth size="md" loading={enviando}>
+            <Button
+              type="submit"
+              fullWidth
+              size="md"
+              leftSection={<LogIn size={18} aria-hidden="true" />}
+              loading={enviando}
+            >
               Entrar
             </Button>
           </Stack>

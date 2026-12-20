@@ -1,4 +1,5 @@
-import { Alert, Button, Loader, Stack, Text, Title, UnstyledButton } from '@mantine/core'
+import { Alert, Button, Card, Loader, Stack, Text, Title, UnstyledButton } from '@mantine/core'
+import { RotateCw } from 'lucide-react'
 import { useCallback, useEffect, useId, useState } from 'react'
 import { Link } from 'react-router'
 
@@ -68,7 +69,11 @@ export function UltimosRealizados() {
           <Alert color="red" role="alert">
             {error}
           </Alert>
-          <Button onClick={reintentar} style={{ alignSelf: 'flex-start' }}>
+          <Button
+            leftSection={<RotateCw size={16} aria-hidden="true" />}
+            onClick={reintentar}
+            style={{ alignSelf: 'flex-start' }}
+          >
             Reintentar
           </Button>
         </>
@@ -78,27 +83,26 @@ export function UltimosRealizados() {
         <Text>Todavía no hay entrenamientos realizados.</Text>
       ) : (
         realizados.map((e) => (
-          <UnstyledButton
-            key={e.id}
-            component={Link}
-            to={`/entrenamientos/${e.id}/registro`}
-            w="100%"
-            p="xs"
-            bd="1px solid var(--mantine-color-default-border)"
-            style={{ borderRadius: 'var(--mantine-radius-sm)', minWidth: 0 }}
-          >
-            <Stack gap={2}>
-              <Text fw={600} style={{ overflowWrap: 'anywhere' }}>
-                {e.equipoNombre}
-              </Text>
-              <Text size="sm">{fechaLarga(e.fecha)}</Text>
-              {e.objetivo !== null && (
-                <Text size="sm" c="dimmed" style={{ overflowWrap: 'anywhere' }}>
-                  {e.objetivo}
+          <Card key={e.id} withBorder w="100%" p={0} style={{ minWidth: 0 }}>
+            <UnstyledButton
+              component={Link}
+              to={`/entrenamientos/${e.id}/registro`}
+              w="100%"
+              p="md"
+            >
+              <Stack gap={2}>
+                <Text fw={600} style={{ overflowWrap: 'anywhere' }}>
+                  {e.equipoNombre}
                 </Text>
-              )}
-            </Stack>
-          </UnstyledButton>
+                <Text size="sm">{fechaLarga(e.fecha)}</Text>
+                {e.objetivo !== null && (
+                  <Text size="sm" c="dimmed" style={{ overflowWrap: 'anywhere' }}>
+                    {e.objetivo}
+                  </Text>
+                )}
+              </Stack>
+            </UnstyledButton>
+          </Card>
         ))
       )}
     </Stack>

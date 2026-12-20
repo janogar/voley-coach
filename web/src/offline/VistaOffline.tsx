@@ -3,6 +3,7 @@ import {
   AppShell,
   Badge,
   Button,
+  Card,
   Container,
   Group,
   Loader,
@@ -11,6 +12,7 @@ import {
   Text,
   Title,
 } from '@mantine/core'
+import { ClipboardCheck, LogOut, Play, RefreshCw, Volleyball, WifiOff } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 
@@ -214,17 +216,29 @@ export function VistaOffline() {
     <AppShell header={{ height: 56 }} padding="md">
       <AppShell.Header>
         <Group h="100%" px="md" justify="space-between" wrap="nowrap">
-          <Text fw={700}>Voley Coach</Text>
+          <Group gap="xs" wrap="nowrap">
+            <Volleyball size={20} color="var(--mantine-primary-color-filled)" aria-hidden="true" />
+            <Text fw={700}>Voley Coach</Text>
+          </Group>
           <Group gap="sm" wrap="nowrap">
             {cantidadPendientes > 0 && (
               <Badge variant="light" color={cantidadConflictos > 0 ? 'red' : 'yellow'} role="status">
                 Cambios sin enviar
               </Badge>
             )}
-            <Badge variant="light" color="orange" role="status">
+            <Badge
+              variant="light"
+              color="orange"
+              leftSection={<WifiOff size={14} aria-hidden="true" />}
+              role="status"
+            >
               Sin conexión
             </Badge>
-            <Button variant="default" onClick={() => void manejarCerrarSesion()}>
+            <Button
+              variant="default"
+              leftSection={<LogOut size={16} aria-hidden="true" />}
+              onClick={() => void manejarCerrarSesion()}
+            >
               Cerrar sesión
             </Button>
           </Group>
@@ -239,7 +253,13 @@ export function VistaOffline() {
                   Solo podés ver los entrenamientos descargados, abrirlos en modo cancha y cargar su registro.
                   Para crear o editar ejercicios, equipos o planes necesitás conexión a internet.
                 </Text>
-                <Button variant="light" color="orange" loading={reintentando} onClick={() => void manejarReintento()}>
+                <Button
+                  variant="light"
+                  color="orange"
+                  leftSection={<RefreshCw size={16} aria-hidden="true" />}
+                  loading={reintentando}
+                  onClick={() => void manejarReintento()}
+                >
                   Reintentar conexión
                 </Button>
               </Stack>
@@ -262,14 +282,7 @@ export function VistaOffline() {
             ) : (
               <Stack gap="sm">
                 {items.map((item) => (
-                  <Stack
-                    key={item.id}
-                    gap="xs"
-                    w="100%"
-                    p="md"
-                    bd="1px solid var(--mantine-color-default-border)"
-                    style={{ borderRadius: 'var(--mantine-radius-sm)', minWidth: 0 }}
-                  >
+                  <Card key={item.id} withBorder w="100%" style={{ minWidth: 0 }}>
                     <Group justify="space-between" align="flex-start" gap="sm" wrap="wrap">
                       <Stack gap={2} style={{ minWidth: 0 }}>
                         <Group gap="xs" wrap="wrap">
@@ -304,7 +317,13 @@ export function VistaOffline() {
                       </Stack>
                       <Group gap="xs" wrap="wrap">
                         {item.tieneCancha && (
-                          <Button component={Link} to={`/entrenamientos/${item.id}/cancha`} variant="light" size="sm">
+                          <Button
+                            component={Link}
+                            to={`/entrenamientos/${item.id}/cancha`}
+                            variant="light"
+                            size="sm"
+                            leftSection={<Play size={16} aria-hidden="true" />}
+                          >
                             Abrir en la cancha
                           </Button>
                         )}
@@ -313,12 +332,13 @@ export function VistaOffline() {
                           to={`/entrenamientos/${item.id}/registro`}
                           variant="default"
                           size="sm"
+                          leftSection={<ClipboardCheck size={16} aria-hidden="true" />}
                         >
                           Abrir registro
                         </Button>
                       </Group>
                     </Group>
-                  </Stack>
+                  </Card>
                 ))}
               </Stack>
             )}

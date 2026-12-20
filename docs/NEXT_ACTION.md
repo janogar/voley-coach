@@ -2,39 +2,34 @@
 
 La próxima sesión empieza acá.
 
-## T49. Base visual: colores, tipografía e íconos
+## T50. Menú abajo en pantallas menores a 1200 px
 
-Primera tarea del paso 7 (aspecto nuevo, con los ejercicios en miniatura). Renueva la paleta, la tipografía y los íconos en el menú, los botones y las tarjetas, tanto en modo claro como en oscuro automático según el dispositivo (decisiones 67, 69 y 70).
+Segunda tarea del paso 7. Pasa la navegación principal (Inicio, Calendario, Biblioteca y Equipos) a una barra inferior con íconos en pantallas de menos de 1200 px de ancho —incluida una ventana angosta en PC— y mantiene la barra lateral desde 1200 px (decisión 71).
 
 ### Qué hacer
 
-- Proponer al usuario y acordar antes de instalar dependencias o editar: la paleta verde azulado en claro y oscuro (conservando los colores actuales de la cancha: arena y verde claro, decisión 69), la tipografía empaquetada localmente y la librería de íconos (ambas incluidas en la app para funcionar sin conexión).
-- Configurar el tema de Mantine en `web/src/main.tsx` (colores, modo oscuro automático según el dispositivo según decisión 70, tipografía local y estilos base de botones y tarjetas) y verificar que las fuentes locales entren en el precache de la PWA (`web/vite.config.ts`).
-- Aplicar íconos y la base visual nueva en el menú (`web/src/Marco.tsx`), botones y tarjetas (`web/src/Inicio.tsx` y vistas principales), sin tocar los colores de la cancha (`web/src/editor/Cancha.tsx`) ni mover el menú abajo (T50).
-- Actualizar los tests necesarios y correr `npm --prefix web run lint` y `./mvnw clean verify`.
+- Ajustar `web/src/Marco.tsx` para usar 1200 px (`75em` o media query explícita `max-width: 1199px` / `min-width: 1200px`, verificando el breakpoint de Mantine `xl` o CSS directo) de modo que desde 1200 px se muestre la barra lateral (`AppShell.Navbar`) y por debajo de 1200 px se muestre una barra inferior fija (`AppShell.Footer`) con los 4 enlaces (ícono + etiqueta corta), quitando el botón hamburguesa (`Burger`) que ya no hace falta.
+- Asegurar que el contenido principal (`AppShell.Main`) no quede tapado por la barra inferior (incluyendo `env(safe-area-inset-bottom)` si corresponde en tablet/móvil), que el estado activo funcione igual (incluyendo `/entrenamientos/*` -> Calendario) y que los badges offline y "Mi cuenta" sigan accesibles en el encabezado.
+- Mantener los íconos y la base visual de T49 en claro y oscuro automático, sin tocar los colores de la cancha (`web/src/editor/Cancha.tsx`).
+- Actualizar y agregar tests en `web/src/Marco.test.tsx` (y `web/src/Inicio.test.tsx` si corresponde) y correr `npm --prefix web run lint` y `./mvnw clean verify`.
 
 ### Archivos
 
-- `web/package.json` y `web/package-lock.json`
-- `web/vite.config.ts`
-- `web/src/main.tsx`
 - `web/src/Marco.tsx`
-- `web/src/Inicio.tsx`
-- Vistas y tests de `web/src/` que necesiten ajuste por los íconos o estilos base
-- `docs/PROJECT_MAP.md` (si se incorporan dependencias nuevas)
+- `web/src/Marco.test.tsx`
+- `web/src/Inicio.test.tsx` (si necesita ajuste)
+- Hoja CSS auxiliar en `web/src/` (si se agrega)
 
 ### Terminado cuando
 
-- La nueva paleta verde azulado, la tipografía local y los íconos están aplicados en el menú, los botones y las tarjetas en modo claro y en oscuro automático.
-- Los colores actuales de la cancha (arena y verde claro) se conservan intactos.
-- La tipografía y los íconos van incluidos en el bundle (sin CDNs externos) y funcionan sin conexión.
+- En pantallas menores a 1200 px el menú principal se muestra abajo con íconos y sin hamburguesa; desde 1200 px se muestra en la barra lateral.
+- El enlace activo y la navegación (Inicio, Calendario, Biblioteca, Equipos) funcionan igual en ambos anchos y el contenido no queda tapado por la barra inferior.
 - `npm --prefix web run lint` y `./mvnw clean verify` pasan en verde.
 
 ### Fuera de alcance
 
-- Menú abajo en pantallas menores a 1200 px (T50, decisión 71).
 - Miniaturas en la API, la biblioteca, el armado y el inicio (T51 a T54, decisión 68).
-- Cambios funcionales o despliegue al servidor (T55).
+- Cambios en los colores de la cancha (`web/src/editor/Cancha.tsx`, decisión 69) o despliegue al servidor (T55).
 
 ### Verificación pendiente
 
