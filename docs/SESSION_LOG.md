@@ -2,6 +2,13 @@
 
 Una entrada breve por sesión de trabajo, escrita con `/cierre`. La más nueva va primero.
 
+## 2026-12-20 — T47. Publicar con Tailscale Funnel y comprobar el acceso por HTTPS
+
+- **Objetivo:** publicar `http://127.0.0.1:8082` en Tailscale Funnel puerto `8443` de forma persistente, comprobar el acceso externo por HTTPS sin afectar el Funnel en `443` y actualizar la sección 7 de `docs/DESPLIEGUE.md` (decisiones 20 y 64).
+- **Resultado:** con permiso del usuario se conectó por SSH a `servidor` (`jano@100.85.93.121`, Tailscale `1.104.5`, `OperatorUser: jano`), se confirmó `8443` libre y se publicó `tailscale funnel --bg --https=8443 --yes http://127.0.0.1:8082` en `https://erreme.tail7a67d4.ts.net:8443`. Se actualizó la sección 7 de `docs/DESPLIEGUE.md` con la URL, comandos de publicación/estado/desactivación por puerto y advertencia de no usar `tailscale funnel reset`. Commit `docs: publicar con Tailscale Funnel en 8443 y cerrar T47`.
+- **Verificaciones:** `tailscale funnel status` mostró ambos Funnels activos (`443` -> `127.0.0.1:8081` intacto y `8443` -> `127.0.0.1:8082`); `docker ps` confirmó `voley-coach-prod-postgres-1` sin puertos al host (`5432/tcp` interno). Desde fuera del servidor con `curl` por HTTPS: `https://erreme.tail7a67d4.ts.net:8443/actuator/health` devolvió `200` (`UP`), `/` devolvió `200` (`Voley Coach`), `/manifest.webmanifest` devolvió `200` (JSON válido), `/registerSW.js` devolvió `HTTP/2 200` y `https://erreme.tail7a67d4.ts.net` (`443`) siguió respondiendo `HTTP/2 200` (`content-length: 1517`). Localmente `./mvnw clean test` en verde (172 tests del backend).
+- **Pendientes:** ninguno.
+
 ## 2026-12-20 — T46. Preparar el servidor y primera instalación
 
 - **Objetivo:** medir memoria libre, disco libre y puertos ocupados en el servidor, y hacer la primera instalación de `voley-coach-prod` sin acceso desde internet (decisiones 63, 65 y 66).

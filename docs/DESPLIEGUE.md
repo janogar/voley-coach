@@ -114,11 +114,43 @@ docker compose -f docker-compose.prod.yml down
 > [!CAUTION]
 > No usar `down -v` en producción: eso borra el volumen `postgres_data` y todos los datos de la base (no hay copias de seguridad).
 
-## 7. Publicación con Tailscale Funnel (T47)
+## 7. Publicación con Tailscale Funnel
 
 En `docker-compose.prod.yml`:
 
 - El servicio `app` escucha únicamente en `127.0.0.1:${PUERTO:-8082}` (no queda expuesto directamente a internet).
 - El servicio `postgres` no expone ningún puerto al host.
 
-Esto deja la app lista para publicarse por HTTPS mediante Tailscale Funnel apuntando a `http://127.0.0.1:8082` (configuración pendiente en el servidor en la tarea T47). La app usa cookies de sesión `Secure`, por lo que requiere HTTPS para funcionar correctamente desde dispositivos externos.
+La app usa cookies de sesión `Secure`, por lo que requiere HTTPS para funcionar correctamente desde dispositivos externos.
+
+Configuración aplicada en el servidor (decisiones 20 y 64):
+
+- **URL pública:** `https://erreme.tail7a67d4.ts.net:8443` → `http://127.0.0.1:8082`
+- **Coexistencia:** el Funnel existente de `app-entrenamiento` en el puerto `443` (`https://erreme.tail7a67d4.ts.net` → `http://127.0.0.1:8081`) permanece intacto.
+
+Comando de publicación persistente:
+
+```bash
+tailscale funnel --bg --https=8443 http://127.0.0.1:8082
+```
+
+Revisar la configuración activa:
+
+```bash
+tailscale funnel status
+```
+
+Comprobar salud por HTTPS desde fuera del servidor:
+
+```bash
+curl -s https://erreme.tail7a67d4.ts.net:8443/actuator/health
+```
+
+Desactivar solo el Funnel de esta app (si fuera necesario):
+
+```bash
+tailscale funnel --https=8443 off
+```
+
+> [!CAUTION]
+> No ejecutar `tailscale funnel reset` en el servidor: eso eliminaría también el Funnel de `app-entrenamiento` en el puerto `443`.

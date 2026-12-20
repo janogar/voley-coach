@@ -2,14 +2,14 @@
 
 En qué punto está el proyecto. Se actualiza al cerrar cada tarea, en el mismo commit.
 
-**Última actualización:** 2026-12-20, se cerró T46 (preparación del servidor y primera instalación). Siguiente: T47.
+**Última actualización:** 2026-12-20, se cerró T47 (publicación con Tailscale Funnel en 8443 y comprobación por HTTPS). Siguiente: T48.
 
 ## Resumen
 
 - **Paso actual:** 6 (publicación en el servidor).
-- **Tarea actual:** T47, publicar con Tailscale Funnel y comprobar el acceso por HTTPS (ver `NEXT_ACTION.md`).
+- **Tarea actual:** T48, cierre del paso 6: prueba en la tablet con la dirección real y reinicio del servidor (ver `NEXT_ACTION.md`).
 - **Rama de trabajo:** `desarrollo`. Repositorio privado `janogar/voley-coach` conectado como `origin` (subido hasta T45, `c7cc3b9`) y clonado en el servidor (`~/voley-coach`).
-- **Tests:** 172 del backend en verde en `./mvnw clean test` (2026-12-20, T46); 463 de Vitest en verde (en `./mvnw clean verify`) y `npm run lint` sin errores (2026-12-19, T40; sin cambios en `web/` desde entonces).
+- **Tests:** 172 del backend en verde en `./mvnw clean test` (2026-12-20, T47); 463 de Vitest en verde (en `./mvnw clean verify`) y `npm run lint` sin errores (2026-12-19, T40; sin cambios en `web/` desde entonces).
 
 ## Hoja de ruta
 
@@ -32,7 +32,7 @@ Aprobadas el 2026-12-19, con las decisiones 61 a 66.
 - [x] **T44.** Imagen y compose del servidor (decisión 63). Hecho: `Dockerfile` multi-etapa (build JDK 21 noble con `libatomic1` y runtime JRE 21 alpine sin root y con `HEALTHCHECK` a `/actuator/health`), `.dockerignore`, `docker-compose.prod.yml` (`voley-coach-prod`, `postgres:18` sin puerto publicado, `app` solo en `127.0.0.1:${PUERTO:-8082}:8082` exigiendo `DB_PASSWORD` y `JWT_SECRET`) y `.env.example`, probados y limpiados en la Mac.
 - [x] **T45.** Script de actualización, probado en la Mac, y guía de despliegue (decisión 63). Hecho: `scripts/actualizar.sh` (ejecutable, valida `.env` y `docker-compose.prod.yml`, `git pull --ff-only` opcional con `--sin-pull`, `up -d --build` y espera `/actuator/health` = `UP` mostrando estado y logs si falla; probado y limpiado en la Mac) y `docs/DESPLIEGUE.md` (instalación, `.env`, actualización manual, logs/salud, Tailscale Funnel en T47 y sin copias de seguridad según decisión 65).
 - [x] **T46.** Preparar el servidor: medir memoria y disco libres, ver qué puertos están ocupados y hacer la primera instalación, todavía sin acceso desde internet. Hecho: RAM disponible 6.6 GiB antes / 6.2 GiB después (9.6 GiB totales), disco `/` 57 G libres (46 %) antes / 55 G (47 %) después (109 G totales), `8082`/`8443`/`10000` libres y `443` ocupado por Funnel de `app-entrenamiento` (`127.0.0.1:8081`); Deploy Key dedicada de solo lectura `github-voley` (`~/.ssh/id_ed25519_voley`, sin tocar `appGym`), repo clonado en `~/voley-coach`, `.env` (`600`), base vacía (12 tablas con 0 filas y 7 migraciones Flyway) y `voley-coach-prod` saludable escuchando solo en `127.0.0.1:8082` (`UP`), con PostgreSQL sin puertos al host.
-- [ ] **T47.** Publicar con Tailscale Funnel (decisiones 20 y 64) y comprobar el acceso por HTTPS. Pide permiso para entrar al servidor.
+- [x] **T47.** Publicar con Tailscale Funnel (decisiones 20 y 64) y comprobar el acceso por HTTPS. Hecho: publicado `http://127.0.0.1:8082` de forma persistente en `https://erreme.tail7a67d4.ts.net:8443` con `tailscale funnel --bg --https=8443`, comprobado desde fuera por HTTPS (`/actuator/health` `UP`, SPA `/`, `/manifest.webmanifest` y `/registerSW.js` en `200`), confirmado el Funnel de `app-entrenamiento` en `443` intacto y PostgreSQL sin puertos al host, y actualizada la sección 7 de `docs/DESPLIEGUE.md`.
 - [ ] **T48.** Cierre del paso 6: prueba en la tablet con la dirección real (instalar, entrar, modo cancha y registro sin conexión) y reinicio del servidor. Pide permiso para entrar al servidor.
 
 **Queda para después:** despliegue automático, pantallas de usuarios y de auditoría, los problemas "Sin paso asignado" y lo pospuesto de los pasos anteriores.

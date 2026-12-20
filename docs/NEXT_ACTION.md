@@ -2,30 +2,28 @@
 
 La próxima sesión empieza acá.
 
-## T47. Publicar con Tailscale Funnel y comprobar el acceso por HTTPS
+## T48. Cierre del paso 6: prueba en la tablet y reinicio del servidor
 
-Séptima tarea del paso 6 (publicación en el servidor). Publica la app que corre en `127.0.0.1:8082` mediante Tailscale Funnel en el puerto `8443` (o `10000` si estuviera ocupado) y comprueba el acceso por HTTPS (decisiones 20 y 64).
+Octava y última tarea del paso 6 (publicación en el servidor). Comprueba el uso real de la app publicada en `https://erreme.tail7a67d4.ts.net:8443` desde la tablet (instalación PWA, inicio de sesión, modo cancha y registro sin conexión) y verifica la recuperación tras reiniciar el servidor (decisiones 20, 63, 64 y 66).
 
 ### Qué hacer
 
 - Antes de conectarse al servidor: pedir permiso explícito al usuario para entrar por SSH.
-- Revisar `tailscale funnel status` en el servidor y confirmar que el puerto `8443` sigue libre (decisión 64; usar `10000` solo si `8443` estuviera ocupado) y que el Funnel existente en `443` (`https://erreme.tail7a67d4.ts.net` -> `http://127.0.0.1:8081`) no se modifique.
-- Publicar `http://127.0.0.1:8082` con Tailscale Funnel en el puerto `8443` de forma persistente (`--bg`, decisiones 20 y 64).
-- Comprobar el acceso por HTTPS desde fuera del servidor: `https://erreme.tail7a67d4.ts.net:8443/actuator/health` responde `UP`, la app web carga por HTTPS (SPA y manifiesto PWA) y el Funnel de `app-entrenamiento` en `443` sigue respondiendo igual.
-- Actualizar la sección 7 de `docs/DESPLIEGUE.md` con la configuración real de Tailscale Funnel aplicada.
+- Si todavía no se creó el primer usuario `ADMIN` en la base del servidor (en T46 quedó vacía con `ADMIN_EMAIL` y `ADMIN_PASSWORD` sin definir, decisión 66), coordinar con el usuario su alta temporal vía `.env` y reinicio de `app` según `docs/DESPLIEGUE.md`, y vaciar luego las credenciales del `.env`.
+- Acompañar al usuario en la prueba real desde la tablet en `https://erreme.tail7a67d4.ts.net:8443`: instalar la PWA, entrar con usuario y contraseña, crear o abrir un entrenamiento, usar el modo cancha y registrar asistencia/notas sin conexión comprobando la sincronización al recuperar red.
+- Con permiso explícito del usuario, reiniciar el servidor y comprobar al volver que PostgreSQL, `voley-coach-prod-app-1` (`/actuator/health` = `UP`), el Funnel de Voley Coach (`8443`) y el Funnel de `app-entrenamiento` (`443`) levantan solos y conservan los datos creados.
+- Documentar en `docs/DESPLIEGUE.md` solo si surgiera algún ajuste real durante el reinicio (por ejemplo, política de arranque de Docker o Tailscale).
 
 ### Archivos
 
-- Para consultar y actualizar la sección 7 (Tailscale Funnel): `docs/DESPLIEGUE.md`.
+- Para consultar (y actualizar solo si hace falta): `docs/DESPLIEGUE.md`.
 
 ### Terminado cuando
 
-- Tailscale Funnel publica `http://127.0.0.1:8082` en `https://erreme.tail7a67d4.ts.net:8443` (o `:10000` si `8443` estuviera ocupado) de forma persistente.
-- `/actuator/health` responde `UP` por HTTPS y la pantalla inicial carga correctamente.
-- El Funnel de `app-entrenamiento` en `443` sigue intacto y PostgreSQL sigue sin puertos al host.
-- `docs/DESPLIEGUE.md` documenta la publicación aplicada con Tailscale Funnel.
+- La PWA queda instalada en la tablet desde `https://erreme.tail7a67d4.ts.net:8443` y se probaron login, modo cancha y registro sin conexión con sincronización posterior.
+- Tras reiniciar el servidor, la app, PostgreSQL (con los datos intactos) y ambos Funnels (`443` y `8443`) vuelven a responder automáticamente sin intervención manual.
+- El paso 6 queda listo para cerrarse en `/cierre`.
 
 ### Fuera de alcance
 
-- Prueba en la tablet (instalar PWA, entrar, modo cancha y registro sin conexión) y reinicio del servidor (T48).
-- Dominio propio (decisión 20) y copias de seguridad (decisión 65).
+- Despliegue automático, pantallas de usuarios y auditoría, dominio propio (decisión 20), copias de seguridad (decisión 65) y los problemas listados en "Sin paso asignado" de `docs/CURRENT_STATE.md`.
