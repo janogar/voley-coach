@@ -2,6 +2,13 @@
 
 Una entrada breve por sesión de trabajo, escrita con `/cierre`. La más nueva va primero.
 
+## 2026-12-20 — T55. Cierre del paso 7: revisión completa y actualización del servidor
+
+- **Objetivo:** cerrar el paso 7 con verificación completa local, revisión visual en escritorio y tablet en navegador (salteando la tablet física por decisión del usuario), actualización del servidor con `V8__miniatura_ejercicio.sql` y comprobación de reinicio en vivo pendiente de T48.
+- **Resultado:** con permiso del usuario se hizo `git push origin desarrollo` (`c7cc3b9..7202968`), se actualizó el servidor `servidor` (`~/voley-coach`) con `./scripts/actualizar.sh` aplicando `V8__miniatura_ejercicio.sql` y se verificó la app publicada en `https://erreme.tail7a67d4.ts.net:8443` (con el Funnel `443` intacto). El reinicio en vivo del servidor volvió a requerir contraseña interactiva en `sudo reboot` (`docker`/`tailscaled` `enabled` y `unless-stopped` reconfirmados). Se cerró el paso 7 moviendo T49–T55 a `docs/HISTORIAL.md`. Commit `docs: cierre del paso 7 (T55)`.
+- **Verificaciones:** `npm --prefix web run lint` y `./mvnw clean verify` en verde (`176` tests backend, `485` tests Vitest en `31` archivos); Flyway V1–V8 en base temporal (`voley_review_t55`, luego borrada) y en producción (`8 - miniatura ejercicio`, `0` ejercicios); revisión visual en navegador en `1280×800`, `768×1024` y `1024×768` (modo oscuro: paleta, `Plus Jakarta Sans` e íconos locales sin pedidos externos, menú lateral/inferior y miniaturas en inicio, biblioteca, selector y armado); HTTPS en `8443`: `/actuator/health` `UP`, `/` `200` (`#0f766e`), `/manifest.webmanifest` `200` (`application/manifest+json`), `/sw.js` `200` (`text/javascript`), `/registerSW.js` `200` (`text/javascript`), y `443` `200`.
+- **Pendientes:** revisión visual manual en modo claro en navegador/tablet (webview integrado solo en oscuro); siguen pendientes de T48 la prueba de PWA instalada en modo avión y el reinicio en vivo del servidor.
+
 ## 2026-12-20 — T54. Inicio: el próximo entrenamiento arriba, con sus ejercicios dibujados
 
 - **Objetivo:** destacar el próximo entrenamiento arriba en la pantalla de inicio (`Inicio.tsx` / `ProximoEntrenamiento.tsx`) mostrando las canchas en miniatura (`MiniaturaCancha`) de sus bloques `EJERCICIO` (decisiones 67 y 68).
