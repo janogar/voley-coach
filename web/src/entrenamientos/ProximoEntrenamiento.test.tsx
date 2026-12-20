@@ -313,4 +313,41 @@ describe('ProximoEntrenamiento', () => {
     expect(screen.getByRole('link', { name: /Segundo/ })).toHaveAttribute('href', '/entrenamientos/21')
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
+
+  it('muestra los minutos de cada ejercicio y el total, que suma también los bloques libres', async () => {
+    apiFalsa({
+      [RANGO]: json([entrenamiento({ id: 30 })]),
+      'GET /api/entrenamientos/30': json(
+        completo({ id: 30 }, [
+          bloqueLibre(401, 'Entrada en calor'),
+          bloqueEjercicio(402, 'Saque flotado'),
+          { ...bloqueEjercicio(403, 'Defensa'), duracionMinutos: 20 },
+        ]),
+      ),
+    })
+
+    montar()
+
+    expect(await screen.findByText('Tiempo total: 45 min')).toBeInTheDocument()
+    expect(screen.getByText('15 min')).toBeInTheDocument()
+    expect(screen.getByText('20 min')).toBeInTheDocument()
+    expect(screen.queryByText('10 min')).not.toBeInTheDocument()
+  })
+
+  it('avisa cuántos bloques no tienen duración y, si ninguno tiene, no muestra el total', async () => {
+    const sinDuracion = (id: number, titulo: string) => ({ ...bloqueEjercicio(id, titulo), duracionMinutos: null })
+    apiFalsa({
+      [RANGO]: json([entrenamiento({ id: 31 }), entrenamiento({ id: 32 })]),
+      'GET /api/entrenamientos/31': json(
+        completo({ id: 31 }, [bloqueEjercicio(501, 'Saque'), sinDuracion(502, 'Juego')]),
+      ),
+      'GET /api/entrenamientos/32': json(completo({ id: 32 }, [sinDuracion(503, 'Bloqueo')])),
+    })
+
+    montar()
+
+    expect(await screen.findByText('Tiempo total: 15 min (1 bloque sin duración)')).toBeInTheDocument()
+    expect(await screen.findByText('Bloqueo')).toBeInTheDocument()
+    expect(screen.getAllByText(/Tiempo total/)).toHaveLength(1)
+  })
 })

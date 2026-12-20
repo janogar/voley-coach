@@ -64,13 +64,108 @@ const ATAQUE_2_FIN = metrosAPantalla({ x: CANCHA_ANCHO, y: LINEA_ATAQUE_2 }, ESC
 const RED_INICIO = metrosAPantalla({ x: -0.4, y: RED_Y }, ESCALA)
 const RED_FIN = metrosAPantalla({ x: CANCHA_ANCHO + 0.4, y: RED_Y }, ESCALA)
 
+const PROPORCION = ANCHO_SVG / ALTO_SVG
+/** Franja de zona libre que siempre queda alrededor de la cancha. */
+const MARGEN_CANCHA = ESCALA
+/** Aire entre lo dibujado y el borde del recorte. */
+const AIRE = ESCALA * 0.3
+const AUMENTO_JUGADORAS_GRANDES = 1.45
+
 export interface PropsMiniaturaCancha {
   /** Miniatura devuelta por la API o dibujo completo del ejercicio. */
   dibujo: unknown
   /** Etiqueta accesible opcional; si no se pasa, la miniatura es decorativa (aria-hidden). */
   etiqueta?: string
+  /** Agranda los círculos y las letras, para que se lean en miniaturas chicas. */
+  jugadorasGrandes?: boolean
   className?: string
   style?: CSSProperties
+}
+
+interface Caja {
+  x1: number
+  y1: number
+  x2: number
+  y2: number
+}
+
+function cajaAlrededor(centro: Punto, medioAncho: number, medioAlto: number): Caja {
+  return {
+    x1: centro.x - medioAncho,
+    y1: centro.y - medioAlto,
+    x2: centro.x + medioAncho,
+    y2: centro.y + medioAlto,
+  }
+}
+
+function anchoCajaTexto(contenido: string, fontSize: number): number {
+  return Math.max(ESCALA * 1.5, contenido.length * fontSize * 0.62 + 4)
+}
+
+/** Lo que ocupa un elemento en la miniatura, en unidades del SVG. */
+function cajaDeElemento(el: ElementoDibujo, estado: EstadoElementoEnPaso, aumento: number): Caja {
+  const p = metrosAPantalla({ x: estado.x, y: estado.y }, ESCALA)
+  if (esSegmento(el)) {
+    const fin = metrosAPantalla(puntoFinalSegmento(estado), ESCALA)
+    return {
+      x1: Math.min(p.x, fin.x),
+      y1: Math.min(p.y, fin.y),
+      x2: Math.max(p.x, fin.x),
+      y2: Math.max(p.y, fin.y),
+    }
+  }
+
+  let ancho = ESCALA * 1.8
+  let alto = ESCALA * 1.8
+  if (esRectanguloRedimensionable(el)) {
+    const tamano = tamanoDeRectangulo(el)
+    ancho = tamano.ancho * ESCALA
+    alto = tamano.alto * ESCALA
+  } else if (el.tipo === 'texto') {
+    const fontSize = fontSizeTexto(tamanoTextoDeElemento(el))
+    ancho = anchoCajaTexto(textoDeElemento(el), fontSize)
+    alto = fontSize + 3.5
+  } else if (el.tipo === 'jugadora') {
+    ancho = ESCALA * 1.26 * aumento
+    alto = ancho
+  }
+
+  const angulo = ((esElementoRotable(el) ? rotacionDeElemento(el) : 0) * Math.PI) / 180
+  const cos = Math.abs(Math.cos(angulo))
+  const sen = Math.abs(Math.sin(angulo))
+  return cajaAlrededor(p, (ancho * cos + alto * sen) / 2, (ancho * sen + alto * cos) / 2)
+}
+
+/**
+ * Recorta la zona libre vacía: deja siempre la cancha entera (decisión 8) y todo lo dibujado,
+ * con la proporción del área para que todas las miniaturas midan lo mismo.
+ */
+function calcularRecorte(cajas: Caja[]): { x: number; y: number; ancho: number; alto: number } {
+  let x1 = CANCHA_INICIO.x - MARGEN_CANCHA
+  let y1 = CANCHA_INICIO.y - MARGEN_CANCHA
+  let x2 = CANCHA_FIN.x + MARGEN_CANCHA
+  let y2 = CANCHA_FIN.y + MARGEN_CANCHA
+  for (const c of cajas) {
+    x1 = Math.min(x1, c.x1 - AIRE)
+    y1 = Math.min(y1, c.y1 - AIRE)
+    x2 = Math.max(x2, c.x2 + AIRE)
+    y2 = Math.max(y2, c.y2 + AIRE)
+  }
+  x1 = Math.max(0, x1)
+  y1 = Math.max(0, y1)
+  x2 = Math.min(ANCHO_SVG, x2)
+  y2 = Math.min(ALTO_SVG, y2)
+
+  const ancho = Math.min(ANCHO_SVG, Math.max(x2 - x1, (y2 - y1) * PROPORCION))
+  const alto = ancho / PROPORCION
+  const ubicar = (centro: number, medida: number, total: number) =>
+    Math.min(total - medida, Math.max(0, centro - medida / 2))
+  return {
+    x: ubicar((x1 + x2) / 2, ancho, ANCHO_SVG),
+    y: ubicar((y1 + y2) / 2, alto, ALTO_SVG),
+    ancho,
+    alto,
+  }
 }
 
 function capaDeOrden(el: ElementoDibujo): number {
@@ -131,7 +226,7 @@ function puntoFinalSegmento(estado: EstadoElementoEnPaso): Punto {
   return limitarAlArea({ x: estado.x, y: estado.y + LARGO_POR_DEFECTO_SEGMENTO })
 }
 
-function renderizarElemento(el: ElementoDibujo, estado: EstadoElementoEnPaso) {
+function renderizarElemento(el: ElementoDibujo, estado: EstadoElementoEnPaso, aumento: number) {
   if (esSegmento(el)) {
     const pInicio = metrosAPantalla({ x: estado.x, y: estado.y }, ESCALA)
     const pFin = metrosAPantalla(puntoFinalSegmento(estado), ESCALA)
@@ -234,7 +329,7 @@ function renderizarElemento(el: ElementoDibujo, estado: EstadoElementoEnPaso) {
     const puesto = esPuesto(el.puesto) ? el.puesto : 'armadora'
     const estilo = ESTILO_PUESTO[puesto]
     if (estilo.forma === 'cuadrado') {
-      const lado = ESCALA * 1.0
+      const lado = ESCALA * aumento
       return (
         <g key={el.id} data-elemento={el.id} transform={transform}>
           <rect
@@ -255,7 +350,7 @@ function renderizarElemento(el: ElementoDibujo, estado: EstadoElementoEnPaso) {
             dominantBaseline="central"
             fill="#ffffff"
             fontWeight="bold"
-            fontSize={ESCALA * 0.56}
+            fontSize={ESCALA * 0.56 * aumento}
             aria-hidden="true"
           >
             {estilo.inicial}
@@ -264,7 +359,7 @@ function renderizarElemento(el: ElementoDibujo, estado: EstadoElementoEnPaso) {
       )
     }
 
-    const radio = ESCALA * 0.58
+    const radio = ESCALA * 0.58 * aumento
     return (
       <g key={el.id} data-elemento={el.id} transform={transform}>
         <circle r={radio} fill={estilo.color} stroke="#ffffff" strokeWidth={1} />
@@ -275,7 +370,7 @@ function renderizarElemento(el: ElementoDibujo, estado: EstadoElementoEnPaso) {
           dominantBaseline="central"
           fill="#ffffff"
           fontWeight="bold"
-          fontSize={ESCALA * 0.58}
+          fontSize={ESCALA * 0.58 * aumento}
           aria-hidden="true"
         >
           {estilo.inicial}
@@ -402,7 +497,7 @@ function renderizarElemento(el: ElementoDibujo, estado: EstadoElementoEnPaso) {
     const tamano = tamanoTextoDeElemento(el)
     const fontSize = fontSizeTexto(tamano)
     const hex = ESTILO_COLOR[colorDeElemento(el)].hex
-    const anchoCaja = Math.max(ESCALA * 1.5, contenido.length * fontSize * 0.62 + 4)
+    const anchoCaja = anchoCajaTexto(contenido, fontSize)
     const altoCaja = fontSize + 3.5
     return (
       <g key={el.id} data-elemento={el.id} transform={transform}>
@@ -456,8 +551,15 @@ function renderizarElemento(el: ElementoDibujo, estado: EstadoElementoEnPaso) {
   )
 }
 
-export function MiniaturaCancha({ dibujo, etiqueta, className, style }: PropsMiniaturaCancha) {
-  const { fondoElementos, trayectorias, frenteElementos } = useMemo(() => {
+export function MiniaturaCancha({
+  dibujo,
+  etiqueta,
+  jugadorasGrandes = false,
+  className,
+  style,
+}: PropsMiniaturaCancha) {
+  const aumento = jugadorasGrandes ? AUMENTO_JUGADORAS_GRANDES : 1
+  const { fondoElementos, trayectorias, frenteElementos, recorte } = useMemo(() => {
     const normalizado = normalizarDibujo(dibujo)
     const estadosPorPaso = resolverEstadosDePasos(normalizado)
     const iniciales = estadosPorPaso[0] ?? {}
@@ -503,12 +605,16 @@ export function MiniaturaCancha({ dibujo, etiqueta, className, style }: PropsMin
       fondoElementos: fondo,
       trayectorias: movimientos,
       frenteElementos: frente,
+      recorte: calcularRecorte([
+        ...[...fondo, ...frente].map(({ el, estado }) => cajaDeElemento(el, estado, aumento)),
+        ...movimientos.flatMap((m) => m.puntos.map((pt) => cajaAlrededor(pt, 0, 0))),
+      ]),
     }
-  }, [dibujo])
+  }, [dibujo, aumento])
 
   return (
     <svg
-      viewBox={`0 0 ${ANCHO_SVG} ${ALTO_SVG}`}
+      viewBox={`${recorte.x} ${recorte.y} ${recorte.ancho} ${recorte.alto}`}
       role={etiqueta ? 'img' : undefined}
       aria-label={etiqueta}
       aria-hidden={etiqueta ? undefined : true}
@@ -516,10 +622,10 @@ export function MiniaturaCancha({ dibujo, etiqueta, className, style }: PropsMin
       style={{ display: 'block', width: '100%', height: 'auto', ...style }}
     >
       <rect
-        x={0}
-        y={0}
-        width={ANCHO_SVG}
-        height={ALTO_SVG}
+        x={recorte.x}
+        y={recorte.y}
+        width={recorte.ancho}
+        height={recorte.alto}
         fill="#d9e6dc"
         stroke="#9eb5a4"
         strokeWidth={1}
@@ -560,7 +666,7 @@ export function MiniaturaCancha({ dibujo, etiqueta, className, style }: PropsMin
       <circle cx={RED_INICIO.x} cy={RED_INICIO.y} r={2.2} fill="#1e293b" />
       <circle cx={RED_FIN.x} cy={RED_FIN.y} r={2.2} fill="#1e293b" />
 
-      {fondoElementos.map(({ el, estado }) => renderizarElemento(el, estado))}
+      {fondoElementos.map(({ el, estado }) => renderizarElemento(el, estado, aumento))}
 
       {trayectorias.map(({ id, recorrido, puntos }) => {
         const estilo = ESTILO_RECORRIDO[recorrido]
@@ -588,7 +694,7 @@ export function MiniaturaCancha({ dibujo, etiqueta, className, style }: PropsMin
         )
       })}
 
-      {frenteElementos.map(({ el, estado }) => renderizarElemento(el, estado))}
+      {frenteElementos.map(({ el, estado }) => renderizarElemento(el, estado, aumento))}
     </svg>
   )
 }

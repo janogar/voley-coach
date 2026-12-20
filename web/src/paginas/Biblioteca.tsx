@@ -23,6 +23,7 @@ import { Link } from 'react-router'
 import { pedir } from '../api/cliente'
 import { detalleDe } from '../api/errores'
 import { MiniaturaCancha } from '../editor/MiniaturaCancha'
+import { DatosEjercicio } from '../ejercicios/DatosEjercicio'
 import { FormularioEjercicio } from '../ejercicios/FormularioEjercicio'
 import { type Filtros, filtrar, SIN_FILTROS } from '../ejercicios/filtrar'
 import {
@@ -187,7 +188,7 @@ export function Biblioteca() {
         )}
 
         {visibles.length > 0 && (
-          <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }}>
+          <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }}>
             {visibles.map((e) => (
               <Card key={e.id} withBorder>
                 <Card.Section withBorder>
@@ -201,11 +202,7 @@ export function Biblioteca() {
                     <Badge>{NOMBRES_OBJETIVO[e.objetivo]}</Badge>
                     <Badge variant="outline">{NOMBRES_NIVEL[e.nivel]}</Badge>
                   </Group>
-                  <Text size="sm">{e.cantidadJugadoras === 1 ? '1 jugadora' : `${e.cantidadJugadoras} jugadoras`}</Text>
-                  <Text size="sm">
-                    {e.materiales.length === 0 ? 'Sin materiales' : e.materiales.map(nombreDeMaterial).join(', ')}
-                  </Text>
-                  {e.duracionMinutos !== null && <Text size="sm">{e.duracionMinutos} min</Text>}
+                  <DatosEjercicio ejercicio={e} />
                   <Group gap="xs">
                     <Button
                       component={Link}

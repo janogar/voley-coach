@@ -2,14 +2,14 @@
 
 En qué punto está el proyecto. Se actualiza al cerrar cada tarea, en el mismo commit.
 
-**Última actualización:** 2026-12-20, se cerró T55 y terminó el paso 7 (aspecto nuevo, con los ejercicios en miniatura). Próximo paso a definir.
+**Última actualización:** 2026-12-20, ajustes visuales después del cierre del paso 7 (minutos en el inicio, biblioteca más compacta y miniaturas más legibles). Próximo paso a definir.
 
 ## Resumen
 
 - **Paso actual:** paso 7 terminado; próximo paso a definir (ver `NEXT_ACTION.md`).
 - **Tarea actual:** ninguna en curso; definir el próximo paso con el usuario.
 - **Rama de trabajo:** `desarrollo`. Repositorio privado `janogar/voley-coach` conectado como `origin` (subido hasta T54, `7202968`) y desplegado en el servidor (`~/voley-coach`).
-- **Tests:** 176 del backend y 485 de Vitest en verde en `./mvnw clean verify` y `npm --prefix web run lint` en verde (2026-12-20, T55).
+- **Tests:** 176 del backend y 492 de Vitest en verde en `./mvnw clean verify` y `npm --prefix web run lint` en verde (2026-12-20, ajustes visuales).
 
 ## Hoja de ruta
 

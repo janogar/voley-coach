@@ -805,6 +805,7 @@ function EntrenamientoActivo({ id }: { id: number }) {
                     <MiniaturaCancha
                       dibujo={b.ejercicio !== null ? b.ejercicio.dibujo : b.miniatura}
                       etiqueta={`Cancha de ${b.titulo}`}
+                      jugadorasGrandes
                     />
                   </Box>
                   {contenido}

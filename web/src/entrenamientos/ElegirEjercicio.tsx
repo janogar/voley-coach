@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { pedir } from '../api/cliente'
 import { detalleDe } from '../api/errores'
 import { MiniaturaCancha } from '../editor/MiniaturaCancha'
+import { DatosEjercicio } from '../ejercicios/DatosEjercicio'
 import { type Filtros, filtrar, SIN_FILTROS } from '../ejercicios/filtrar'
 import {
   MATERIALES,
@@ -123,10 +124,10 @@ export function ElegirEjercicio({ alElegir, alCerrar }: Props) {
             <Group justify="space-between" align="flex-start" wrap="wrap" gap="md">
               <Group align="flex-start" wrap="wrap" gap="md" style={{ flex: 1, minWidth: 0 }}>
                 <Box
-                  w={{ base: '100%', xs: 168 }}
+                  w={{ base: '100%', xs: 220 }}
                   style={{ flexShrink: 0, borderRadius: 'var(--mantine-radius-sm)', overflow: 'hidden' }}
                 >
-                  <MiniaturaCancha dibujo={e.miniatura} etiqueta={`Cancha de ${e.nombre}`} />
+                  <MiniaturaCancha dibujo={e.miniatura} etiqueta={`Cancha de ${e.nombre}`} jugadorasGrandes />
                 </Box>
                 <Stack gap="xs" style={{ minWidth: 0 }}>
                   <Title order={3} size="h4">
@@ -136,11 +137,7 @@ export function ElegirEjercicio({ alElegir, alCerrar }: Props) {
                     <Badge>{NOMBRES_OBJETIVO[e.objetivo]}</Badge>
                     <Badge variant="outline">{NOMBRES_NIVEL[e.nivel]}</Badge>
                   </Group>
-                  <Text size="sm">{e.cantidadJugadoras === 1 ? '1 jugadora' : `${e.cantidadJugadoras} jugadoras`}</Text>
-                  <Text size="sm">
-                    {e.materiales.length === 0 ? 'Sin materiales' : e.materiales.map(nombreDeMaterial).join(', ')}
-                  </Text>
-                  {e.duracionMinutos !== null && <Text size="sm">{e.duracionMinutos} min</Text>}
+                  <DatosEjercicio ejercicio={e} />
                 </Stack>
               </Group>
               <Button size="xs" aria-label={`Agregar ${e.nombre}`} onClick={() => alElegir(e)}>
