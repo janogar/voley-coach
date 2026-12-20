@@ -2,37 +2,37 @@
 
 La próxima sesión empieza acá.
 
-## T51. Miniatura en la API
+## T52. Miniaturas en la biblioteca y en la ventana para agregar un ejercicio
 
-Tercera tarea del paso 7. Cada ejercicio guarda una versión reducida de su dibujo (`miniatura`), calculada al guardar, y la lista la devuelve. Una migración completa los ejercicios que ya existen (decisión 68).
+Cuarta tarea del paso 7. Mostrar la cancha en miniatura (posiciones iniciales y flechas del primer movimiento, decisiones 67 y 68) en cada tarjeta de la biblioteca y en la ventana para elegir/agregar un ejercicio al entrenamiento, usando un componente reutilizable (que también servirá en T53 y T54) y los colores actuales de la cancha (decisión 69).
 
 ### Qué hacer
 
-- Crear migración Flyway `V8__miniatura_ejercicio.sql` que agregue la columna `miniatura` (`jsonb`) en `ejercicio` y complete los ejercicios ya existentes a partir de su `dibujo` con las posiciones iniciales y las flechas del primer movimiento (decisión 68).
-- Calcular la `miniatura` al guardar (crear y actualizar) en `ControlDibujo` y `EjercicioService`, y persistirla en `Ejercicio`.
-- Incluir `miniatura` en `EjercicioResumenResponse` y en la consulta de lista de `EjercicioRepository` (sin devolver el `dibujo` completo).
-- Agregar y actualizar tests en `EjercicioServiceTest` y `EjercicioControllerTest` (migración sobre ejercicios existentes, cálculo con y sin movimientos, creación/edición y lista `GET /api/ejercicios`), y correr `./mvnw clean test` (requiere Docker).
+- Agregar `miniatura` al tipo `EjercicioResumen` en `web/src/ejercicios/tipos.ts`.
+- Crear un componente liviano y reutilizable `web/src/editor/MiniaturaCancha.tsx` (SVG) que dibuje la cancha con sus colores actuales (decisión 69), las posiciones iniciales y las flechas del primer movimiento a partir de `miniatura` o `dibujo`, reutilizando `resolverEstadosDePasos`, `muestrearRecorrido`, `ESTILO_RECORRIDO` y las coordenadas/estilos de `web/src/editor/`.
+- Mostrar la miniatura en cada tarjeta de `web/src/paginas/Biblioteca.tsx` y en cada opción de `web/src/entrenamientos/ElegirEjercicio.tsx`.
+- Agregar y actualizar tests (`web/src/editor/MiniaturaCancha.test.tsx`, `web/src/paginas/Biblioteca.test.tsx` y `web/src/paginas/Entrenamiento.test.tsx`), verificar `npm --prefix web run lint` y correr `./mvnw clean verify` (requiere Docker).
 
 ### Archivos
 
-- `src/main/resources/db/migration/V8__miniatura_ejercicio.sql`
-- `src/main/java/com/voleycoach/model/Ejercicio.java`
-- `src/main/java/com/voleycoach/service/ControlDibujo.java`
-- `src/main/java/com/voleycoach/service/EjercicioService.java`
-- `src/main/java/com/voleycoach/repository/EjercicioRepository.java`
-- `src/main/java/com/voleycoach/dto/EjercicioResumenResponse.java`
-- `src/test/java/com/voleycoach/service/EjercicioServiceTest.java`
-- `src/test/java/com/voleycoach/controller/EjercicioControllerTest.java`
+- `web/src/ejercicios/tipos.ts`
+- `web/src/editor/MiniaturaCancha.tsx`
+- `web/src/editor/MiniaturaCancha.test.tsx`
+- `web/src/paginas/Biblioteca.tsx`
+- `web/src/paginas/Biblioteca.test.tsx`
+- `web/src/entrenamientos/ElegirEjercicio.tsx`
+- `web/src/paginas/Entrenamiento.test.tsx`
 
 ### Terminado cuando
 
-- La migración `V8__miniatura_ejercicio.sql` agrega `miniatura` en `ejercicio` y rellena los ejercicios existentes respetando la decisión 68 (posiciones iniciales + flechas del primer movimiento).
-- Al crear o actualizar un ejercicio, la API calcula y guarda `miniatura`, y `GET /api/ejercicios` la devuelve en cada ítem del resumen sin devolver el `dibujo` completo.
-- `./mvnw clean test` pasa en verde.
+- `MiniaturaCancha` renderiza la cancha con los colores de la decisión 69, las posiciones iniciales y las flechas del primer movimiento (decisión 68), y tolera dibujos vacíos o sin movimientos.
+- La biblioteca (`Biblioteca.tsx`) y la ventana para agregar un ejercicio (`ElegirEjercicio.tsx`) muestran la miniatura de cada ejercicio usando el campo `miniatura` de la API.
+- `npm --prefix web run lint` y `./mvnw clean verify` pasan en verde.
 
 ### Fuera de alcance
 
-- Renderizado de miniaturas y tipos en `web/` (biblioteca, selector, armado e inicio: T52 a T54).
+- Miniaturas en los bloques del armado del entrenamiento (T53) e inicio (T54).
+- Cambios en el backend o en `Cancha.tsx` del editor.
 - Despliegue al servidor (T55).
 
 ### Verificación pendiente

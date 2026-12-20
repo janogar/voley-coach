@@ -2,6 +2,13 @@
 
 Una entrada breve por sesión de trabajo, escrita con `/cierre`. La más nueva va primero.
 
+## 2026-12-20 — T51. Miniatura en la API
+
+- **Objetivo:** guardar en cada ejercicio una versión reducida de su dibujo (`miniatura`) con posiciones iniciales y flechas del primer movimiento, rellenar los ejercicios existentes por migración y devolverla en `GET /api/ejercicios` sin el dibujo completo (decisión 68).
+- **Resultado:** se creó `V8__miniatura_ejercicio.sql` (`miniatura jsonb NOT NULL` con backfill desde `dibujo`), se agregó `miniatura` a `Ejercicio`, se implementó el cálculo en `ControlDibujo` (posiciones iniciales visibles y primer movimiento con comparación numérica exacta, sin `duracionMs`, o 1 solo paso sin movimientos) y su persistencia/copia en `EjercicioService`, y se expuso con `@JsonRawValue` en `EjercicioResumenResponse` y `EjercicioRepository.listarResumenes`. Se agregaron tests unitarios en `EjercicioServiceTest` y de endpoints + migración V8 en `EjercicioControllerTest`. Commit `feat: miniatura de ejercicios en la API (T51)`.
+- **Verificaciones:** `./mvnw clean test` en verde (`176` tests backend, `0` fallos).
+- **Pendientes:** ninguno.
+
 ## 2026-12-20 — T50. Menú abajo en pantallas menores a 1200 px
 
 - **Objetivo:** pasar la navegación principal (Inicio, Calendario, Biblioteca y Equipos) a una barra inferior fija con íconos en pantallas menores a 1200 px y mantener la barra lateral desde 1200 px, quitando la hamburguesa (decisión 71).
