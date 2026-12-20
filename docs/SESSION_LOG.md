@@ -2,6 +2,13 @@
 
 Una entrada breve por sesión de trabajo, escrita con `/cierre`. La más nueva va primero.
 
+## 2026-12-20 — T54. Inicio: el próximo entrenamiento arriba, con sus ejercicios dibujados
+
+- **Objetivo:** destacar el próximo entrenamiento arriba en la pantalla de inicio (`Inicio.tsx` / `ProximoEntrenamiento.tsx`) mostrando las canchas en miniatura (`MiniaturaCancha`) de sus bloques `EJERCICIO` (decisiones 67 y 68).
+- **Resultado:** `web/src/entrenamientos/ProximoEntrenamiento.tsx` ahora carga en paralelo `GET /api/entrenamientos/{id}` para cada entrenamiento próximo del día, destaca la tarjeta (`shadow="sm"`, `padding="lg"`, botón `"Abrir en la cancha"` con `variant="filled"`) y muestra una grilla responsive con `MiniaturaCancha` y título para cada bloque `EJERCICIO` (omitiendo `LIBRE` y degradando sin errores si no hay ejercicios o falla el detalle). `web/src/Inicio.tsx` amplió el contenedor a `size="lg"` (`py="md"`) con `Stack gap="xl"` para dar espacio arriba al próximo entrenamiento manteniendo `Últimos realizados` y `Accesos rápidos` debajo. Se actualizaron y agregaron tests en `ProximoEntrenamiento.test.tsx` e `Inicio.test.tsx`. Commit `feat(web): mostrar miniaturas de ejercicios en el próximo entrenamiento del inicio`.
+- **Verificaciones:** `npm --prefix web run lint` y `./mvnw clean verify` en verde (`176` tests backend, `485` tests Vitest en `31` archivos, `0` fallos). Revisión visual manual pendiente para T55.
+- **Pendientes:** ninguno.
+
 ## 2026-12-20 — T53. Miniatura en cada bloque con ejercicio del armado del entrenamiento
 
 - **Objetivo:** mostrar la cancha en miniatura (posiciones iniciales y flechas del primer movimiento, decisiones 67 y 68) en cada bloque con ejercicio dentro del armado del entrenamiento (`Entrenamiento.tsx`), reutilizando `MiniaturaCancha`.

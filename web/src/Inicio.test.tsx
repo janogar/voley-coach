@@ -30,6 +30,49 @@ const PROXIMO = {
   actualizadoEn: '2026-01-01T00:00:00Z',
 }
 
+const PROXIMO_COMPLETO = {
+  ...PROXIMO,
+  bloques: [
+    {
+      id: 101,
+      tipo: 'EJERCICIO',
+      titulo: 'Saque dirigido',
+      duracionMinutos: 15,
+      notas: null,
+      ejercicioId: 10,
+      ejercicio: {
+        nombre: 'Saque dirigido',
+        objetivo: 'SAQUE',
+        descripcion: null,
+        nivel: 'INICIAL',
+        duracionMinutos: 15,
+        etiquetas: [],
+        cantidadJugadoras: 6,
+        materiales: [],
+        dibujo: {
+          version: 1,
+          elementos: [{ id: 'j1', tipo: 'jugadora', puesto: 'armadora' }],
+          pasos: [
+            { posiciones: { j1: { x: 4.5, y: 12, visible: true } } },
+            { posiciones: { j1: { x: 6, y: 10, visible: true, recorrido: 'desplazamiento' } } },
+          ],
+        },
+      },
+      asignaciones: [],
+    },
+    {
+      id: 102,
+      tipo: 'LIBRE',
+      titulo: 'Vuelta a la calma',
+      duracionMinutos: 10,
+      notas: null,
+      ejercicioId: null,
+      ejercicio: null,
+      asignaciones: [],
+    },
+  ],
+}
+
 const REALIZADO = {
   id: 8,
   equipoId: 2,
@@ -129,11 +172,12 @@ describe('Inicio', () => {
     expect(accesos.getByRole('link', { name: 'Equipos' })).toHaveAttribute('href', '/equipos')
   })
 
-  it('muestra el próximo entrenamiento con su enlace', async () => {
+  it('muestra el próximo entrenamiento arriba con sus miniaturas de ejercicio y su enlace', async () => {
     apiFalsa({
       'POST /api/auth/refresh': sesionCon(jwt()),
       'GET /api/yo': json(YO),
       [ENTRENAMIENTOS]: json([PROXIMO]),
+      'GET /api/entrenamientos/7': json(PROXIMO_COMPLETO),
       [REALIZADOS]: json([]),
     })
 
@@ -141,7 +185,12 @@ describe('Inicio', () => {
 
     const proximo = within(await screen.findByRole('region', { name: 'Próximo entrenamiento' }))
     expect(await proximo.findByRole('link', { name: /Sub 16/ })).toHaveAttribute('href', '/entrenamientos/7')
+    expect(await proximo.findByRole('img', { name: 'Cancha de Saque dirigido' })).toBeInTheDocument()
+    expect(proximo.getByText('Saque dirigido')).toBeInTheDocument()
+    expect(proximo.queryByText('Vuelta a la calma')).not.toBeInTheDocument()
     expect(await screen.findByText('Hola, Ana')).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Últimos realizados' })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Accesos rápidos' })).toBeInTheDocument()
   })
 
   it('si falla la carga de los entrenamientos muestra el detalle, deja el saludo y los accesos, y reintenta', async () => {
@@ -151,6 +200,7 @@ describe('Inicio', () => {
       'GET /api/yo': json(YO),
       [ENTRENAMIENTOS]: () =>
         ++llamadas === 1 ? problema(500, 'Internal Server Error', 'Fallaron los entrenamientos') : json([PROXIMO]),
+      'GET /api/entrenamientos/7': json(PROXIMO_COMPLETO),
       [REALIZADOS]: json([]),
     })
 
@@ -188,6 +238,7 @@ describe('Inicio', () => {
       'POST /api/auth/refresh': sesionCon(jwt()),
       'GET /api/yo': json(YO),
       [ENTRENAMIENTOS]: json([PROXIMO]),
+      'GET /api/entrenamientos/7': json(PROXIMO_COMPLETO),
       [REALIZADOS]: () =>
         ++llamadas === 1
           ? problema(500, 'Internal Server Error', 'Fallaron los realizados')
