@@ -2,6 +2,13 @@
 
 Una entrada breve por sesión de trabajo, escrita con `/cierre`. La más nueva va primero.
 
+## 2026-12-20 — T53. Miniatura en cada bloque con ejercicio del armado del entrenamiento
+
+- **Objetivo:** mostrar la cancha en miniatura (posiciones iniciales y flechas del primer movimiento, decisiones 67 y 68) en cada bloque con ejercicio dentro del armado del entrenamiento (`Entrenamiento.tsx`), reutilizando `MiniaturaCancha`.
+- **Resultado:** se agregó `miniatura?: unknown` a `BloqueArmado` en `web/src/entrenamientos/armado.ts` (sin enviarla en `cuerpoDe` y limpiándola en `fusionar` y `conBiblioteca` al recibir la copia del servidor), se pasó `ejercicio.miniatura` en `agregarDeBiblioteca` y se integró `MiniaturaCancha` en cada bloque `EJERCICIO` de `web/src/paginas/Entrenamiento.tsx` (dejando `LIBRE` sin miniatura), con tests nuevos/actualizados en `armado.test.ts` y `Entrenamiento.test.tsx`. Commit `feat: miniatura de cancha en bloques de ejercicio del armado`.
+- **Verificaciones:** `npm --prefix web run lint` y `./mvnw clean verify` en verde (`176` tests backend, `481` tests Vitest en `31` archivos, `0` fallos). Revisión visual manual pendiente para T55.
+- **Pendientes:** ninguno.
+
 ## 2026-12-20 — T52. Miniaturas en la biblioteca y en la ventana para agregar un ejercicio
 
 - **Objetivo:** mostrar la cancha en miniatura (posiciones iniciales y flechas del primer movimiento, decisiones 67 y 68) en cada tarjeta de la biblioteca y en cada opción de la ventana para agregar un ejercicio, con un componente SVG reutilizable y los colores actuales de la cancha (decisión 69).

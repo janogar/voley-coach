@@ -1520,6 +1520,9 @@ describe('Entrenamiento: registro y estado realizado', () => {
     expect(screen.getByLabelText('Objetivo')).toBeDisabled()
 
     const primero = bloque('Bloque 1: Saque')
+    const miniatura = primero.getByRole('img', { name: 'Cancha de Saque' })
+    expect(miniatura.querySelector('[data-elemento="j1"]')).not.toBeNull()
+    expect(miniatura.querySelector('[data-elemento="j2"]')).not.toBeNull()
     expect(primero.getByLabelText('Duración (minutos)')).toBeDisabled()
     expect(primero.getByLabelText('Notas')).toBeDisabled()
     expect(primero.getByLabelText('Punta')).toBeDisabled()
@@ -1531,6 +1534,7 @@ describe('Entrenamiento: registro y estado realizado', () => {
     expect(primero.queryByRole('button', { name: /Actualizar/ })).not.toBeInTheDocument()
 
     const segundo = bloque('Bloque 2: Charla')
+    expect(segundo.queryByRole('img')).not.toBeInTheDocument()
     expect(segundo.getByLabelText('Título')).toBeDisabled()
     expect(segundo.getByLabelText('Duración (minutos)')).toBeDisabled()
     expect(segundo.getByLabelText('Notas')).toBeDisabled()
@@ -1539,5 +1543,114 @@ describe('Entrenamiento: registro y estado realizado', () => {
     expect(screen.queryByRole('button', { name: 'Agregar bloque libre' })).not.toBeInTheDocument()
     expect(pedidos.filter((p) => p.ruta === RUTA_EQUIPO)).toHaveLength(0)
     expect(de(pedidos, 'PUT')).toHaveLength(0)
+  })
+})
+
+describe('Entrenamiento: miniaturas de los bloques', () => {
+  it('muestra la miniatura con posiciones y primer movimiento en bloques EJERCICIO (incluso con ejercicioId null) y no en LIBRE', async () => {
+    const dibujoConMovimiento = {
+      version: 1,
+      elementos: [
+        { id: 'p1', tipo: 'pelota' },
+        { id: 'c1', tipo: 'cono' },
+      ],
+      pasos: [
+        { posiciones: { p1: { x: 2, y: 0 }, c1: { x: 6, y: 3 } } },
+        { posiciones: { p1: { x: 6, y: 15, recorrido: 'saque' }, c1: { x: 6, y: 3 } } },
+      ],
+    }
+    apiFalsa({
+      [`GET ${RUTA}`]: json(
+        entrenamiento({
+          bloques: [
+            bloqueEjercicio({ ejercicioId: null, ejercicio: copia({ dibujo: dibujoConMovimiento }) }),
+            bloqueLibre(),
+          ],
+        }),
+      ),
+    })
+    montar()
+    await screen.findByRole('heading', { name: 'Sub 16' })
+
+    const primero = bloque('Bloque 1: Saque')
+    const miniatura = primero.getByRole('img', { name: 'Cancha de Saque' })
+    expect(miniatura.querySelector('[data-elemento="p1"]')).not.toBeNull()
+    expect(miniatura.querySelector('[data-elemento="c1"]')).not.toBeNull()
+    expect(miniatura.querySelector('[data-trayectoria="p1"]')).toHaveAttribute('data-recorrido', 'saque')
+
+    expect(bloque('Bloque 2: Charla').queryByRole('img')).not.toBeInTheDocument()
+  })
+
+  it('usa ejercicio.miniatura al agregar desde la biblioteca, no la envía en el PUT y pasa a la copia al guardar', async () => {
+    const dibujoGuardado = {
+      version: 1,
+      elementos: [{ id: 'c9', tipo: 'cono' }],
+      pasos: [{ posiciones: { c9: { x: 4, y: 8 } } }],
+    }
+    const pedidos = apiFalsa({
+      [`GET ${RUTA}`]: json(entrenamiento()),
+      'GET /api/ejercicios': json(BIBLIOTECA),
+      [`PUT ${RUTA}`]: (p) => eco(p, () => copia({ dibujo: dibujoGuardado })),
+    })
+    await abrir()
+
+    const ventana = await abrirBiblioteca()
+    fireEvent.click(ventana.getByRole('button', { name: 'Agregar Saque' }))
+
+    const antes = bloque('Bloque 1: Saque').getByRole('img', { name: 'Cancha de Saque' })
+    expect(antes.querySelector('[data-elemento="p1"]')).not.toBeNull()
+    expect(antes.querySelector('[data-trayectoria="p1"]')).toHaveAttribute('data-recorrido', 'saque')
+    expect(antes.querySelector('[data-elemento="c9"]')).toBeNull()
+
+    await avanzar(2000)
+    const enviado = (de(pedidos, 'PUT')[0].cuerpo as CuerpoGuardado).bloques[0]
+    expect('miniatura' in enviado).toBe(false)
+
+    const despues = bloque('Bloque 1: Saque').getByRole('img', { name: 'Cancha de Saque' })
+    expect(despues.querySelector('[data-elemento="c9"]')).not.toBeNull()
+    expect(despues.querySelector('[data-elemento="p1"]')).toBeNull()
+  })
+
+  it('actualiza la miniatura cuando se actualiza el bloque desde la biblioteca', async () => {
+    const dibujoInicial = {
+      version: 1,
+      elementos: [{ id: 'c1', tipo: 'cono' }],
+      pasos: [{ posiciones: { c1: { x: 2, y: 3 } } }],
+    }
+    const dibujoNuevo = {
+      version: 1,
+      elementos: [{ id: 'p2', tipo: 'pelota' }],
+      pasos: [
+        { posiciones: { p2: { x: 3, y: 1 } } },
+        { posiciones: { p2: { x: 5, y: 12, recorrido: 'ataque' } } },
+      ],
+    }
+    apiFalsa({
+      [`GET ${RUTA}`]: json(entrenamiento({ bloques: [bloqueEjercicio({ ejercicio: copia({ dibujo: dibujoInicial }) })] })),
+      [`POST ${RUTA}/bloques/11/actualizar`]: json(
+        entrenamiento({
+          version: 4,
+          bloques: [
+            bloqueEjercicio({
+              titulo: 'Saque actualizado',
+              ejercicio: copia({ nombre: 'Saque actualizado', dibujo: dibujoNuevo }),
+            }),
+          ],
+        }),
+      ),
+    })
+    await abrir()
+
+    const antes = bloque('Bloque 1: Saque').getByRole('img', { name: 'Cancha de Saque' })
+    expect(antes.querySelector('[data-elemento="c1"]')).not.toBeNull()
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Actualizar Saque desde la biblioteca' }))
+    })
+
+    const despues = bloque('Bloque 1: Saque actualizado').getByRole('img', { name: 'Cancha de Saque actualizado' })
+    expect(despues.querySelector('[data-elemento="p2"]')).not.toBeNull()
+    expect(despues.querySelector('[data-trayectoria="p2"]')).toHaveAttribute('data-recorrido', 'ataque')
+    expect(despues.querySelector('[data-elemento="c1"]')).toBeNull()
   })
 })
