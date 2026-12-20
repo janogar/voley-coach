@@ -1,4 +1,5 @@
 import { Alert, Badge, Button, Card, Checkbox, Container, Group, Loader, Modal, SimpleGrid, Stack, Text, Title } from '@mantine/core'
+import { Archive, ArchiveRestore, ArrowRight, Pencil, Plus, RotateCw, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router'
 
@@ -63,7 +64,12 @@ export function Equipos() {
       <Stack>
         <Group justify="space-between">
           <Title order={1}>Equipos</Title>
-          <Button onClick={() => setFormulario({ equipo: null })}>Nuevo equipo</Button>
+          <Button
+            leftSection={<Plus size={16} aria-hidden="true" />}
+            onClick={() => setFormulario({ equipo: null })}
+          >
+            Nuevo equipo
+          </Button>
         </Group>
 
         <Checkbox
@@ -84,6 +90,7 @@ export function Equipos() {
               {errorCarga}
             </Alert>
             <Button
+              leftSection={<RotateCw size={16} aria-hidden="true" />}
               onClick={() => {
                 setErrorCarga(null)
                 recargar()
@@ -121,12 +128,19 @@ export function Equipos() {
                     {e.jugadorasActivas === 1 ? '1 jugadora activa' : `${e.jugadorasActivas} jugadoras activas`}
                   </Text>
                   <Group gap="xs">
-                    <Button component={Link} to={`/equipos/${e.id}`} size="xs" aria-label={`Abrir ${e.nombre}`}>
+                    <Button
+                      component={Link}
+                      to={`/equipos/${e.id}`}
+                      size="xs"
+                      leftSection={<ArrowRight size={14} aria-hidden="true" />}
+                      aria-label={`Abrir ${e.nombre}`}
+                    >
                       Abrir
                     </Button>
                     <Button
                       variant="default"
                       size="xs"
+                      leftSection={<Pencil size={14} aria-hidden="true" />}
                       aria-label={`Editar ${e.nombre}`}
                       onClick={() => setFormulario({ equipo: e })}
                     >
@@ -135,6 +149,13 @@ export function Equipos() {
                     <Button
                       variant="default"
                       size="xs"
+                      leftSection={
+                        e.archivado ? (
+                          <ArchiveRestore size={14} aria-hidden="true" />
+                        ) : (
+                          <Archive size={14} aria-hidden="true" />
+                        )
+                      }
                       aria-label={`${e.archivado ? 'Desarchivar' : 'Archivar'} ${e.nombre}`}
                       disabled={trabajando}
                       onClick={() =>
@@ -151,6 +172,7 @@ export function Equipos() {
                       variant="default"
                       color="red"
                       size="xs"
+                      leftSection={<Trash2 size={14} aria-hidden="true" />}
                       aria-label={`Borrar ${e.nombre}`}
                       onClick={() => setABorrar(e)}
                     >

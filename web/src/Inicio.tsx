@@ -1,4 +1,5 @@
 import { Alert, Button, Container, Group, Loader, Stack, Title } from '@mantine/core'
+import { BookOpen, Calendar, RotateCw, Users } from 'lucide-react'
 import { useCallback, useEffect, useId, useState } from 'react'
 import { Link } from 'react-router'
 
@@ -49,7 +50,11 @@ export function Inicio() {
         ) : (
           <Title order={1}>Hola, {yo.nombre}</Title>
         )}
-        {error !== null && <Button onClick={reintentar}>Reintentar</Button>}
+        {error !== null && (
+          <Button leftSection={<RotateCw size={16} aria-hidden="true" />} onClick={reintentar}>
+            Reintentar
+          </Button>
+        )}
         <ProximoEntrenamiento />
         <UltimosRealizados />
         <Stack component="section" aria-labelledby={idAccesos} w="100%">
@@ -57,13 +62,28 @@ export function Inicio() {
             Accesos rápidos
           </Title>
           <Group>
-            <Button component={Link} to="/calendario" variant="default">
+            <Button
+              component={Link}
+              to="/calendario"
+              variant="default"
+              leftSection={<Calendar size={16} aria-hidden="true" />}
+            >
               Calendario
             </Button>
-            <Button component={Link} to="/ejercicios" variant="default">
+            <Button
+              component={Link}
+              to="/ejercicios"
+              variant="default"
+              leftSection={<BookOpen size={16} aria-hidden="true" />}
+            >
               Biblioteca
             </Button>
-            <Button component={Link} to="/equipos" variant="default">
+            <Button
+              component={Link}
+              to="/equipos"
+              variant="default"
+              leftSection={<Users size={16} aria-hidden="true" />}
+            >
               Equipos
             </Button>
           </Group>

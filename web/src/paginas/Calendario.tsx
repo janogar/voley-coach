@@ -17,6 +17,7 @@ import {
   Title,
   UnstyledButton,
 } from '@mantine/core'
+import { ChevronLeft, ChevronRight, Plus, RotateCw } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router'
 
@@ -320,6 +321,7 @@ export function Calendario() {
         <Group justify="space-between">
           <Title order={1}>Calendario</Title>
           <Button
+            leftSection={<Plus size={16} aria-hidden="true" />}
             disabled={!puedeCrear}
             onClick={() => setFormulario({ original: null, fechaInicial: proponerFecha(), equipoInicial: equipoFiltrado })}
           >
@@ -338,13 +340,23 @@ export function Calendario() {
               ]}
             />
             <Group gap="xs">
-              <Button variant="default" aria-label={`${nombreVista} anterior`} onClick={() => mover(-1)}>
+              <Button
+                variant="default"
+                leftSection={<ChevronLeft size={16} aria-hidden="true" />}
+                aria-label={`${nombreVista} anterior`}
+                onClick={() => mover(-1)}
+              >
                 Anterior
               </Button>
               <Button variant="default" aria-label="Hoy" onClick={() => setFecha(hoyTexto)}>
                 Hoy
               </Button>
-              <Button variant="default" aria-label={`${nombreVista} siguiente`} onClick={() => mover(1)}>
+              <Button
+                variant="default"
+                rightSection={<ChevronRight size={16} aria-hidden="true" />}
+                aria-label={`${nombreVista} siguiente`}
+                onClick={() => mover(1)}
+              >
                 Siguiente
               </Button>
             </Group>
@@ -379,6 +391,7 @@ export function Calendario() {
               {errorCarga}
             </Alert>
             <Button
+              leftSection={<RotateCw size={16} aria-hidden="true" />}
               onClick={() => {
                 setCarga((previa) => (previa === null ? null : { ...previa, error: null }))
                 recargar()

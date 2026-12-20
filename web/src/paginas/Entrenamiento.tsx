@@ -14,6 +14,7 @@ import {
   TextInput,
   Title,
 } from '@mantine/core'
+import { ClipboardCheck, Play, RotateCw } from 'lucide-react'
 import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
 
@@ -458,6 +459,7 @@ function EntrenamientoActivo({ id }: { id: number }) {
           </Alert>
           <Group>
             <Button
+              leftSection={<RotateCw size={16} aria-hidden="true" />}
               onClick={() => {
                 setErrorCarga(null)
                 setIntento((n) => n + 1)
@@ -511,7 +513,12 @@ function EntrenamientoActivo({ id }: { id: number }) {
                   {TEXTO_ESTADO[estadoGuardado]}
                 </Text>
                 {estadoGuardado === 'error' && (
-                  <Button size="xs" variant="default" onClick={() => void guardar()}>
+                  <Button
+                    size="xs"
+                    variant="default"
+                    leftSection={<RotateCw size={14} aria-hidden="true" />}
+                    onClick={() => void guardar()}
+                  >
                     Reintentar
                   </Button>
                 )}
@@ -522,6 +529,7 @@ function EntrenamientoActivo({ id }: { id: number }) {
               to={`/entrenamientos/${id}/registro`}
               variant={soloLectura ? 'filled' : 'default'}
               size="sm"
+              leftSection={<ClipboardCheck size={16} aria-hidden="true" />}
             >
               Abrir registro
             </Button>
@@ -531,6 +539,7 @@ function EntrenamientoActivo({ id }: { id: number }) {
                 to={`/entrenamientos/${id}/cancha`}
                 variant={soloLectura ? 'default' : 'filled'}
                 size="sm"
+                leftSection={<Play size={16} aria-hidden="true" />}
               >
                 Abrir en la cancha
               </Button>

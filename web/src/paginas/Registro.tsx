@@ -14,6 +14,7 @@ import {
   Textarea,
   Title,
 } from '@mantine/core'
+import { Check, RotateCw, Undo2 } from 'lucide-react'
 import { useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
 
@@ -912,6 +913,7 @@ function RegistroActivo({ id }: { id: number }) {
           </Alert>
           <Group>
             <Button
+              leftSection={<RotateCw size={16} aria-hidden="true" />}
               onClick={() => {
                 setErrorCarga(null)
                 setIntento((n) => n + 1)
@@ -988,7 +990,12 @@ function RegistroActivo({ id }: { id: number }) {
                 {TEXTO_ESTADO_GUARDADO[estadoGuardado]}
               </Text>
               {estadoGuardado === 'error' && (
-                <Button size="xs" variant="default" onClick={() => void guardar()}>
+                <Button
+                  size="xs"
+                  variant="default"
+                  leftSection={<RotateCw size={14} aria-hidden="true" />}
+                  onClick={() => void guardar()}
+                >
                   Reintentar
                 </Button>
               )}
@@ -996,6 +1003,7 @@ function RegistroActivo({ id }: { id: number }) {
                 <Button
                   color="green"
                   size="sm"
+                  leftSection={<Check size={16} aria-hidden="true" />}
                   loading={cambiandoEstado}
                   disabled={sinAccionEstado}
                   onClick={() => cambiarEstado(true)}
@@ -1006,6 +1014,7 @@ function RegistroActivo({ id }: { id: number }) {
                 <Button
                   variant="default"
                   size="sm"
+                  leftSection={<Undo2 size={16} aria-hidden="true" />}
                   loading={cambiandoEstado}
                   disabled={sinAccionEstado}
                   onClick={() => cambiarEstado(false)}

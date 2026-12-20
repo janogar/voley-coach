@@ -14,6 +14,7 @@ import {
   Text,
   Title,
 } from '@mantine/core'
+import { Pencil, RotateCw, Trash2, UserCheck, UserMinus, UserPlus } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 
@@ -113,7 +114,12 @@ function EquipoActivo({ id }: { id: number }) {
                 <Title order={1}>{equipo.nombre}</Title>
                 {equipo.archivado && <Badge color="gray">Archivado</Badge>}
               </Group>
-              <Button onClick={() => setFormulario({ jugadora: null })}>Agregar jugadora</Button>
+              <Button
+                leftSection={<UserPlus size={16} aria-hidden="true" />}
+                onClick={() => setFormulario({ jugadora: null })}
+              >
+                Agregar jugadora
+              </Button>
             </Group>
             {equipo.categoria !== null && <Text size="sm">{equipo.categoria}</Text>}
             {equipo.temporada !== null && <Text size="sm">{equipo.temporada}</Text>}
@@ -138,6 +144,7 @@ function EquipoActivo({ id }: { id: number }) {
               {errorCarga}
             </Alert>
             <Button
+              leftSection={<RotateCw size={16} aria-hidden="true" />}
               onClick={() => {
                 setErrorCarga(null)
                 recargar()
@@ -175,6 +182,7 @@ function EquipoActivo({ id }: { id: number }) {
                     <Button
                       variant="default"
                       size="xs"
+                      leftSection={<Pencil size={14} aria-hidden="true" />}
                       aria-label={`Editar ${j.nombre}`}
                       onClick={() => setFormulario({ jugadora: j })}
                     >
@@ -183,6 +191,13 @@ function EquipoActivo({ id }: { id: number }) {
                     <Button
                       variant="default"
                       size="xs"
+                      leftSection={
+                        j.activa ? (
+                          <UserMinus size={14} aria-hidden="true" />
+                        ) : (
+                          <UserCheck size={14} aria-hidden="true" />
+                        )
+                      }
                       aria-label={`${j.activa ? 'Dar de baja' : 'Dar de alta'} ${j.nombre}`}
                       disabled={trabajando}
                       onClick={() =>
@@ -199,6 +214,7 @@ function EquipoActivo({ id }: { id: number }) {
                       variant="default"
                       color="red"
                       size="xs"
+                      leftSection={<Trash2 size={14} aria-hidden="true" />}
                       aria-label={`Borrar ${j.nombre}`}
                       onClick={() => setABorrar(j)}
                     >

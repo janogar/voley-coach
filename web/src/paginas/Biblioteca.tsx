@@ -16,6 +16,7 @@ import {
   TextInput,
   Title,
 } from '@mantine/core'
+import { Copy, ExternalLink, Pencil, Plus, RotateCw, Search, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
 
@@ -103,12 +104,18 @@ export function Biblioteca() {
       <Stack>
         <Group justify="space-between">
           <Title order={1}>Biblioteca</Title>
-          <Button onClick={() => setFormulario({ ejercicio: null })}>Nuevo ejercicio</Button>
+          <Button
+            leftSection={<Plus size={16} aria-hidden="true" />}
+            onClick={() => setFormulario({ ejercicio: null })}
+          >
+            Nuevo ejercicio
+          </Button>
         </Group>
 
         <Group align="flex-end">
           <TextInput
             label="Buscar"
+            leftSection={<Search size={16} aria-hidden="true" />}
             value={filtros.texto}
             onChange={(e) => cambiar({ texto: e.currentTarget.value })}
           />
@@ -159,6 +166,7 @@ export function Biblioteca() {
               {errorCarga}
             </Alert>
             <Button
+              leftSection={<RotateCw size={16} aria-hidden="true" />}
               onClick={() => {
                 setErrorCarga(null)
                 recargar()
@@ -199,6 +207,7 @@ export function Biblioteca() {
                       component={Link}
                       to={`/ejercicios/${e.id}`}
                       size="xs"
+                      leftSection={<ExternalLink size={14} aria-hidden="true" />}
                       aria-label={`Abrir ${e.nombre}`}
                     >
                       Abrir
@@ -206,6 +215,7 @@ export function Biblioteca() {
                     <Button
                       variant="default"
                       size="xs"
+                      leftSection={<Pencil size={14} aria-hidden="true" />}
                       aria-label={`Editar ${e.nombre}`}
                       onClick={() => setFormulario({ ejercicio: e })}
                     >
@@ -214,6 +224,7 @@ export function Biblioteca() {
                     <Button
                       variant="default"
                       size="xs"
+                      leftSection={<Copy size={14} aria-hidden="true" />}
                       aria-label={`Duplicar ${e.nombre}`}
                       disabled={trabajando}
                       onClick={() => duplicar(e)}
@@ -224,6 +235,7 @@ export function Biblioteca() {
                       variant="default"
                       color="red"
                       size="xs"
+                      leftSection={<Trash2 size={14} aria-hidden="true" />}
                       aria-label={`Borrar ${e.nombre}`}
                       onClick={() => setABorrar(e)}
                     >

@@ -285,6 +285,13 @@ describe('recorrido completo', () => {
     // Sin sesión, va al login.
     expect(await screen.findByRole('button', { name: 'Entrar' })).toBeInTheDocument()
     expect(window.location.pathname).toBe('/login')
+    expect(document.documentElement).toHaveAttribute('data-mantine-color-scheme', 'light')
+    const estilosTema = Array.from(document.querySelectorAll('style'))
+      .map((s) => s.textContent ?? '')
+      .join('\n')
+    expect(estilosTema).toMatch(/--vc-superficie:\s*#ffffff/)
+    expect(estilosTema).toMatch(/--mantine-color-body:\s*#0f1717/)
+    expect(estilosTema).toMatch(/--mantine-color-teal-7:\s*#0f766e/)
 
     // El botón de mostrar la contraseña tiene nombre en español (tema de main.tsx).
     expect(screen.getByRole('button', { name: 'Mostrar u ocultar la contraseña' })).toBeInTheDocument()
