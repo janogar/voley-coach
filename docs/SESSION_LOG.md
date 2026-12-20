@@ -2,6 +2,13 @@
 
 Una entrada breve por sesión de trabajo, escrita con `/cierre`. La más nueva va primero.
 
+## 2026-12-20 — T52. Miniaturas en la biblioteca y en la ventana para agregar un ejercicio
+
+- **Objetivo:** mostrar la cancha en miniatura (posiciones iniciales y flechas del primer movimiento, decisiones 67 y 68) en cada tarjeta de la biblioteca y en cada opción de la ventana para agregar un ejercicio, con un componente SVG reutilizable y los colores actuales de la cancha (decisión 69).
+- **Resultado:** se agregó `miniatura?: unknown` a `EjercicioResumen` en `web/src/ejercicios/tipos.ts`, se creó el componente SVG reutilizable `web/src/editor/MiniaturaCancha.tsx` (reutilizando `normalizarDibujo`, `resolverEstadosDePasos`, `muestrearRecorrido`, `ESTILO_RECORRIDO`, `coordenadas.ts` y `modelo.ts`), se integró en `web/src/paginas/Biblioteca.tsx` y `web/src/entrenamientos/ElegirEjercicio.tsx`, y se agregaron/actualizaron tests en `MiniaturaCancha.test.tsx`, `Biblioteca.test.tsx` y `Entrenamiento.test.tsx`. Commit `feat: miniaturas de cancha en biblioteca y selector de ejercicios (T52)`.
+- **Verificaciones:** `npm --prefix web run lint` y `./mvnw clean verify` en verde (`176` tests backend, `474` tests Vitest en `31` archivos, `0` fallos). Revisión visual manual pendiente para T55.
+- **Pendientes:** ninguno.
+
 ## 2026-12-20 — T51. Miniatura en la API
 
 - **Objetivo:** guardar en cada ejercicio una versión reducida de su dibujo (`miniatura`) con posiciones iniciales y flechas del primer movimiento, rellenar los ejercicios existentes por migración y devolverla en `GET /api/ejercicios` sin el dibujo completo (decisión 68).

@@ -32,6 +32,17 @@ const SAQUE = ejercicio({
   cantidadJugadoras: 2,
   materiales: ['pelota', 'cono'],
   version: 4,
+  miniatura: {
+    version: 1,
+    elementos: [
+      { id: 'p1', tipo: 'pelota' },
+      { id: 'c1', tipo: 'cono', color: 'naranja' },
+    ],
+    pasos: [
+      { posiciones: { p1: { x: 2, y: 0 }, c1: { x: 6, y: 15 } } },
+      { posiciones: { p1: { x: 6, y: 15, recorrido: 'saque' } } },
+    ],
+  },
 })
 const RECEPCION = ejercicio({
   id: 2,
@@ -95,6 +106,14 @@ describe('Biblioteca', () => {
     expect(screen.getAllByText(/ min$/)).toHaveLength(1)
     expect(screen.getByRole('link', { name: 'Abrir Saque flotado' })).toHaveAttribute('href', '/ejercicios/1')
     expect(screen.getByRole('link', { name: 'Abrir Recepción en W' })).toHaveAttribute('href', '/ejercicios/2')
+
+    const miniaturaSaque = screen.getByRole('img', { name: 'Cancha de Saque flotado' })
+    expect(miniaturaSaque.querySelector('[data-elemento="p1"]')).not.toBeNull()
+    expect(miniaturaSaque.querySelector('[data-elemento="c1"]')).not.toBeNull()
+    expect(miniaturaSaque.querySelector('[data-trayectoria="p1"]')).toHaveAttribute('data-recorrido', 'saque')
+
+    const miniaturaRecepcion = screen.getByRole('img', { name: 'Cancha de Recepción en W' })
+    expect(miniaturaRecepcion.querySelectorAll('[data-elemento]')).toHaveLength(0)
   })
 
   it.each([
