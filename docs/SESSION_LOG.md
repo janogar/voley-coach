@@ -2,6 +2,13 @@
 
 Una entrada breve por sesión de trabajo, escrita con `/cierre`. La más nueva va primero.
 
+## 2026-12-20 — T47. Publicar con Tailscale Funnel y comprobar el acceso por HTTPS
+
+- **Objetivo:** publicar `http://127.0.0.1:8082` en Tailscale Funnel puerto `<puerto-publico>` de forma persistente, comprobar el acceso externo por HTTPS sin afectar el Funnel en `<puerto-publico-otra-app>` y actualizar la sección 7 de `docs/DESPLIEGUE.md` (decisiones 20 y 64).
+- **Resultado:** con permiso del usuario se conectó por SSH a `servidor` (`<usuario>@<ip-del-servidor>`, Tailscale `<version>`, `OperatorUser: <usuario>`), se confirmó `<puerto-publico>` libre y se publicó `tailscale funnel --bg --https=<puerto-publico> --yes http://127.0.0.1:8082` en `https://<servidor>.<tailnet>.ts.net:<puerto-publico>`. Se actualizó la sección 7 de `docs/DESPLIEGUE.md` con la URL, comandos de publicación/estado/desactivación por puerto y advertencia de no usar `tailscale funnel reset`. Commit `docs: publicar con Tailscale Funnel en <puerto-publico> y cerrar T47`.
+- **Verificaciones:** `tailscale funnel status` mostró ambos Funnels activos (`<puerto-publico-otra-app>` -> `127.0.0.1:<puerto-otra-app>` intacto y `<puerto-publico>` -> `127.0.0.1:8082`); `docker ps` confirmó `voley-coach-prod-postgres-1` sin puertos al host (`5432/tcp` interno). Desde fuera del servidor con `curl` por HTTPS: `https://<servidor>.<tailnet>.ts.net:<puerto-publico>/actuator/health` devolvió `200` (`UP`), `/` devolvió `200` (`Voley Coach`), `/manifest.webmanifest` devolvió `200` (JSON válido), `/registerSW.js` devolvió `HTTP/2 200` y `https://<servidor>.<tailnet>.ts.net` (`<puerto-publico-otra-app>`) siguió respondiendo `HTTP/2 200` (`content-length: 1517`). Localmente `./mvnw clean test` en verde (172 tests del backend).
+- **Pendientes:** ninguno.
+
 ## 2026-12-20 — T46. Preparar el servidor y primera instalación
 
 - **Objetivo:** medir memoria libre, disco libre y puertos ocupados en el servidor, y hacer la primera instalación de `voley-coach-prod` sin acceso desde internet (decisiones 63, 65 y 66).
