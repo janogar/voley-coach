@@ -2,14 +2,14 @@
 
 En qué punto está el proyecto. Se actualiza al cerrar cada tarea, en el mismo commit.
 
-**Última actualización:** 2026-12-20, se cerró T52 (miniaturas en la biblioteca y en la ventana para agregar un ejercicio). Siguiente: T53 (miniatura en cada bloque con ejercicio del armado del entrenamiento).
+**Última actualización:** 2026-12-20, se cerró T53 (miniatura en cada bloque con ejercicio del armado del entrenamiento). Siguiente: T54 (inicio: el próximo entrenamiento arriba, con sus ejercicios dibujados).
 
 ## Resumen
 
 - **Paso actual:** 7 (aspecto nuevo, con los ejercicios en miniatura).
-- **Tarea actual:** T53, miniatura en cada bloque con ejercicio del armado del entrenamiento (ver `NEXT_ACTION.md`).
+- **Tarea actual:** T54, inicio: el próximo entrenamiento arriba, con sus ejercicios dibujados (ver `NEXT_ACTION.md`).
 - **Rama de trabajo:** `desarrollo`. Repositorio privado `janogar/voley-coach` conectado como `origin` (subido hasta T45, `c7cc3b9`) y clonado en el servidor (`~/voley-coach`).
-- **Tests:** 176 del backend y 474 de Vitest en verde en `./mvnw clean verify` y `npm --prefix web run lint` en verde (2026-12-20, T52).
+- **Tests:** 176 del backend y 481 de Vitest en verde en `./mvnw clean verify` y `npm --prefix web run lint` en verde (2026-12-20, T53).
 
 ## Hoja de ruta
 
@@ -31,7 +31,7 @@ Aprobadas el 2026-12-20, con las decisiones 67 a 71.
 - [x] **T50.** Menú abajo, con íconos, en pantallas de menos de 1200 px de ancho (decisión 71). Hecho: `Marco` usa `useMediaQuery('(min-width: 1200px)')` para mostrar barra inferior fija con íconos (`AppShell.Footer` + `Marco.css`) por debajo de 1200 px y barra lateral desde 1200 px, sin hamburguesa y reservando el espacio inferior (`data-offset-footer`).
 - [x] **T51.** Miniatura en la API: cada ejercicio guarda una versión reducida de su dibujo, calculada al guardar, y la lista la devuelve. Una migración completa los que ya existen (decisión 68). Hecho: migración `V8__miniatura_ejercicio.sql` con backfill, cálculo en `ControlDibujo` y persistencia/copia en `EjercicioService`, exposición en `GET /api/ejercicios` vía `EjercicioResumenResponse` y `EjercicioRepository`, y tests unitarios, de API y de migración.
 - [x] **T52.** Miniaturas en la biblioteca y en la ventana para agregar un ejercicio (decisiones 67 y 68). Hecho: `miniatura?: unknown` en `EjercicioResumen`, componente SVG reutilizable `MiniaturaCancha` (colores decisión 69, posiciones iniciales y flechas del primer movimiento), integrado en `Biblioteca` y `ElegirEjercicio`, y tests nuevos/actualizados.
-- [ ] **T53.** Miniatura en cada bloque con ejercicio del armado del entrenamiento (decisiones 67 y 68).
+- [x] **T53.** Miniatura en cada bloque con ejercicio del armado del entrenamiento (decisiones 67 y 68). Hecho: `miniatura?: unknown` en `BloqueArmado` (sin enviar en `PUT`, limpiada al fusionar/actualizar desde biblioteca), `MiniaturaCancha` en bloques `EJERCICIO` de `Entrenamiento.tsx` (cargados, recién agregados antes del guardado y en modo solo lectura; bloques `LIBRE` sin miniatura), y tests en `armado.test.ts` y `Entrenamiento.test.tsx`.
 - [ ] **T54.** Inicio: el próximo entrenamiento arriba, con sus ejercicios dibujados (decisiones 67 y 68).
 - [ ] **T55.** Cierre del paso 7: revisión completa, prueba en la tablet y actualización del servidor. Pide permiso para entrar al servidor.
 

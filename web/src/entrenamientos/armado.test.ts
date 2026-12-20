@@ -191,6 +191,14 @@ describe('cuerpoDe', () => {
     )
     expect(cuerpo.bloques[0].asignaciones).toEqual([{ elementoId: 'j1', jugadoraId: 4 }])
   })
+
+  it('no incluye la miniatura temporal en el cuerpo del PUT', () => {
+    const cuerpo = cuerpoDe(
+      armado([bloque({ tipo: 'EJERCICIO', ejercicioId: 9, miniatura: dibujoCon('pelota') })]),
+      1,
+    )
+    expect('miniatura' in cuerpo.bloques[0]).toBe(false)
+  })
 })
 
 describe('tiempoTotal', () => {
@@ -333,6 +341,26 @@ describe('fusionar', () => {
     const actual = armado([bloque({ clave: 'b1', id: 1, asignaciones })])
     const f = fusionar(actual, enviado, respuesta([recibido({ id: 1 })]))
     expect(f.bloques[0].asignaciones).toEqual(asignaciones)
+  })
+
+  it('limpia la miniatura al recibir la copia del servidor', () => {
+    const enviado = armado([
+      bloque({ clave: 'nuevo1', id: null, tipo: 'EJERCICIO', titulo: 'Saque', ejercicioId: 9, miniatura: dibujoCon('pelota') }),
+    ])
+    const r = respuesta([
+      recibido({ id: 31, tipo: 'EJERCICIO', titulo: 'Saque', ejercicioId: 9, ejercicio: copia(dibujoCon('cono')) }),
+    ])
+    const [b] = fusionar(enviado, enviado, r).bloques
+    expect('miniatura' in b).toBe(false)
+  })
+
+  it('conserva la miniatura en un bloque agregado después de lo enviado', () => {
+    const a = bloque({ clave: 'nuevo1', id: null, titulo: 'A' })
+    const mini = dibujoCon('pelota')
+    const extra = bloque({ clave: 'nuevo2', id: null, tipo: 'EJERCICIO', titulo: 'B', ejercicioId: 9, miniatura: mini })
+    const r = respuesta([recibido({ id: 11, titulo: 'A' })])
+    const { bloques } = fusionar(armado([a, extra]), armado([a]), r)
+    expect(bloques[1].miniatura).toBe(mini)
   })
 })
 
@@ -484,5 +512,11 @@ describe('conBiblioteca', () => {
     })
     const r = recibido({ tipo: 'EJERCICIO', ejercicio: copia(dibujoConJugadoras('punta')), asignaciones: [] })
     expect(conBiblioteca(actual, r).asignaciones).toEqual([{ elementoId: 'j1', jugadoraId: 7, jugadoraNombre: 'Gabi' }])
+  })
+
+  it('limpia la miniatura al recibir la copia nueva', () => {
+    const actual = bloque({ tipo: 'EJERCICIO', miniatura: dibujoCon('pelota') })
+    const r = recibido({ tipo: 'EJERCICIO', ejercicio: copia(dibujoCon('cono')) })
+    expect('miniatura' in conBiblioteca(actual, r)).toBe(false)
   })
 })

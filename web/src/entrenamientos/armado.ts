@@ -15,6 +15,8 @@ export interface BloqueArmado {
   notas: string
   ejercicioId: number | null
   ejercicio: EjercicioCopia | null
+  /** Miniatura temporal del ejercicio recién agregado desde la biblioteca, hasta que se guarde la copia. */
+  miniatura?: unknown
   asignaciones: Asignacion[]
 }
 
@@ -130,6 +132,9 @@ export function fusionar(actual: Armado, enviado: Armado, respuesta: Entrenamien
         ejercicioId: recibido.ejercicioId,
         ejercicio: recibido.ejercicio,
         titulo: b.tipo === 'LIBRE' ? b.titulo : recibido.titulo,
+      }
+      if (recibido.ejercicio !== null) {
+        delete nuevo.miniatura
       }
       // Un ejercicio nuevo sin duración toma la del ejercicio, salvo que ya se haya editado.
       if (enviado.bloques[posicion].id === null && b.duracion === enviado.bloques[posicion].duracion) {
@@ -301,11 +306,15 @@ export function asignar(
  */
 export function conBiblioteca(bloque: BloqueArmado, recibido: Bloque): BloqueArmado {
   const ids = new Set(jugadorasDelDibujo(recibido.ejercicio?.dibujo).map((j) => j.id))
-  return {
+  const nuevo: BloqueArmado = {
     ...bloque,
     titulo: recibido.titulo,
     ejercicioId: recibido.ejercicioId,
     ejercicio: recibido.ejercicio,
     asignaciones: bloque.asignaciones.filter((a) => ids.has(a.elementoId)),
   }
+  if (recibido.ejercicio !== null) {
+    delete nuevo.miniatura
+  }
+  return nuevo
 }

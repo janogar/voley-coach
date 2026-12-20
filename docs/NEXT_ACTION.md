@@ -2,36 +2,35 @@
 
 La próxima sesión empieza acá.
 
-## T53. Miniatura en cada bloque con ejercicio del armado del entrenamiento
+## T54. Inicio: el próximo entrenamiento arriba, con sus ejercicios dibujados
 
-Quinta tarea del paso 7. Mostrar la cancha en miniatura (posiciones iniciales y flechas del primer movimiento, decisiones 67 y 68) en cada bloque con ejercicio dentro del armado del entrenamiento (`Entrenamiento.tsx`), reutilizando `MiniaturaCancha`.
+Sexta tarea del paso 7. Destacar el próximo entrenamiento arriba en la pantalla de inicio (`Inicio.tsx` / `ProximoEntrenamiento.tsx`) mostrando las canchas en miniatura de sus bloques con ejercicio (decisiones 67 y 68), reutilizando `MiniaturaCancha`.
 
 ### Qué hacer
 
-- Mostrar `MiniaturaCancha` en cada bloque de tipo `EJERCICIO` en `web/src/paginas/Entrenamiento.tsx`, usando `b.ejercicio.dibujo` cuando el bloque ya tiene su copia guardada y `b.miniatura` (tomada de `ejercicio.miniatura` al agregar desde la biblioteca) mientras todavía no terminó el guardado. Los bloques `LIBRE` no muestran miniatura.
-- Agregar el campo opcional `miniatura?: unknown` a `BloqueArmado` en `web/src/entrenamientos/armado.ts` (y conservarlo/limpiarlo adecuadamente al fusionar la respuesta del servidor, sin enviarlo en el `PUT`).
-- Actualizar y agregar tests en `web/src/paginas/Entrenamiento.test.tsx` (y `web/src/entrenamientos/armado.test.ts` si corresponde), verificar `npm --prefix web run lint` y correr `./mvnw clean verify` (requiere Docker).
+- En `web/src/entrenamientos/ProximoEntrenamiento.tsx`, cargar el detalle (`GET /api/entrenamientos/{id}` -> `EntrenamientoCompleto`) de cada entrenamiento próximo encontrado y mostrar las miniaturas (`MiniaturaCancha`) de sus bloques de tipo `EJERCICIO` (con su título y usando `b.ejercicio.dibujo`). Si un entrenamiento próximo no tiene bloques con ejercicio (o mientras carga / si falla la carga del detalle), manejarlo con elegancia sin romper la tarjeta ni bloquear el acceso al entrenamiento o al modo cancha.
+- Revisar `web/src/Inicio.tsx` (ancho del contenedor y jerarquía visual) para que el próximo entrenamiento quede destacado arriba con espacio suficiente para las miniaturas de sus ejercicios, manteniendo los últimos realizados y los accesos rápidos debajo.
+- Actualizar y agregar tests en `web/src/entrenamientos/ProximoEntrenamiento.test.tsx` (y `web/src/Inicio.test.tsx` si corresponde), verificar `npm --prefix web run lint` y correr `./mvnw clean verify` (requiere Docker).
 
 ### Archivos
 
-- `web/src/entrenamientos/armado.ts`
-- `web/src/entrenamientos/armado.test.ts`
-- `web/src/paginas/Entrenamiento.tsx`
-- `web/src/paginas/Entrenamiento.test.tsx`
+- `web/src/entrenamientos/ProximoEntrenamiento.tsx`
+- `web/src/entrenamientos/ProximoEntrenamiento.test.tsx`
+- `web/src/Inicio.tsx`
+- `web/src/Inicio.test.tsx`
 
 ### Terminado cuando
 
-- Cada bloque `EJERCICIO` en `Entrenamiento.tsx` muestra su `MiniaturaCancha` (tanto en bloques cargados/guardados con `ejercicio.dibujo`, en bloques recién agregados desde la biblioteca antes del guardado usando `miniatura`, como en entrenamientos realizados de solo lectura), y los bloques `LIBRE` no muestran miniatura.
-- Al actualizar un bloque desde la biblioteca, la miniatura refleja el dibujo actualizado.
+- En el inicio, el próximo entrenamiento aparece arriba con las `MiniaturaCancha` de sus bloques `EJERCICIO` (posiciones iniciales y flechas del primer movimiento, sin mostrar miniaturas para bloques `LIBRE`).
+- Si el entrenamiento próximo no tiene ejercicios dibujados, o si falla la carga de su detalle, la tarjeta sigue mostrando los datos del entrenamiento y los accesos ("Abrir en la cancha" y enlace al armado).
 - `npm --prefix web run lint` y `./mvnw clean verify` pasan en verde.
 
 ### Fuera de alcance
 
-- Miniaturas en la pantalla de inicio (T54).
-- Cambios en el backend, en `Cancha.tsx` o en `ModoCancha.tsx`.
+- Cambios en el backend, en `Cancha.tsx`, en `ModoCancha.tsx` o en `UltimosRealizados.tsx`.
 - Despliegue al servidor (T55).
 
 ### Verificación pendiente
 
 - En T48 quedaron salteadas por decisión del usuario la prueba real de PWA instalada en modo avión (`sw.js` + registro sin conexión) y un reinicio en vivo del servidor; se pueden retomar en T55 o cuando el usuario quiera.
-- La revisión visual manual en navegador/tablet (incluyendo el safe area en iOS del menú inferior de T50 y las miniaturas de T52/T53) queda para T55 o cuando el usuario pruebe.
+- La revisión visual manual en navegador/tablet (incluyendo el safe area en iOS del menú inferior de T50 y las miniaturas de T52/T53/T54) queda para T55 o cuando el usuario pruebe.

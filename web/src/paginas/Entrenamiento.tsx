@@ -2,9 +2,11 @@ import {
   Alert,
   Anchor,
   Badge,
+  Box,
   Button,
   Card,
   Container,
+  Flex,
   Group,
   Loader,
   NumberInput,
@@ -21,6 +23,7 @@ import { Link, useParams } from 'react-router'
 import { pedir } from '../api/cliente'
 import { detalleDe, ErrorApi } from '../api/errores'
 import { nombreDeMaterial } from '../ejercicios/textos'
+import { MiniaturaCancha } from '../editor/MiniaturaCancha'
 import type { Equipo, Jugadora } from '../equipos/tipos'
 import type { EjercicioResumen } from '../ejercicios/tipos'
 import {
@@ -325,6 +328,7 @@ function EntrenamientoActivo({ id }: { id: number }) {
       notas: '',
       ejercicioId: ejercicio.id,
       ejercicio: null,
+      miniatura: ejercicio.miniatura,
       asignaciones: [],
     })
     setEligiendo(false)
@@ -678,9 +682,9 @@ function EntrenamientoActivo({ id }: { id: number }) {
 
         {armado.bloques.length === 0 && <Text>Este entrenamiento todavía no tiene bloques.</Text>}
 
-        {armado.bloques.map((b, i) => (
-          <Card key={b.clave} withBorder role="group" aria-label={`Bloque ${i + 1}: ${b.titulo}`}>
-            <Stack gap="xs">
+        {armado.bloques.map((b, i) => {
+          const contenido = (
+            <Stack gap="xs" style={{ flex: 1, minWidth: 0, width: '100%' }}>
               {b.tipo === 'LIBRE' ? (
                 <Group align="flex-start" wrap="nowrap">
                   <TextInput
@@ -789,8 +793,28 @@ function EntrenamientoActivo({ id }: { id: number }) {
                 )}
               </Group>
             </Stack>
-          </Card>
-        ))}
+          )
+          return (
+            <Card key={b.clave} withBorder role="group" aria-label={`Bloque ${i + 1}: ${b.titulo}`}>
+              {b.tipo === 'EJERCICIO' ? (
+                <Flex direction={{ base: 'column', sm: 'row' }} align="flex-start" gap="md">
+                  <Box
+                    w={{ base: '100%', sm: 220 }}
+                    style={{ flexShrink: 0, borderRadius: 'var(--mantine-radius-sm)', overflow: 'hidden' }}
+                  >
+                    <MiniaturaCancha
+                      dibujo={b.ejercicio !== null ? b.ejercicio.dibujo : b.miniatura}
+                      etiqueta={`Cancha de ${b.titulo}`}
+                    />
+                  </Box>
+                  {contenido}
+                </Flex>
+              ) : (
+                contenido
+              )}
+            </Card>
+          )
+        })}
 
         {!soloLectura && (
           <>
