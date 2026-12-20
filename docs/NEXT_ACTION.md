@@ -14,4 +14,3 @@ El paso 7 (aspecto nuevo, con los ejercicios en miniatura; decisiones 67 a 71) q
 
 - De T48 (pendientes): prueba real en tablet de PWA instalada en modo avión (`sw.js` + registro sin conexión) y reinicio en vivo del servidor (`sudo reboot` pide contraseña interactiva; `docker`/`tailscaled` `enabled` y `unless-stopped` verificados).
 - De T55: verificación opcional del safe area en iOS real. El modo claro ya se revisó en navegador el 2026-12-20, en tamaños de tablet.
-- De los ajustes visuales del 2026-12-20: falta actualizar el servidor para que se vean en la app publicada.

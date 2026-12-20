@@ -26,6 +26,7 @@ import {
   marcarLogoutPendiente,
 } from '../offline/logoutPendiente'
 import { invalidarSincronizacion, sincronizarCopiaLocal } from '../offline/sincronizar'
+import { useAppGuardada } from '../offline/useAppGuardada'
 import { ContextoSesion, type EstadoSesion, type Sesion } from './contexto'
 import { leerToken } from './token'
 
@@ -48,6 +49,7 @@ export function ProveedorSesion() {
   const navigate = useNavigate()
   const [sesion, setSesion] = useState<EstadoSesion>({ estado: 'cargando' })
   const [intento, setIntento] = useState(0)
+  const appGuardada = useAppGuardada()
   const [copiaOffline, setCopiaOffline] = useState<{ usuarioId: number; estado: EstadoCopiaOffline } | null>(
     null,
   )
@@ -338,11 +340,13 @@ export function ProveedorSesion() {
         : { pendientes: 0, conflictos: 0, registrosEnConflicto: [] }
     return {
       ...base,
+      // Con los entrenamientos descargados no alcanza: la app también tiene que poder abrir sin red.
+      listo: base.listo && appGuardada,
       pendientes: conteos.pendientes,
       conflictos: conteos.conflictos,
       registrosEnConflicto: conteos.registrosEnConflicto,
     }
-  }, [sesion, copiaOffline, resumenPendientes])
+  }, [sesion, copiaOffline, resumenPendientes, appGuardada])
 
   if (sesion.estado === 'sin-conexion') {
     return (

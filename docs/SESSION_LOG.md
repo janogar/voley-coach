@@ -2,12 +2,20 @@
 
 Una entrada breve por sesión de trabajo, escrita con `/cierre`. La más nueva va primero.
 
+## 2026-12-20 — Aviso "Listo para usar sin internet"
+
+- **Objetivo:** que el aviso aparezca solo cuando la app de verdad puede abrir sin red.
+- **Resultado:** el hook `useAppGuardada` espera `navigator.serviceWorker.ready`, y `ProveedorSesion` muestra el aviso solo con la copia local lista y el service worker activo. Sin service worker, los entrenamientos se descargan igual pero el aviso no aparece. Se aclaró en `diseno.md`.
+- **Verificaciones:** `./mvnw clean verify` y lint en verde (176 tests del backend y 494 de Vitest, 2 nuevos).
+- **Pendientes:** sigue pendiente la prueba en la tablet en modo avión (`NEXT_ACTION.md`).
+
 ## 2026-12-20 — Ajustes visuales después del paso 7
 
 - **Objetivo:** comparar la app publicada con la dirección visual elegida (decisión 67) y corregir las diferencias que aprobó el usuario.
 - **Resultado:** el próximo entrenamiento del inicio muestra el tiempo total (con los bloques libres) y los minutos de cada ejercicio. La biblioteca pasa a tres columnas desde 992 px, con jugadoras, materiales y duración en una línea (`DatosEjercicio`). `MiniaturaCancha` recorta la zona libre vacía, siempre con la cancha entera (decisión 8), y en el armado y en `ElegirEjercicio` agranda las jugadoras. El fondo gris verdoso quedó como estaba.
 - **Verificaciones:** `./mvnw clean verify` y lint en verde (176 tests del backend y 492 de Vitest). Revisión en navegador con una base temporal, ya borrada, en 1180×820 y 1000×760 en claro y 768×1024 en oscuro. En `localhost`, el navegador integrado abrió la app con el servidor apagado y mostró el entrenamiento descargado.
-- **Pendientes:** actualizar el servidor.
+- **Publicación:** el usuario subió `desarrollo` (`7202968..c2c4408`) y se actualizó el servidor con `./scripts/actualizar.sh`.
+- **Pendientes:** ninguno.
 
 ## 2026-12-20 — T55. Cierre del paso 7: revisión completa y actualización del servidor
 
