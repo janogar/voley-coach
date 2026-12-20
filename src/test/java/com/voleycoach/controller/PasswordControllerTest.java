@@ -27,8 +27,8 @@ import jakarta.persistence.EntityManager;
 // POST /api/yo/password (cambio propio) y POST /api/usuarios/{id}/reset-password.
 class PasswordControllerTest extends ApiTest {
 
-    private static final String DETALLE_ACTUAL_INCORRECTA = "La contraseña actual no es correcta.";
-    private static final String DETALLE_DEMASIADOS_INTENTOS = "Demasiados intentos. Probá de nuevo en unos minutos.";
+    private static final String DETALLE_ACTUAL_INCORRECTA = "Current password is incorrect.";
+    private static final String DETALLE_DEMASIADOS_INTENTOS = "Too many attempts. Please try again in a few minutes.";
 
     @Autowired
     JdbcTemplate jdbc;
@@ -284,7 +284,7 @@ class PasswordControllerTest extends ApiTest {
 
         cambiar(conCredenciales(coach), PASSWORD, PASSWORD)
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.detail").value("La contraseña nueva tiene que ser distinta de la actual."));
+                .andExpect(jsonPath("$.detail").value("New password must be different from the current password."));
 
         assertThat(hash(id)).isEqualTo(hashAntes);
         assertThat(usuarios.findById(id).orElseThrow().isDebeCambiarPassword()).isTrue();

@@ -79,7 +79,7 @@ const REALIZADO = {
   equipoNombre: 'Mayores',
   fecha: sumarDias(hoy(), -1),
   hora: null,
-  objetivo: 'Recepción',
+  objetivo: 'Reception',
   estado: 'REALIZADO',
   version: 0,
   creadoEn: '2026-01-01T00:00:00Z',
@@ -87,7 +87,7 @@ const REALIZADO = {
 }
 
 function abrirMenuDelUsuario() {
-  fireEvent.click(screen.getByRole('button', { name: 'Menú del usuario' }))
+  fireEvent.click(screen.getByRole('button', { name: 'User menu' }))
 }
 
 function montar() {
@@ -127,9 +127,9 @@ describe('Inicio', () => {
 
     montar()
 
-    expect(await screen.findByText('Hola, Ana')).toBeInTheDocument()
+    expect(await screen.findByText('Hi, Ana')).toBeInTheDocument()
     abrirMenuDelUsuario()
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Cambiar contraseña' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Change password' }))
     expect(await screen.findByText('Pantalla de cambio')).toBeInTheDocument()
   })
 
@@ -147,12 +147,12 @@ describe('Inicio', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Falló la consulta')
     abrirMenuDelUsuario()
-    expect(await screen.findByRole('menuitem', { name: 'Cambiar contraseña' })).toBeInTheDocument()
-    expect(await screen.findByRole('menuitem', { name: 'Cerrar sesión' })).toBeInTheDocument()
+    expect(await screen.findByRole('menuitem', { name: 'Change password' })).toBeInTheDocument()
+    expect(await screen.findByRole('menuitem', { name: 'Sign out' })).toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
 
-    expect(await screen.findByText('Hola, Ana')).toBeInTheDocument()
+    expect(await screen.findByText('Hi, Ana')).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
@@ -166,10 +166,10 @@ describe('Inicio', () => {
 
     montar()
 
-    const accesos = within(await screen.findByRole('region', { name: 'Accesos rápidos' }))
-    expect(accesos.getByRole('link', { name: 'Calendario' })).toHaveAttribute('href', '/calendario')
-    expect(accesos.getByRole('link', { name: 'Biblioteca' })).toHaveAttribute('href', '/ejercicios')
-    expect(accesos.getByRole('link', { name: 'Equipos' })).toHaveAttribute('href', '/equipos')
+    const accesos = within(await screen.findByRole('region', { name: 'Quick links' }))
+    expect(accesos.getByRole('link', { name: 'Calendar' })).toHaveAttribute('href', '/calendario')
+    expect(accesos.getByRole('link', { name: 'Library' })).toHaveAttribute('href', '/ejercicios')
+    expect(accesos.getByRole('link', { name: 'Teams' })).toHaveAttribute('href', '/equipos')
   })
 
   it('muestra el próximo entrenamiento arriba con sus miniaturas de ejercicio y su enlace', async () => {
@@ -183,14 +183,14 @@ describe('Inicio', () => {
 
     montar()
 
-    const proximo = within(await screen.findByRole('region', { name: 'Próximo entrenamiento' }))
+    const proximo = within(await screen.findByRole('region', { name: 'Next practice' }))
     expect(await proximo.findByRole('link', { name: /Sub 16/ })).toHaveAttribute('href', '/entrenamientos/7')
-    expect(await proximo.findByRole('img', { name: 'Cancha de Saque dirigido' })).toBeInTheDocument()
+    expect(await proximo.findByRole('img', { name: 'Court diagram for Saque dirigido' })).toBeInTheDocument()
     expect(proximo.getByText('Saque dirigido')).toBeInTheDocument()
     expect(proximo.queryByText('Vuelta a la calma')).not.toBeInTheDocument()
-    expect(await screen.findByText('Hola, Ana')).toBeInTheDocument()
-    expect(screen.getByRole('region', { name: 'Últimos realizados' })).toBeInTheDocument()
-    expect(screen.getByRole('region', { name: 'Accesos rápidos' })).toBeInTheDocument()
+    expect(await screen.findByText('Hi, Ana')).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Recent completed' })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Quick links' })).toBeInTheDocument()
   })
 
   it('si falla la carga de los entrenamientos muestra el detalle, deja el saludo y los accesos, y reintenta', async () => {
@@ -207,10 +207,10 @@ describe('Inicio', () => {
     montar()
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Fallaron los entrenamientos')
-    expect(await screen.findByText('Hola, Ana')).toBeInTheDocument()
-    expect(screen.getByRole('region', { name: 'Accesos rápidos' })).toBeInTheDocument()
+    expect(await screen.findByText('Hi, Ana')).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Quick links' })).toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
 
     expect(await screen.findByRole('link', { name: /Sub 16/ })).toHaveAttribute('href', '/entrenamientos/7')
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
@@ -226,10 +226,10 @@ describe('Inicio', () => {
 
     montar()
 
-    const realizados = within(await screen.findByRole('region', { name: 'Últimos realizados' }))
+    const realizados = within(await screen.findByRole('region', { name: 'Recent completed' }))
     const enlace = await realizados.findByRole('link', { name: /Mayores/ })
     expect(enlace).toHaveAttribute('href', '/entrenamientos/8/registro')
-    expect(enlace).toHaveTextContent('Recepción')
+    expect(enlace).toHaveTextContent('Reception')
   })
 
   it('si falla la carga de los últimos realizados muestra el detalle, deja el resto y reintenta', async () => {
@@ -247,13 +247,13 @@ describe('Inicio', () => {
 
     montar()
 
-    const realizados = within(await screen.findByRole('region', { name: 'Últimos realizados' }))
+    const realizados = within(await screen.findByRole('region', { name: 'Recent completed' }))
     expect(await realizados.findByRole('alert')).toHaveTextContent('Fallaron los realizados')
-    expect(await screen.findByText('Hola, Ana')).toBeInTheDocument()
+    expect(await screen.findByText('Hi, Ana')).toBeInTheDocument()
     expect(await screen.findByRole('link', { name: /Sub 16/ })).toHaveAttribute('href', '/entrenamientos/7')
-    expect(screen.getByRole('region', { name: 'Accesos rápidos' })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Quick links' })).toBeInTheDocument()
 
-    fireEvent.click(realizados.getByRole('button', { name: 'Reintentar' }))
+    fireEvent.click(realizados.getByRole('button', { name: 'Retry' }))
 
     expect(await realizados.findByRole('link', { name: /Mayores/ })).toHaveAttribute(
       'href',
@@ -274,11 +274,11 @@ describe('Inicio', () => {
       'POST /api/auth/logout': logout,
     })
     montar()
-    await screen.findByText('Hola, Ana')
+    await screen.findByText('Hi, Ana')
     abrirMenuDelUsuario()
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Cerrar sesión' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Sign out' }))
 
-    expect(await screen.findByRole('button', { name: 'Entrar' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Sign in' })).toBeInTheDocument()
     expect(pedidos.some((p) => p.metodo === 'POST' && p.ruta === '/api/auth/logout')).toBe(true)
     await waitFor(() => expect(obtenerToken()).toBeNull())
   })
@@ -288,7 +288,7 @@ describe('Inicio', () => {
 
     montar()
 
-    expect(await screen.findByRole('button', { name: 'Entrar' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Sign in' })).toBeInTheDocument()
     expect(screen.queryByText(/Hola,/)).not.toBeInTheDocument()
   })
 })
@@ -334,7 +334,7 @@ describe('recorrido completo', () => {
     await import('./main')
 
     // Sin sesión, va al login.
-    expect(await screen.findByRole('button', { name: 'Entrar' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Sign in' })).toBeInTheDocument()
     expect(window.location.pathname).toBe('/login')
     expect(document.documentElement).toHaveAttribute('data-mantine-color-scheme', 'light')
     const estilosTema = Array.from(document.querySelectorAll('style'))
@@ -345,51 +345,51 @@ describe('recorrido completo', () => {
     expect(estilosTema).toMatch(/--mantine-color-teal-7:\s*#0f766e/)
 
     // El botón de mostrar la contraseña tiene nombre en español (tema de main.tsx).
-    expect(screen.getByRole('button', { name: 'Mostrar u ocultar la contraseña' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Show or hide password' })).toBeInTheDocument()
 
     // Entra con la contraseña temporal: solo ve cambiar contraseña.
     fireEvent.change(screen.getByLabelText(/^Email/), { target: { value: 'ana@ejemplo.com' } })
-    fireEvent.change(screen.getByLabelText(/^Contraseña/, { selector: 'input' }), {
+    fireEvent.change(screen.getByLabelText(/^Password/, { selector: 'input' }), {
       target: { value: 'temporal-larga-1' },
     })
-    fireEvent.click(screen.getByRole('button', { name: 'Entrar' }))
-    expect(await screen.findByRole('heading', { name: 'Cambiar contraseña' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+    expect(await screen.findByRole('heading', { name: 'Change password' })).toBeInTheDocument()
     expect(window.location.pathname).toBe('/cambiar-password')
     expect(screen.queryByText(/Hola,/)).not.toBeInTheDocument()
     expect(pedidos.some((p) => p.ruta === '/api/yo')).toBe(false)
     sinTokensEnStorage()
 
     // La cambia y llega al inicio con su nombre.
-    fireEvent.change(screen.getByLabelText(/^Contraseña actual/, { selector: 'input' }), {
+    fireEvent.change(screen.getByLabelText(/^Current password/, { selector: 'input' }), {
       target: { value: 'temporal-larga-1' },
     })
-    fireEvent.change(screen.getByLabelText(/^Contraseña nueva/, { selector: 'input' }), {
+    fireEvent.change(screen.getByLabelText(/^New password/, { selector: 'input' }), {
       target: { value: 'clave-nueva-larga' },
     })
-    fireEvent.change(screen.getByLabelText(/^Repetí la contraseña nueva/, { selector: 'input' }), {
+    fireEvent.change(screen.getByLabelText(/^Confirm new password/, { selector: 'input' }), {
       target: { value: 'clave-nueva-larga' },
     })
-    fireEvent.click(screen.getByRole('button', { name: 'Cambiar contraseña' }))
-    expect(await screen.findByText('Hola, Ana')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Change password' }))
+    expect(await screen.findByText('Hi, Ana')).toBeInTheDocument()
     expect(pedidos.find((p) => p.ruta === '/api/yo')?.authorization).toBe(`Bearer ${tokenFinal}`)
     sinTokensEnStorage()
 
     // Desde el menú lateral llega a la Biblioteca y ve la lista.
-    fireEvent.click(within(screen.getByRole('navigation')).getByRole('link', { name: 'Biblioteca' }))
+    fireEvent.click(within(screen.getByRole('navigation')).getByRole('link', { name: 'Library' }))
     expect(await screen.findByRole('heading', { name: 'Saque flotado' })).toBeInTheDocument()
     expect(window.location.pathname).toBe('/ejercicios')
 
     // Cierra la sesión desde el menú del usuario y vuelve al login.
     abrirMenuDelUsuario()
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Cerrar sesión' }))
-    expect(await screen.findByRole('button', { name: 'Entrar' })).toBeInTheDocument()
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Sign out' }))
+    expect(await screen.findByRole('button', { name: 'Sign in' })).toBeInTheDocument()
     expect(window.location.pathname).toBe('/login')
     expect(obtenerToken()).toBeNull()
 
     // Una ruta inexistente muestra la página de no encontrada.
     window.history.pushState({}, '', '/no-existe')
     window.dispatchEvent(new PopStateEvent('popstate'))
-    expect(await screen.findByRole('heading', { name: 'Página no encontrada' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument()
     sinTokensEnStorage()
   })
 })

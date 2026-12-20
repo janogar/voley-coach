@@ -42,7 +42,7 @@ public class YoController {
     @GetMapping
     public UsuarioResponse yo(@AuthenticationPrincipal UsuarioPrincipal principal) {
         Usuario usuario = usuarios.findById(principal.usuarioAutenticado().id())
-                .orElseThrow(() -> new RecursoNoEncontradoException("Usuario no encontrado"));
+                .orElseThrow(() -> new RecursoNoEncontradoException("User not found"));
         return UsuarioResponse.de(usuario);
     }
 

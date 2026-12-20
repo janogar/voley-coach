@@ -27,10 +27,10 @@ import type { Bloque, EntrenamientoCompleto, EntrenamientoResumen } from './tipo
 function textoDuracion(bloques: Bloque[]): string | null {
   const duraciones = bloques.flatMap((b) => (b.duracionMinutos === null ? [] : [b.duracionMinutos]))
   if (duraciones.length === 0) return null
-  const total = `Tiempo total: ${duraciones.reduce((suma, d) => suma + d, 0)} min`
+  const total = `Total time: ${duraciones.reduce((suma, d) => suma + d, 0)} min`
   const sinDuracion = bloques.length - duraciones.length
   if (sinDuracion === 0) return total
-  return `${total} (${sinDuracion === 1 ? '1 bloque' : `${sinDuracion} bloques`} sin duración)`
+  return `${total} (${sinDuracion === 1 ? '1 block' : `${sinDuracion} blocks`} without duration)`
 }
 
 export function ProximoEntrenamiento() {
@@ -83,7 +83,7 @@ export function ProximoEntrenamiento() {
   return (
     <Stack component="section" aria-labelledby={id} w="100%">
       <Title order={2} size="h3" id={id}>
-        Próximo entrenamiento
+        Next practice
       </Title>
       {error !== null ? (
         <>
@@ -95,16 +95,16 @@ export function ProximoEntrenamiento() {
             onClick={reintentar}
             style={{ alignSelf: 'flex-start' }}
           >
-            Reintentar
+            Retry
           </Button>
         </>
       ) : proximos === null ? (
-        <Loader aria-label="Cargando entrenamientos" />
+        <Loader aria-label="Loading practices" />
       ) : proximos.length === 0 ? (
         <>
-          <Text>No hay entrenamientos planificados.</Text>
+          <Text>No planned practices yet.</Text>
           <Anchor component={Link} to="/calendario" style={{ alignSelf: 'flex-start' }}>
-            Crear uno en el calendario
+            Create one in the calendar
           </Anchor>
         </>
       ) : (
@@ -142,7 +142,7 @@ export function ProximoEntrenamiento() {
                     size="sm"
                     leftSection={<Play size={16} aria-hidden="true" />}
                   >
-                    Abrir en la cancha
+                    Open Court Mode
                   </Button>
                 </Group>
                 {ejercicios.length > 0 && (
@@ -152,7 +152,7 @@ export function ProximoEntrenamiento() {
                         <Box style={{ borderRadius: 'var(--mantine-radius-sm)', overflow: 'hidden' }}>
                           <MiniaturaCancha
                             dibujo={b.ejercicio?.dibujo ?? null}
-                            etiqueta={`Cancha de ${b.titulo}`}
+                            etiqueta={`Court diagram for ${b.titulo}`}
                           />
                         </Box>
                         <Text size="sm" fw={500} style={{ overflowWrap: 'anywhere' }}>

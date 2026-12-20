@@ -76,7 +76,7 @@ public class LoginService {
         // La contraseña era correcta al autenticar: si ya no lo es (reseteo o
         // bloqueo manual en el medio) no cuenta como intento fallido.
         Rotacion apertura = refreshTokenService.abrir(usuario.id(), request.password())
-                .orElseThrow(() -> new BadCredentialsException("Credenciales incorrectas"));
+                .orElseThrow(() -> new BadCredentialsException("Invalid credentials"));
         bloqueoService.registrarExito(usuario.id());
         return respuesta(apertura.usuarioId(), apertura.rol(), apertura.debeCambiarPassword(),
                 apertura.refreshToken());

@@ -50,7 +50,7 @@ function soportaPantallaCompleta(): boolean {
 }
 
 function etiquetaVelocidad(v: VelocidadReproduccion): string {
-  return `${String(v).replace('.', ',')}×`
+  return `${v}×`
 }
 
 function NoEncontrado({ esModoOffline = false }: { esModoOffline?: boolean }) {
@@ -58,10 +58,10 @@ function NoEncontrado({ esModoOffline = false }: { esModoOffline?: boolean }) {
     <Container size="sm" py="xl">
       <Stack align="flex-start">
         <Title order={1}>
-          {esModoOffline ? 'Entrenamiento no disponible sin conexión' : 'Entrenamiento no encontrado'}
+          {esModoOffline ? 'Practice not available offline' : 'Practice not found'}
         </Title>
         <Anchor component={Link} to={esModoOffline ? '/' : '/calendario'}>
-          {esModoOffline ? 'Volver a los entrenamientos descargados' : 'Volver al calendario'}
+          {esModoOffline ? 'Back to downloaded practices' : 'Back to Calendar'}
         </Anchor>
       </Stack>
     </Container>
@@ -257,10 +257,10 @@ function VistaBloques({
               variant="default"
               size="md"
             >
-              Salir
+              Exit
             </Button>
             <Text size="sm" c="dimmed" fw={500}>
-              {`Bloque ${indice + 1} de ${bloques.length}`}
+              {`Block ${indice + 1} of ${bloques.length}`}
             </Text>
             {esEjercicio && (
               <Title order={1} size="h3" style={{ overflowWrap: 'anywhere' }}>
@@ -276,11 +276,11 @@ function VistaBloques({
 
           <Group gap="xs" wrap="wrap">
             <Button component={Link} to={`/entrenamientos/${id}/registro`} variant="default" size="md">
-              Abrir registro
+              Open Log
             </Button>
             {puedePantallaCompleta && (
               <Button variant="default" size="md" onClick={() => void alternarPantallaCompleta()}>
-                {enPantallaCompleta ? 'Salir de pantalla completa' : 'Pantalla completa'}
+                {enPantallaCompleta ? 'Exit fullscreen' : 'Fullscreen'}
               </Button>
             )}
             <Button
@@ -289,7 +289,7 @@ function VistaBloques({
               disabled={indice === 0}
               onClick={() => irABloque(indice - 1)}
             >
-              Anterior
+              Previous
             </Button>
             <Button
               variant="default"
@@ -297,7 +297,7 @@ function VistaBloques({
               disabled={indice >= bloques.length - 1}
               onClick={() => irABloque(indice + 1)}
             >
-              Siguiente
+              Next
             </Button>
           </Group>
         </Group>
@@ -417,7 +417,7 @@ function VistaBloques({
                 disabled={unSoloPaso}
                 onClick={reproduccion.alternar}
               >
-                {reproduccion.reproduciendo ? 'Pausar' : 'Reproducir'}
+                {reproduccion.reproduciendo ? 'Pause' : 'Play'}
               </Button>
               <Button
                 size="md"
@@ -425,7 +425,7 @@ function VistaBloques({
                 disabled={unSoloPaso || reproduccion.fotograma.pasoIndice === 0}
                 onClick={reproduccion.pasoAnterior}
               >
-                Paso anterior
+                Previous step
               </Button>
               <Button
                 size="md"
@@ -433,7 +433,7 @@ function VistaBloques({
                 disabled={unSoloPaso || reproduccion.fotograma.pasoIndice >= reproduccion.cantidadPasos - 1}
                 onClick={reproduccion.pasoSiguiente}
               >
-                Paso siguiente
+                Next step
               </Button>
               <Button
                 size="md"
@@ -442,15 +442,15 @@ function VistaBloques({
                 disabled={unSoloPaso}
                 onClick={reproduccion.alternarRepetir}
               >
-                Repetir
+                Loop
               </Button>
             </Group>
           )}
 
-          <Group gap="xs" align="center" wrap="nowrap" role="group" aria-label="Cronómetro">
+          <Group gap="xs" align="center" wrap="nowrap" role="group" aria-label="Timer">
             <Box
               role="timer"
-              aria-label="Tiempo del bloque"
+              aria-label="Block timer"
               data-excedido={cronometro.excedido ? 'true' : 'false'}
               px="xs"
               py={2}
@@ -471,7 +471,7 @@ function VistaBloques({
               variant={cronometro.corriendo ? 'filled' : 'default'}
               onClick={cronometro.alternar}
             >
-              {cronometro.corriendo ? 'Pausar' : 'Iniciar'}
+              {cronometro.corriendo ? 'Pause' : 'Start'}
             </Button>
             <Button
               size="md"
@@ -479,7 +479,7 @@ function VistaBloques({
               disabled={!cronometro.corriendo && cronometro.transcurridoMs === 0}
               onClick={cronometro.reiniciar}
             >
-              Reiniciar
+              Reset
             </Button>
           </Group>
 
@@ -487,9 +487,9 @@ function VistaBloques({
             <Group gap="sm" align="center" wrap="wrap">
               <Group gap="xs" align="center" wrap="wrap">
                 <Text size="sm" fw={600}>
-                  Velocidad
+                  Speed
                 </Text>
-                <Group gap={4} role="group" aria-label="Velocidad">
+                <Group gap={4} role="group" aria-label="Speed">
                   {VELOCIDADES_REPRODUCCION.map((v) => {
                     const activo = v === reproduccion.velocidad
                     return (
@@ -514,12 +514,12 @@ function VistaBloques({
                 aria-pressed={dibujoActivo}
                 onClick={() => setDibujoActivo((prev) => !prev)}
               >
-                Dibujar
+                Draw
               </Button>
 
               {tieneNotas && (
                 <Button size="md" variant="light" onClick={() => setNotasAbiertas(true)}>
-                  Notas
+                  Notes
                 </Button>
               )}
             </Group>
@@ -533,7 +533,7 @@ function VistaBloques({
           opened
           withinPortal={false}
           onClose={() => setNotasAbiertas(false)}
-          title={`Notas — ${bloque.titulo}`}
+          title={`Notes — ${bloque.titulo}`}
           transitionProps={{ duration: 0 }}
         >
           <Text style={{ whiteSpace: 'pre-wrap' }}>{bloque.notas}</Text>
@@ -652,7 +652,7 @@ function ModoCanchaActivo({ id }: { id: number }) {
   }
 
   const rutaVolver = esModoOffline ? '/' : `/entrenamientos/${id}`
-  const textoVolver = esModoOffline ? 'Volver a los entrenamientos descargados' : 'Volver al armado'
+  const textoVolver = esModoOffline ? 'Back to downloaded practices' : 'Back to practice plan'
 
   if (errorCarga !== null) {
     return (
@@ -668,10 +668,10 @@ function ModoCanchaActivo({ id }: { id: number }) {
                 setIntento((n) => n + 1)
               }}
             >
-              Reintentar
+              Retry
             </Button>
             <Anchor component={Link} to={esModoOffline ? '/' : '/calendario'}>
-              {esModoOffline ? 'Volver a los entrenamientos descargados' : 'Volver al calendario'}
+              {esModoOffline ? 'Back to downloaded practices' : 'Back to Calendar'}
             </Anchor>
           </Group>
         </Stack>
@@ -682,7 +682,7 @@ function ModoCanchaActivo({ id }: { id: number }) {
   if (entrenamiento === null) {
     return (
       <Container size="sm" py="xl">
-        <Loader aria-label="Cargando" />
+        <Loader aria-label="Loading" />
       </Container>
     )
   }
@@ -693,7 +693,7 @@ function ModoCanchaActivo({ id }: { id: number }) {
         <Stack align="flex-start">
           <Title order={1}>{entrenamiento.equipoNombre}</Title>
           <Alert color="gray" role="alert">
-            Este entrenamiento está cancelado.
+            This practice is canceled.
           </Alert>
           <Anchor component={Link} to={rutaVolver}>
             {textoVolver}
@@ -708,10 +708,10 @@ function ModoCanchaActivo({ id }: { id: number }) {
       <Container size="sm" py="xl">
         <Stack align="flex-start">
           <Title order={1}>{entrenamiento.equipoNombre}</Title>
-          <Text>Este entrenamiento no tiene bloques.</Text>
+          <Text>This practice has no blocks.</Text>
           <Group gap="md">
             <Anchor component={Link} to={`/entrenamientos/${id}/registro`}>
-              Abrir registro
+              Open Log
             </Anchor>
             <Anchor component={Link} to={rutaVolver}>
               {textoVolver}

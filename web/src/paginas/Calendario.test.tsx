@@ -15,7 +15,7 @@ const MES = '/api/entrenamientos?desde=2026-02-23&hasta=2026-04-05'
 function equipo(datos: Record<string, unknown>) {
   return {
     id: 1,
-    nombre: 'Equipo',
+    nombre: 'Team',
     categoria: null,
     temporada: null,
     archivado: false,
@@ -65,7 +65,7 @@ function montar() {
 }
 
 async function esperarCarga() {
-  await waitFor(() => expect(screen.queryByLabelText('Cargando')).not.toBeInTheDocument())
+  await waitFor(() => expect(screen.queryByLabelText('Loading')).not.toBeInTheDocument())
 }
 
 function dia(fechaLarga: string) {
@@ -122,18 +122,18 @@ describe('Calendario', () => {
     montar()
 
     await screen.findByRole('button', { name: /09:00/ })
-    expect(screen.getByRole('heading', { level: 1, name: 'Calendario' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { level: 2, name: '16 al 22 de marzo de 2026' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Calendar' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: 'March 16–22, 2026' })).toBeInTheDocument()
     expect(rangos(pedidos)).toEqual([SEMANA])
     expect(screen.getAllByRole('group')).toHaveLength(7)
 
-    const martes = dia('martes 17 de marzo de 2026').getAllByRole('button').slice(1)
+    const martes = dia('Tuesday, March 17, 2026').getAllByRole('button').slice(1)
     expect(martes.map((b) => b.textContent)).toEqual(['08:00Mayores', '09:00Sub 16Saque y recepción', 'Sub 16'])
 
-    const viernes = dia('viernes 20 de marzo de 2026')
-    expect(viernes.getByRole('button', { name: /19:30/ })).toHaveTextContent('Cancelado')
-    expect(screen.getAllByText('Cancelado')).toHaveLength(1)
-    expect(dia('miércoles 18 de marzo de 2026').queryByText('Sub 16')).not.toBeInTheDocument()
+    const viernes = dia('Friday, March 20, 2026')
+    expect(viernes.getByRole('button', { name: /19:30/ })).toHaveTextContent('Canceled')
+    expect(screen.getAllByText('Canceled')).toHaveLength(1)
+    expect(dia('Wednesday, March 18, 2026').queryByText('Sub 16')).not.toBeInTheDocument()
   })
 
   it('marca hoy y solo hoy', async () => {
@@ -144,7 +144,7 @@ describe('Calendario', () => {
 
     const marcados = screen.getAllByRole('group').filter((g) => g.getAttribute('aria-current') === 'date')
     expect(marcados).toHaveLength(1)
-    expect(marcados[0]).toHaveAttribute('aria-label', 'miércoles 18 de marzo de 2026')
+    expect(marcados[0]).toHaveAttribute('aria-label', 'Wednesday, March 18, 2026')
   })
 
   it('Anterior, Siguiente y Hoy mueven la semana y piden su rango', async () => {
@@ -157,18 +157,18 @@ describe('Calendario', () => {
     montar()
     await esperarCarga()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Semana siguiente' }))
-    expect(await screen.findByRole('heading', { level: 2, name: '23 al 29 de marzo de 2026' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Next week' }))
+    expect(await screen.findByRole('heading', { level: 2, name: 'March 23–29, 2026' })).toBeInTheDocument()
     await waitFor(() => expect(rangos(pedidos)).toEqual([SEMANA, SEMANA_SIGUIENTE]))
 
-    fireEvent.click(screen.getByRole('button', { name: 'Semana anterior' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Semana anterior' }))
-    expect(await screen.findByRole('heading', { level: 2, name: '9 al 15 de marzo de 2026' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Previous week' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Previous week' }))
+    expect(await screen.findByRole('heading', { level: 2, name: 'March 9–15, 2026' })).toBeInTheDocument()
     await waitFor(() => expect(rangos(pedidos).at(-1)).toBe(SEMANA_ANTERIOR))
-    expect(screen.getByRole('group', { name: 'lunes 9 de marzo de 2026' })).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'Monday, March 9, 2026' })).toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Hoy' }))
-    expect(await screen.findByRole('heading', { level: 2, name: '16 al 22 de marzo de 2026' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Today' }))
+    expect(await screen.findByRole('heading', { level: 2, name: 'March 16–22, 2026' })).toBeInTheDocument()
     await waitFor(() => expect(rangos(pedidos).at(-1)).toBe(SEMANA))
   })
 
@@ -184,18 +184,18 @@ describe('Calendario', () => {
     montar()
     await esperarCarga()
 
-    fireEvent.click(screen.getByRole('radio', { name: 'Mes' }))
+    fireEvent.click(screen.getByRole('radio', { name: 'Month' }))
 
-    expect(await screen.findByRole('heading', { level: 2, name: 'Marzo de 2026' })).toBeInTheDocument()
-    await dia('martes 24 de febrero de 2026').findByRole('button', { name: /10:00/ })
+    expect(await screen.findByRole('heading', { level: 2, name: 'March 2026' })).toBeInTheDocument()
+    await dia('Tuesday, February 24, 2026').findByRole('button', { name: /10:00/ })
     expect(rangos(pedidos)).toEqual([SEMANA, MES])
     expect(screen.getAllByRole('group')).toHaveLength(42)
-    expect(dia('jueves 2 de abril de 2026').getByRole('button', { name: /Mayores/ })).toBeInTheDocument()
-    for (const encabezado of ['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom']) {
+    expect(dia('Thursday, April 2, 2026').getByRole('button', { name: /Mayores/ })).toBeInTheDocument()
+    for (const encabezado of ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']) {
       expect(screen.getByText(encabezado)).toBeInTheDocument()
     }
-    expect(screen.getByRole('group', { name: 'martes 24 de febrero de 2026' })).toHaveStyle({ opacity: '0.55' })
-    expect(screen.getByRole('group', { name: 'miércoles 18 de marzo de 2026' })).toHaveStyle({ opacity: '1' })
+    expect(screen.getByRole('group', { name: 'Tuesday, February 24, 2026' })).toHaveStyle({ opacity: '0.55' })
+    expect(screen.getByRole('group', { name: 'Wednesday, March 18, 2026' })).toHaveStyle({ opacity: '1' })
   })
 
   it('en la vista Mes, Siguiente y Anterior pasan de mes y de año', async () => {
@@ -210,22 +210,22 @@ describe('Calendario', () => {
     })
     montar()
     await esperarCarga()
-    fireEvent.click(screen.getByRole('radio', { name: 'Mes' }))
-    await screen.findByRole('heading', { level: 2, name: 'Marzo de 2026' })
+    fireEvent.click(screen.getByRole('radio', { name: 'Month' }))
+    await screen.findByRole('heading', { level: 2, name: 'March 2026' })
 
-    fireEvent.click(screen.getByRole('button', { name: 'Mes siguiente' }))
-    expect(await screen.findByRole('heading', { level: 2, name: 'Abril de 2026' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Next month' }))
+    expect(await screen.findByRole('heading', { level: 2, name: 'April 2026' })).toBeInTheDocument()
     await waitFor(() => expect(rangos(pedidos).at(-1)).toBe('/api/entrenamientos?desde=2026-03-30&hasta=2026-05-03'))
 
-    fireEvent.click(screen.getByRole('button', { name: 'Mes anterior' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Mes anterior' }))
-    expect(await screen.findByRole('heading', { level: 2, name: 'Febrero de 2026' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Previous month' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Previous month' }))
+    expect(await screen.findByRole('heading', { level: 2, name: 'February 2026' })).toBeInTheDocument()
     await waitFor(() => expect(rangos(pedidos).at(-1)).toBe('/api/entrenamientos?desde=2026-01-26&hasta=2026-03-01'))
 
-    fireEvent.click(screen.getByRole('button', { name: 'Mes anterior' }))
-    expect(await screen.findByRole('heading', { level: 2, name: 'Enero de 2026' })).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Mes anterior' }))
-    expect(await screen.findByRole('heading', { level: 2, name: 'Diciembre de 2025' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Previous month' }))
+    expect(await screen.findByRole('heading', { level: 2, name: 'January 2026' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Previous month' }))
+    expect(await screen.findByRole('heading', { level: 2, name: 'December 2025' })).toBeInTheDocument()
     await waitFor(() => expect(rangos(pedidos).at(-1)).toBe('/api/entrenamientos?desde=2025-12-01&hasta=2026-01-04'))
   })
 
@@ -239,17 +239,17 @@ describe('Calendario', () => {
     montar()
     await screen.findByRole('button', { name: /09:00/ })
 
-    fireEvent.click(screen.getByRole('button', { name: 'Semana siguiente' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Next week' }))
 
-    expect(await screen.findByLabelText('Cargando')).toBeInTheDocument()
+    expect(await screen.findByLabelText('Loading')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /09:00/ })).not.toBeInTheDocument()
     expect(screen.getAllByRole('group')).toHaveLength(7)
-    expect(screen.getByRole('button', { name: 'Nuevo entrenamiento' })).toBeEnabled()
-    expect(screen.getByRole('option', { name: 'Sub 14 viejo (archivado)' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'New practice' })).toBeEnabled()
+    expect(screen.getByRole('option', { name: 'Sub 14 viejo (archived)' })).toBeInTheDocument()
 
     siguiente.resolver(json([entrenamiento({ id: 2, fecha: '2026-03-24', hora: '18:00' })]))
     expect(await screen.findByRole('button', { name: /18:00/ })).toBeInTheDocument()
-    expect(screen.queryByLabelText('Cargando')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Loading')).not.toBeInTheDocument()
   })
 
   it('una respuesta vieja que llega tarde no pisa la de la semana actual', async () => {
@@ -262,9 +262,9 @@ describe('Calendario', () => {
     montar()
     await screen.findByRole('button', { name: /09:00/ })
 
-    fireEvent.click(screen.getByRole('button', { name: 'Semana siguiente' }))
-    await screen.findByLabelText('Cargando')
-    fireEvent.click(screen.getByRole('button', { name: 'Hoy' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Next week' }))
+    await screen.findByLabelText('Loading')
+    fireEvent.click(screen.getByRole('button', { name: 'Today' }))
     expect(await screen.findByRole('button', { name: /09:00/ })).toBeInTheDocument()
 
     siguiente.resolver(json([entrenamiento({ id: 2, fecha: '2026-03-24', hora: '18:00' })]))
@@ -272,7 +272,7 @@ describe('Calendario', () => {
 
     expect(screen.queryByRole('button', { name: /18:00/ })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: /09:00/ })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { level: 2, name: '16 al 22 de marzo de 2026' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: 'March 16–22, 2026' })).toBeInTheDocument()
   })
 
   it('el filtro por equipo incluye los archivados y se resuelve sin pedir de nuevo', async () => {
@@ -288,11 +288,11 @@ describe('Calendario', () => {
     await screen.findByRole('button', { name: /09:00/ })
     const pedidosAntes = pedidos.length
 
-    const filtro = screen.getByLabelText('Equipo')
+    const filtro = screen.getByLabelText('Team')
     expect(within(filtro).getAllByRole('option').map((o) => o.textContent)).toEqual([
-      'Todos los equipos',
+      'All teams',
       'Mayores',
-      'Sub 14 viejo (archivado)',
+      'Sub 14 viejo (archived)',
       'Sub 16',
     ])
     fireEvent.change(filtro, { target: { value: '2' } })
@@ -324,14 +324,14 @@ describe('Calendario', () => {
     montar()
     await esperarCarga()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Nuevo entrenamiento' }))
+    fireEvent.click(screen.getByRole('button', { name: 'New practice' }))
     const formulario = await dialogo()
-    expect(formulario.getByLabelText(/^Fecha/)).toHaveValue('2026-03-18')
-    expect(formulario.getByLabelText(/^Equipo/)).toHaveValue('')
-    fireEvent.change(formulario.getByLabelText(/^Equipo/), { target: { value: '1' } })
-    fireEvent.change(formulario.getByLabelText('Hora'), { target: { value: '18:30' } })
-    fireEvent.change(formulario.getByLabelText('Objetivo'), { target: { value: '  Saque ' } })
-    fireEvent.click(formulario.getByRole('button', { name: 'Guardar' }))
+    expect(formulario.getByLabelText(/^Date/)).toHaveValue('2026-03-18')
+    expect(formulario.getByLabelText(/^Team/)).toHaveValue('')
+    fireEvent.change(formulario.getByLabelText(/^Team/), { target: { value: '1' } })
+    fireEvent.change(formulario.getByLabelText('Time'), { target: { value: '18:30' } })
+    fireEvent.change(formulario.getByLabelText('Goal'), { target: { value: '  Saque ' } })
+    fireEvent.click(formulario.getByRole('button', { name: 'Save' }))
 
     expect(await screen.findByRole('button', { name: /18:30/ })).toBeInTheDocument()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
@@ -352,12 +352,12 @@ describe('Calendario', () => {
     montar()
     await esperarCarga()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Nuevo entrenamiento el viernes 20 de marzo de 2026' }))
+    fireEvent.click(screen.getByRole('button', { name: 'New practice on Friday, March 20, 2026' }))
     const formulario = await dialogo()
-    expect(formulario.getByLabelText(/^Fecha/)).toHaveValue('2026-03-20')
-    fireEvent.change(formulario.getByLabelText(/^Equipo/), { target: { value: '2' } })
-    fireEvent.change(formulario.getByLabelText('Objetivo'), { target: { value: '   ' } })
-    fireEvent.click(formulario.getByRole('button', { name: 'Guardar' }))
+    expect(formulario.getByLabelText(/^Date/)).toHaveValue('2026-03-20')
+    fireEvent.change(formulario.getByLabelText(/^Team/), { target: { value: '2' } })
+    fireEvent.change(formulario.getByLabelText('Goal'), { target: { value: '   ' } })
+    fireEvent.click(formulario.getByRole('button', { name: 'Save' }))
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     expect(pedidos.find((p) => p.metodo === 'POST')?.cuerpo).toEqual({
@@ -379,24 +379,24 @@ describe('Calendario', () => {
     montar()
     await esperarCarga()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Semana siguiente' }))
-    await screen.findByRole('heading', { level: 2, name: '23 al 29 de marzo de 2026' })
+    fireEvent.click(screen.getByRole('button', { name: 'Next week' }))
+    await screen.findByRole('heading', { level: 2, name: 'March 23–29, 2026' })
     await esperarCarga()
-    fireEvent.click(screen.getByRole('button', { name: 'Nuevo entrenamiento' }))
-    expect((await dialogo()).getByLabelText(/^Fecha/)).toHaveValue('2026-03-23')
-    fireEvent.click((await dialogo()).getByRole('button', { name: 'Cancelar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'New practice' }))
+    expect((await dialogo()).getByLabelText(/^Date/)).toHaveValue('2026-03-23')
+    fireEvent.click((await dialogo()).getByRole('button', { name: 'Cancel' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
 
-    fireEvent.click(screen.getByRole('radio', { name: 'Mes' }))
-    await screen.findByRole('heading', { level: 2, name: 'Marzo de 2026' })
+    fireEvent.click(screen.getByRole('radio', { name: 'Month' }))
+    await screen.findByRole('heading', { level: 2, name: 'March 2026' })
     await esperarCarga()
-    fireEvent.click(screen.getByRole('button', { name: 'Hoy' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Today' }))
     await esperarCarga()
-    fireEvent.click(screen.getByRole('button', { name: 'Mes siguiente' }))
-    await screen.findByRole('heading', { level: 2, name: 'Abril de 2026' })
+    fireEvent.click(screen.getByRole('button', { name: 'Next month' }))
+    await screen.findByRole('heading', { level: 2, name: 'April 2026' })
     await esperarCarga()
-    fireEvent.click(screen.getByRole('button', { name: 'Nuevo entrenamiento' }))
-    expect((await dialogo()).getByLabelText(/^Fecha/)).toHaveValue('2026-04-01')
+    fireEvent.click(screen.getByRole('button', { name: 'New practice' }))
+    expect((await dialogo()).getByLabelText(/^Date/)).toHaveValue('2026-04-01')
   })
 
   it('crear en una fecha que no se ve lleva el calendario a esa fecha', async () => {
@@ -411,13 +411,13 @@ describe('Calendario', () => {
     montar()
     await esperarCarga()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Nuevo entrenamiento' }))
+    fireEvent.click(screen.getByRole('button', { name: 'New practice' }))
     const formulario = await dialogo()
-    fireEvent.change(formulario.getByLabelText(/^Equipo/), { target: { value: '1' } })
-    fireEvent.change(formulario.getByLabelText(/^Fecha/), { target: { value: '2026-04-15' } })
-    fireEvent.click(formulario.getByRole('button', { name: 'Guardar' }))
+    fireEvent.change(formulario.getByLabelText(/^Team/), { target: { value: '1' } })
+    fireEvent.change(formulario.getByLabelText(/^Date/), { target: { value: '2026-04-15' } })
+    fireEvent.click(formulario.getByRole('button', { name: 'Save' }))
 
-    expect(await screen.findByRole('heading', { level: 2, name: '13 al 19 de abril de 2026' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 2, name: 'April 13–19, 2026' })).toBeInTheDocument()
     expect(await screen.findByRole('button', { name: /17:00/ })).toBeInTheDocument()
     expect(rangos(pedidos).at(-1)).toBe('/api/entrenamientos?desde=2026-04-13&hasta=2026-04-19')
   })
@@ -430,16 +430,16 @@ describe('Calendario', () => {
     })
     montar()
     await screen.findByRole('button', { name: /09:00/ })
-    fireEvent.change(screen.getByLabelText('Equipo'), { target: { value: '1' } })
+    fireEvent.change(screen.getByLabelText('Team'), { target: { value: '1' } })
 
-    fireEvent.click(screen.getByRole('button', { name: 'Nuevo entrenamiento' }))
+    fireEvent.click(screen.getByRole('button', { name: 'New practice' }))
     const formulario = await dialogo()
-    expect(formulario.getByLabelText(/^Equipo/)).toHaveValue('1')
-    fireEvent.change(formulario.getByLabelText(/^Equipo/), { target: { value: '2' } })
-    fireEvent.click(formulario.getByRole('button', { name: 'Guardar' }))
+    expect(formulario.getByLabelText(/^Team/)).toHaveValue('1')
+    fireEvent.change(formulario.getByLabelText(/^Team/), { target: { value: '2' } })
+    fireEvent.click(formulario.getByRole('button', { name: 'Save' }))
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-    expect(screen.getByLabelText('Equipo')).toHaveValue('')
+    expect(screen.getByLabelText('Team')).toHaveValue('')
   })
 
   it('la ventana solo ofrece los equipos sin archivar', async () => {
@@ -447,10 +447,10 @@ describe('Calendario', () => {
     montar()
     await esperarCarga()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Nuevo entrenamiento' }))
+    fireEvent.click(screen.getByRole('button', { name: 'New practice' }))
 
     const formulario = await dialogo()
-    expect(formulario.getAllByRole('option').map((o) => o.textContent)).toEqual(['Elegí un equipo', 'Mayores', 'Sub 16'])
+    expect(formulario.getAllByRole('option').map((o) => o.textContent)).toEqual(['Choose a team', 'Mayores', 'Sub 16'])
   })
 
   it('con un solo equipo sin archivar viene elegido', async () => {
@@ -458,9 +458,9 @@ describe('Calendario', () => {
     montar()
     await esperarCarga()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Nuevo entrenamiento' }))
+    fireEvent.click(screen.getByRole('button', { name: 'New practice' }))
 
-    expect((await dialogo()).getByLabelText(/^Equipo/)).toHaveValue('1')
+    expect((await dialogo()).getByLabelText(/^Team/)).toHaveValue('1')
   })
 
   it('sin equipos sin archivar la ventana avisa y enlaza a Equipos', async () => {
@@ -468,12 +468,12 @@ describe('Calendario', () => {
     montar()
     await esperarCarga()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Nuevo entrenamiento' }))
+    fireEvent.click(screen.getByRole('button', { name: 'New practice' }))
 
     const aviso = await dialogo()
-    expect(aviso.getByText('Para crear un entrenamiento necesitás un equipo sin archivar.')).toBeInTheDocument()
-    expect(aviso.getByRole('link', { name: 'Ir a Equipos' })).toHaveAttribute('href', '/equipos')
-    expect(aviso.queryByRole('button', { name: 'Guardar' })).not.toBeInTheDocument()
+    expect(aviso.getByText('To create a practice, you need an active (unarchived) team.')).toBeInTheDocument()
+    expect(aviso.getByRole('link', { name: 'Go to Teams' })).toHaveAttribute('href', '/equipos')
+    expect(aviso.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument()
     expect(pedidos.filter((p) => p.metodo === 'POST')).toHaveLength(0)
   })
 
@@ -485,12 +485,12 @@ describe('Calendario', () => {
     montar()
     await screen.findByRole('button', { name: /09:00/ })
 
-    await abrirMenu('miércoles 18 de marzo de 2026', /09:00/)
+    await abrirMenu('Wednesday, March 18, 2026', /09:00/)
 
     const opciones = screen.getAllByRole('menuitem')
-    expect(opciones[0]).toHaveTextContent('Abrir')
+    expect(opciones[0]).toHaveTextContent('Open')
     expect(opciones[0]).toHaveAttribute('href', '/entrenamientos/7')
-    expect(opciones[1]).toHaveTextContent('Registro')
+    expect(opciones[1]).toHaveTextContent('Session Log')
     expect(opciones[1]).toHaveAttribute('href', '/entrenamientos/7/registro')
   })
 
@@ -502,19 +502,19 @@ describe('Calendario', () => {
     })
     montar()
     const boton = await screen.findByRole('button', { name: /17:00/ })
-    expect(boton).toHaveTextContent('Realizado')
+    expect(boton).toHaveTextContent('Completed')
 
-    await abrirMenu('miércoles 18 de marzo de 2026', /17:00/)
-    expect(screen.getByRole('menuitem', { name: 'Abrir' })).toHaveAttribute('href', '/entrenamientos/8')
-    expect(screen.getByRole('menuitem', { name: 'Registro' })).toHaveAttribute('href', '/entrenamientos/8/registro')
-    expect(screen.getByRole('menuitem', { name: 'Duplicar' })).toBeInTheDocument()
-    expect(screen.getByRole('menuitem', { name: 'Borrar' })).toBeInTheDocument()
-    expect(screen.queryByRole('menuitem', { name: 'Cancelar entrenamiento' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('menuitem', { name: 'Reactivar' })).not.toBeInTheDocument()
+    await abrirMenu('Wednesday, March 18, 2026', /17:00/)
+    expect(screen.getByRole('menuitem', { name: 'Open' })).toHaveAttribute('href', '/entrenamientos/8')
+    expect(screen.getByRole('menuitem', { name: 'Session Log' })).toHaveAttribute('href', '/entrenamientos/8/registro')
+    expect(screen.getByRole('menuitem', { name: 'Duplicate' })).toBeInTheDocument()
+    expect(screen.getByRole('menuitem', { name: 'Delete' })).toBeInTheDocument()
+    expect(screen.queryByRole('menuitem', { name: 'Cancel practice' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('menuitem', { name: 'Reactivate' })).not.toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('radio', { name: 'Mes' }))
-    await screen.findByRole('heading', { level: 2, name: 'Marzo de 2026' })
-    expect(await dia('miércoles 18 de marzo de 2026').findByRole('button', { name: /17:00/ })).toHaveTextContent('Realizado')
+    fireEvent.click(screen.getByRole('radio', { name: 'Month' }))
+    await screen.findByRole('heading', { level: 2, name: 'March 2026' })
+    expect(await dia('Wednesday, March 18, 2026').findByRole('button', { name: /17:00/ })).toHaveTextContent('Completed')
   })
 
   it('sin equipos sin archivar, duplicar avisa lo mismo con su texto', async () => {
@@ -525,12 +525,12 @@ describe('Calendario', () => {
     montar()
     await screen.findByRole('button', { name: /09:00/ })
 
-    await abrirMenu('miércoles 18 de marzo de 2026', /09:00/)
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Duplicar' }))
+    await abrirMenu('Wednesday, March 18, 2026', /09:00/)
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Duplicate' }))
 
     const aviso = await dialogo()
-    expect(aviso.getByText('Para duplicar un entrenamiento necesitás un equipo sin archivar.')).toBeInTheDocument()
-    expect(aviso.getByRole('link', { name: 'Ir a Equipos' })).toBeInTheDocument()
+    expect(aviso.getByText('To duplicate a practice, you need an active (unarchived) team.')).toBeInTheDocument()
+    expect(aviso.getByRole('link', { name: 'Go to Teams' })).toBeInTheDocument()
   })
 
   it('con la fecha o el equipo sin elegir avisa sin llamar a la API', async () => {
@@ -538,16 +538,16 @@ describe('Calendario', () => {
     montar()
     await esperarCarga()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Nuevo entrenamiento' }))
+    fireEvent.click(screen.getByRole('button', { name: 'New practice' }))
     const formulario = await dialogo()
     const form = screen.getByRole('dialog').querySelector('form')!
     fireEvent.submit(form)
-    expect(await formulario.findByRole('alert')).toHaveTextContent('Elegí un equipo')
+    expect(await formulario.findByRole('alert')).toHaveTextContent('Choose a team')
 
-    fireEvent.change(formulario.getByLabelText(/^Equipo/), { target: { value: '1' } })
-    fireEvent.change(formulario.getByLabelText(/^Fecha/), { target: { value: '' } })
+    fireEvent.change(formulario.getByLabelText(/^Team/), { target: { value: '1' } })
+    fireEvent.change(formulario.getByLabelText(/^Date/), { target: { value: '' } })
     fireEvent.submit(form)
-    await waitFor(() => expect(formulario.getByRole('alert')).toHaveTextContent('La fecha es obligatoria'))
+    await waitFor(() => expect(formulario.getByRole('alert')).toHaveTextContent('Date is required'))
     expect(pedidos.filter((p) => p.metodo === 'POST')).toHaveLength(0)
   })
 
@@ -562,22 +562,22 @@ describe('Calendario', () => {
     montar()
     await screen.findByRole('button', { name: /09:00/ })
 
-    await abrirMenu('martes 17 de marzo de 2026', /09:00/)
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Duplicar' }))
+    await abrirMenu('Tuesday, March 17, 2026', /09:00/)
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Duplicate' }))
 
     const formulario = await dialogo()
-    expect(screen.getByRole('dialog', { name: 'Duplicar entrenamiento' })).toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: 'Duplicate practice' })).toBeInTheDocument()
     expect(
       formulario.getByText(
-        'Se duplica el entrenamiento de Mayores del martes 17 de marzo de 2026. Se copian la hora, el objetivo y los bloques.',
+        "Duplicating Mayores's practice from Tuesday, March 17, 2026. Time, goal, and blocks will be copied.",
       ),
     ).toBeInTheDocument()
-    expect(formulario.queryByLabelText('Hora')).not.toBeInTheDocument()
-    expect(formulario.queryByLabelText('Objetivo')).not.toBeInTheDocument()
-    expect(formulario.getByLabelText(/^Equipo/)).toHaveValue('2')
-    expect(formulario.getByLabelText(/^Fecha/)).toHaveValue('')
-    fireEvent.change(formulario.getByLabelText(/^Fecha/), { target: { value: '2026-03-19' } })
-    fireEvent.click(formulario.getByRole('button', { name: 'Guardar' }))
+    expect(formulario.queryByLabelText('Time')).not.toBeInTheDocument()
+    expect(formulario.queryByLabelText('Goal')).not.toBeInTheDocument()
+    expect(formulario.getByLabelText(/^Team/)).toHaveValue('2')
+    expect(formulario.getByLabelText(/^Date/)).toHaveValue('')
+    fireEvent.change(formulario.getByLabelText(/^Date/), { target: { value: '2026-03-19' } })
+    fireEvent.click(formulario.getByRole('button', { name: 'Save' }))
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     expect(pedidos.find((p) => p.metodo === 'POST')?.cuerpo).toEqual({ fecha: '2026-03-19', equipoId: 2 })
@@ -594,19 +594,19 @@ describe('Calendario', () => {
     montar()
     await screen.findByRole('button', { name: /09:00/ })
 
-    await abrirMenu('martes 17 de marzo de 2026', /09:00/)
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Duplicar' }))
+    await abrirMenu('Tuesday, March 17, 2026', /09:00/)
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Duplicate' }))
 
     const formulario = await dialogo()
-    expect(formulario.getByLabelText(/^Equipo/)).toHaveValue('')
+    expect(formulario.getByLabelText(/^Team/)).toHaveValue('')
     expect(formulario.queryByRole('option', { name: 'Sub 14 viejo' })).not.toBeInTheDocument()
-    fireEvent.change(formulario.getByLabelText(/^Fecha/), { target: { value: '2026-03-19' } })
+    fireEvent.change(formulario.getByLabelText(/^Date/), { target: { value: '2026-03-19' } })
     fireEvent.submit(screen.getByRole('dialog').querySelector('form')!)
-    expect(await formulario.findByRole('alert')).toHaveTextContent('Elegí un equipo')
+    expect(await formulario.findByRole('alert')).toHaveTextContent('Choose a team')
     expect(pedidos.filter((p) => p.metodo === 'POST')).toHaveLength(0)
 
-    fireEvent.change(formulario.getByLabelText(/^Equipo/), { target: { value: '1' } })
-    fireEvent.click(formulario.getByRole('button', { name: 'Guardar' }))
+    fireEvent.change(formulario.getByLabelText(/^Team/), { target: { value: '1' } })
+    fireEvent.click(formulario.getByRole('button', { name: 'Save' }))
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     expect(pedidos.find((p) => p.metodo === 'POST')?.cuerpo).toEqual({ fecha: '2026-03-19', equipoId: 1 })
@@ -628,20 +628,20 @@ describe('Calendario', () => {
     })
     montar()
     await screen.findByRole('button', { name: /09:00/ })
-    expect(screen.queryByText('Cancelado')).not.toBeInTheDocument()
+    expect(screen.queryByText('Canceled')).not.toBeInTheDocument()
 
-    await abrirMenu('miércoles 18 de marzo de 2026', /09:00/)
-    expect(screen.queryByRole('menuitem', { name: 'Reactivar' })).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Cancelar entrenamiento' }))
+    await abrirMenu('Wednesday, March 18, 2026', /09:00/)
+    expect(screen.queryByRole('menuitem', { name: 'Reactivate' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Cancel practice' }))
 
-    expect(await screen.findByText('Cancelado')).toBeInTheDocument()
+    expect(await screen.findByText('Canceled')).toBeInTheDocument()
     expect(pedidos.filter((p) => p.metodo === 'POST').map((p) => p.ruta)).toEqual(['/api/entrenamientos/5/cancelar'])
 
-    await abrirMenu('miércoles 18 de marzo de 2026', /09:00/)
-    expect(screen.queryByRole('menuitem', { name: 'Cancelar entrenamiento' })).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Reactivar' }))
+    await abrirMenu('Wednesday, March 18, 2026', /09:00/)
+    expect(screen.queryByRole('menuitem', { name: 'Cancel practice' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Reactivate' }))
 
-    await waitFor(() => expect(screen.queryByText('Cancelado')).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.queryByText('Canceled')).not.toBeInTheDocument())
     expect(pedidos.filter((p) => p.metodo === 'POST').map((p) => p.ruta)).toEqual([
       '/api/entrenamientos/5/cancelar',
       '/api/entrenamientos/5/reactivar',
@@ -659,14 +659,14 @@ describe('Calendario', () => {
     montar()
     await screen.findByRole('button', { name: /09:00/ })
 
-    await abrirMenu('miércoles 18 de marzo de 2026', /09:00/)
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Cancelar entrenamiento' }))
+    await abrirMenu('Wednesday, March 18, 2026', /09:00/)
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Cancel practice' }))
     await waitFor(() => expect(llamadas).toBe(2))
 
     expect(screen.getByRole('button', { name: /09:00/ })).toBeInTheDocument()
-    expect(screen.queryByLabelText('Cargando')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Loading')).not.toBeInTheDocument()
     recarga.resolver(json([entrenamiento({ id: 5, hora: '09:00', estado: 'CANCELADO' })]))
-    expect(await screen.findByText('Cancelado')).toBeInTheDocument()
+    expect(await screen.findByText('Canceled')).toBeInTheDocument()
   })
 
   it('borrar pide confirmación: cancelar no llama a la API y confirmar borra', async () => {
@@ -682,21 +682,21 @@ describe('Calendario', () => {
     montar()
     await screen.findByRole('button', { name: /09:00/ })
 
-    await abrirMenu('miércoles 18 de marzo de 2026', /09:00/)
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Borrar' }))
+    await abrirMenu('Wednesday, March 18, 2026', /09:00/)
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }))
     const confirmacion = await dialogo()
     expect(
       confirmacion.getByText(
-        '¿Borrar el entrenamiento de Sub 16 del miércoles 18 de marzo de 2026? El borrado es definitivo y se borran también sus bloques.',
+        "Delete Sub 16's practice on Wednesday, March 18, 2026? This action cannot be undone and will also delete its blocks.",
       ),
     ).toBeInTheDocument()
-    fireEvent.click(confirmacion.getByRole('button', { name: 'Cancelar' }))
+    fireEvent.click(confirmacion.getByRole('button', { name: 'Cancel' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     expect(pedidos.some((p) => p.metodo === 'DELETE')).toBe(false)
 
-    await abrirMenu('miércoles 18 de marzo de 2026', /09:00/)
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Borrar' }))
-    fireEvent.click((await dialogo()).getByRole('button', { name: 'Borrar' }))
+    await abrirMenu('Wednesday, March 18, 2026', /09:00/)
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }))
+    fireEvent.click((await dialogo()).getByRole('button', { name: 'Delete' }))
 
     await waitFor(() => expect(screen.queryByRole('button', { name: /09:00/ })).not.toBeInTheDocument())
     expect(pedidos.filter((p) => p.metodo === 'DELETE')).toHaveLength(1)
@@ -711,16 +711,16 @@ describe('Calendario', () => {
     montar()
     await esperarCarga()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Nuevo entrenamiento' }))
+    fireEvent.click(screen.getByRole('button', { name: 'New practice' }))
     const formulario = await dialogo()
-    fireEvent.change(formulario.getByLabelText(/^Equipo/), { target: { value: '1' } })
-    fireEvent.change(formulario.getByLabelText('Objetivo'), { target: { value: 'Saque' } })
-    fireEvent.click(formulario.getByRole('button', { name: 'Guardar' }))
+    fireEvent.change(formulario.getByLabelText(/^Team/), { target: { value: '1' } })
+    fireEvent.change(formulario.getByLabelText('Goal'), { target: { value: 'Serve' } })
+    fireEvent.click(formulario.getByRole('button', { name: 'Save' }))
 
     expect(await formulario.findByRole('alert')).toHaveTextContent('Falló el guardado')
     expect(screen.getByRole('dialog')).toBeInTheDocument()
-    expect(formulario.getByLabelText(/^Equipo/)).toHaveValue('1')
-    expect(formulario.getByLabelText('Objetivo')).toHaveValue('Saque')
+    expect(formulario.getByLabelText(/^Team/)).toHaveValue('1')
+    expect(formulario.getByLabelText('Goal')).toHaveValue('Serve')
     await waitFor(() => expect(lecturas(pedidos)).toBe(2))
   })
 
@@ -733,8 +733,8 @@ describe('Calendario', () => {
     montar()
     await screen.findByRole('button', { name: /09:00/ })
 
-    await abrirMenu('miércoles 18 de marzo de 2026', /09:00/)
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Cancelar entrenamiento' }))
+    await abrirMenu('Wednesday, March 18, 2026', /09:00/)
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Cancel practice' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('No se pudo cancelar')
     await waitFor(() => expect(lecturas(pedidos)).toBe(2))
@@ -745,17 +745,17 @@ describe('Calendario', () => {
     const pedidos = apiFalsa({
       [`GET ${SEMANA}`]: json([entrenamiento({ id: 5, hora: '09:00' })]),
       'GET /api/equipos': json(EQUIPOS),
-      'DELETE /api/entrenamientos/5': problema(404, 'Not Found', 'Entrenamiento no encontrado'),
+      'DELETE /api/entrenamientos/5': problema(404, 'Not Found', 'Practice not found'),
     })
     montar()
     await screen.findByRole('button', { name: /09:00/ })
 
-    await abrirMenu('miércoles 18 de marzo de 2026', /09:00/)
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Borrar' }))
-    fireEvent.click((await dialogo()).getByRole('button', { name: 'Borrar' }))
+    await abrirMenu('Wednesday, March 18, 2026', /09:00/)
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }))
+    fireEvent.click((await dialogo()).getByRole('button', { name: 'Delete' }))
 
     await waitFor(() => expect(lecturas(pedidos)).toBe(2))
-    expect(screen.getByRole('alert')).toHaveTextContent('Entrenamiento no encontrado')
+    expect(screen.getByRole('alert')).toHaveTextContent('Practice not found')
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
@@ -772,9 +772,9 @@ describe('Calendario', () => {
     montar()
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Falló la consulta')
-    expect(screen.queryByLabelText('Cargando')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Loading')).not.toBeInTheDocument()
     expect(screen.getAllByRole('group')).toHaveLength(7)
-    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
 
     expect(await screen.findByRole('button', { name: /09:00/ })).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
@@ -789,10 +789,10 @@ describe('Calendario', () => {
     montar()
     await screen.findByRole('alert')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Semana siguiente' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Next week' }))
 
     expect(await screen.findByRole('button', { name: /18:00/ })).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Reintentar' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument()
   })
 })

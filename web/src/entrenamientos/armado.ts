@@ -30,7 +30,7 @@ export interface Armado {
 
 export const DURACION_MAXIMA = 180
 
-const ERROR_DURACION = 'Tiene que ser un número entero de 1 a 180'
+const ERROR_DURACION = 'Must be a whole number from 1 to 180'
 
 export function armadoDe(entrenamiento: EntrenamientoCompleto): Armado {
   return {
@@ -68,13 +68,13 @@ export function leerDuracion(valor: number | string): number | null | typeof DUR
 }
 
 export function errorDeFecha(fecha: string): string | null {
-  if (fecha === '') return 'La fecha es obligatoria'
-  return /^\d{4}-\d{2}-\d{2}$/.test(fecha) ? null : 'La fecha no es válida'
+  if (fecha === '') return 'Date is required'
+  return /^\d{4}-\d{2}-\d{2}$/.test(fecha) ? null : 'Invalid date'
 }
 
-/** Solo el bloque libre exige título: el de ejercicio lo toma de la biblioteca. */
+/** Only a free block requires a title; drill blocks take theirs from the library. */
 export function errorDeTitulo(bloque: BloqueArmado): string | null {
-  return bloque.tipo === 'LIBRE' && bloque.titulo.trim() === '' ? 'El título es obligatorio' : null
+  return bloque.tipo === 'LIBRE' && bloque.titulo.trim() === '' ? 'Title is required' : null
 }
 
 export function errorDeDuracion(bloque: BloqueArmado): string | null {
@@ -257,7 +257,7 @@ export function opcionesDeJugadora(
     if (delPlantel === undefined) {
       opciones.push({ value: String(actual.jugadoraId), label: actual.jugadoraNombre })
     } else if (!delPlantel.activa) {
-      opciones.push({ value: String(actual.jugadoraId), label: `${actual.jugadoraNombre} (dada de baja)` })
+      opciones.push({ value: String(actual.jugadoraId), label: `${actual.jugadoraNombre} (inactive)` })
     }
   }
   const usadas = new Set(
@@ -269,9 +269,9 @@ export function opcionesDeJugadora(
   for (const j of [...libres.filter(delPuesto), ...libres.filter((x) => !delPuesto(x))]) {
     const detalle: string[] = []
     if (j.numero !== null && j.puesto !== null) {
-      detalle.push(`n.º ${j.numero}`, ESTILO_PUESTO[j.puesto.toLowerCase() as Puesto].nombre)
+      detalle.push(`#${j.numero}`, ESTILO_PUESTO[j.puesto.toLowerCase() as Puesto].nombre)
     } else if (j.numero !== null) {
-      detalle.push(`n.º ${j.numero}`)
+      detalle.push(`#${j.numero}`)
     } else if (j.puesto !== null) {
       detalle.push(ESTILO_PUESTO[j.puesto.toLowerCase() as Puesto].nombre)
     }

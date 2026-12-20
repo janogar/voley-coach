@@ -1,25 +1,25 @@
 // Las fechas son texto AAAA-MM-DD en hora local. No se pasa por toISOString ni por
 // new Date('AAAA-MM-DD'): ambos van por UTC y pueden correr el día.
 
-const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado']
-const DIAS_CORTOS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb']
+const DIAS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+const DIAS_CORTOS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const MESES = [
-  'enero',
-  'febrero',
-  'marzo',
-  'abril',
-  'mayo',
-  'junio',
-  'julio',
-  'agosto',
-  'septiembre',
-  'octubre',
-  'noviembre',
-  'diciembre',
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
 ]
 
-/** Los encabezados de las columnas de una semana, de lunes a domingo. */
-export const ENCABEZADOS_SEMANA = ['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom']
+/** Column headers for a week, Monday through Sunday. */
+export const ENCABEZADOS_SEMANA = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
 // Al mediodía y con setFullYear: un cambio de horario no corre el día y los años menores a 100 no se tocan.
 function aFecha(texto: string): Date {
@@ -86,30 +86,29 @@ export function diaCorto(fecha: string): string {
   return DIAS_CORTOS[aFecha(fecha).getDay()]
 }
 
-/** 'lunes 16 de marzo de 2026' */
+/** 'Monday, March 16, 2026' */
 export function fechaLarga(fecha: string): string {
   const f = aFecha(fecha)
-  return `${DIAS[f.getDay()]} ${f.getDate()} de ${MESES[f.getMonth()]} de ${f.getFullYear()}`
+  return `${DIAS[f.getDay()]}, ${MESES[f.getMonth()]} ${f.getDate()}, ${f.getFullYear()}`
 }
 
-/** 'Marzo de 2026' */
+/** 'March 2026' */
 export function tituloMes(fecha: string): string {
   const f = aFecha(fecha)
   const mes = MESES[f.getMonth()]
-  return `${mes[0].toUpperCase()}${mes.slice(1)} de ${f.getFullYear()}`
+  return `${mes} ${f.getFullYear()}`
 }
 
-/** '16 al 22 de marzo de 2026', repitiendo el mes o el año solo cuando cambian. */
+/** 'March 16–22, 2026', repeating month or year only when they change. */
 export function tituloSemana(fecha: string): string {
   const dias = diasDeLaSemana(fecha)
   const desde = aFecha(dias[0])
   const hasta = aFecha(dias[6])
-  const finales = `${hasta.getDate()} de ${MESES[hasta.getMonth()]} de ${hasta.getFullYear()}`
   if (desde.getFullYear() !== hasta.getFullYear()) {
-    return `${desde.getDate()} de ${MESES[desde.getMonth()]} de ${desde.getFullYear()} al ${finales}`
+    return `${MESES[desde.getMonth()]} ${desde.getDate()}, ${desde.getFullYear()} – ${MESES[hasta.getMonth()]} ${hasta.getDate()}, ${hasta.getFullYear()}`
   }
   if (desde.getMonth() !== hasta.getMonth()) {
-    return `${desde.getDate()} de ${MESES[desde.getMonth()]} al ${finales}`
+    return `${MESES[desde.getMonth()]} ${desde.getDate()} – ${MESES[hasta.getMonth()]} ${hasta.getDate()}, ${hasta.getFullYear()}`
   }
-  return `${desde.getDate()} al ${finales}`
+  return `${MESES[desde.getMonth()]} ${desde.getDate()}–${hasta.getDate()}, ${hasta.getFullYear()}`
 }

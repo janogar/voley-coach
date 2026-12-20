@@ -9,7 +9,7 @@ import { Equipos } from './Equipos'
 function equipo(datos: Record<string, unknown>) {
   return {
     id: 1,
-    nombre: 'Equipo',
+    nombre: 'Team',
     categoria: null,
     temporada: null,
     archivado: false,
@@ -54,14 +54,14 @@ describe('Equipos', () => {
     montar()
 
     expect(await screen.findByRole('heading', { name: 'Sub 16' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { level: 1, name: 'Equipos' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Teams' })).toBeInTheDocument()
     expect(titulos()).toEqual(['Mayores', 'Sub 16'])
-    expect(screen.getByText('1 jugadora activa')).toBeInTheDocument()
-    expect(screen.getByText('12 jugadoras activas')).toBeInTheDocument()
+    expect(screen.getByText('1 active player')).toBeInTheDocument()
+    expect(screen.getByText('12 active players')).toBeInTheDocument()
     expect(screen.getByText('2026')).toBeInTheDocument()
     expect(screen.getAllByText('Sub 16')).toHaveLength(2)
-    expect(screen.getByRole('link', { name: 'Abrir Sub 16' })).toHaveAttribute('href', '/equipos/1')
-    expect(screen.getByRole('link', { name: 'Abrir Mayores' })).toHaveAttribute('href', '/equipos/2')
+    expect(screen.getByRole('link', { name: 'Open Sub 16' })).toHaveAttribute('href', '/equipos/1')
+    expect(screen.getByRole('link', { name: 'Open Mayores' })).toHaveAttribute('href', '/equipos/2')
   })
 
   it('oculta los archivados y los muestra con etiqueta al marcar la casilla', async () => {
@@ -70,14 +70,14 @@ describe('Equipos', () => {
     await screen.findByRole('heading', { name: 'Sub 16' })
 
     expect(titulos()).toEqual(['Sub 16', 'Mayores'])
-    expect(screen.queryByText('Archivado')).not.toBeInTheDocument()
+    expect(screen.queryByText('Archived')).not.toBeInTheDocument()
 
-    fireEvent.click(screen.getByLabelText('Mostrar archivados'))
+    fireEvent.click(screen.getByLabelText('Show archived'))
 
     expect(titulos()).toEqual(['Sub 16', 'Mayores', 'Sub 14 viejo'])
-    expect(screen.getAllByText('Archivado')).toHaveLength(1)
-    expect(screen.getByRole('button', { name: 'Desarchivar Sub 14 viejo' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Archivar Sub 16' })).toBeInTheDocument()
+    expect(screen.getAllByText('Archived')).toHaveLength(1)
+    expect(screen.getByRole('button', { name: 'Unarchive Sub 14 viejo' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Archive Sub 16' })).toBeInTheDocument()
   })
 
   it('sin equipos muestra el estado vacío', async () => {
@@ -85,7 +85,7 @@ describe('Equipos', () => {
 
     montar()
 
-    expect(await screen.findByText('Todavía no tenés equipos.')).toBeInTheDocument()
+    expect(await screen.findByText('You do not have any teams yet.')).toBeInTheDocument()
   })
 
   it('si todos están archivados lo avisa y se ven al marcar la casilla', async () => {
@@ -93,11 +93,11 @@ describe('Equipos', () => {
 
     montar()
 
-    expect(await screen.findByText('Todos tus equipos están archivados.')).toBeInTheDocument()
-    expect(screen.queryByText('Todavía no tenés equipos.')).not.toBeInTheDocument()
-    fireEvent.click(screen.getByLabelText('Mostrar archivados'))
+    expect(await screen.findByText('All your teams are archived.')).toBeInTheDocument()
+    expect(screen.queryByText('You do not have any teams yet.')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByLabelText('Show archived'))
     expect(screen.getByRole('heading', { name: 'Sub 14 viejo' })).toBeInTheDocument()
-    expect(screen.queryByText('Todos tus equipos están archivados.')).not.toBeInTheDocument()
+    expect(screen.queryByText('All your teams are archived.')).not.toBeInTheDocument()
   })
 
   it('crea un equipo con null en lo vacío, recarga la lista y aparece', async () => {
@@ -112,10 +112,10 @@ describe('Equipos', () => {
     montar()
     await screen.findByRole('heading', { name: 'Sub 16' })
 
-    const formulario = await abrirFormulario('Nuevo equipo')
-    fireEvent.change(formulario.getByLabelText(/^Nombre/), { target: { value: '  Sub 18 ' } })
-    fireEvent.change(formulario.getByLabelText('Categoría'), { target: { value: '   ' } })
-    fireEvent.click(formulario.getByRole('button', { name: 'Guardar' }))
+    const formulario = await abrirFormulario('New team')
+    fireEvent.change(formulario.getByLabelText(/^Name/), { target: { value: '  Sub 18 ' } })
+    fireEvent.change(formulario.getByLabelText('Division'), { target: { value: '   ' } })
+    fireEvent.click(formulario.getByRole('button', { name: 'Save' }))
 
     expect(await screen.findByRole('heading', { name: 'Sub 18' })).toBeInTheDocument()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
@@ -132,13 +132,13 @@ describe('Equipos', () => {
     montar()
     await screen.findByRole('heading', { name: 'Sub 16' })
 
-    const formulario = await abrirFormulario('Editar Sub 16')
-    expect(formulario.getByLabelText(/^Nombre/)).toHaveValue('Sub 16')
-    expect(formulario.getByLabelText('Categoría')).toHaveValue('Sub 16')
-    expect(formulario.getByLabelText('Temporada')).toHaveValue('2026')
-    fireEvent.change(formulario.getByLabelText(/^Nombre/), { target: { value: 'Sub 16 A' } })
-    fireEvent.change(formulario.getByLabelText('Temporada'), { target: { value: '' } })
-    fireEvent.click(formulario.getByRole('button', { name: 'Guardar' }))
+    const formulario = await abrirFormulario('Edit Sub 16')
+    expect(formulario.getByLabelText(/^Name/)).toHaveValue('Sub 16')
+    expect(formulario.getByLabelText('Division')).toHaveValue('Sub 16')
+    expect(formulario.getByLabelText('Season')).toHaveValue('2026')
+    fireEvent.change(formulario.getByLabelText(/^Name/), { target: { value: 'Sub 16 A' } })
+    fireEvent.change(formulario.getByLabelText('Season'), { target: { value: '' } })
+    fireEvent.click(formulario.getByRole('button', { name: 'Save' }))
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     const put = pedidos.find((p) => p.metodo === 'PUT')
@@ -151,11 +151,11 @@ describe('Equipos', () => {
     montar()
     await screen.findByRole('heading', { name: 'Sub 16' })
 
-    const formulario = await abrirFormulario('Nuevo equipo')
-    fireEvent.change(formulario.getByLabelText(/^Nombre/), { target: { value: '   ' } })
-    fireEvent.click(formulario.getByRole('button', { name: 'Guardar' }))
+    const formulario = await abrirFormulario('New team')
+    fireEvent.change(formulario.getByLabelText(/^Name/), { target: { value: '   ' } })
+    fireEvent.click(formulario.getByRole('button', { name: 'Save' }))
 
-    expect(await formulario.findByRole('alert')).toHaveTextContent('El nombre es obligatorio')
+    expect(await formulario.findByRole('alert')).toHaveTextContent('Name is required')
     expect(pedidos.filter((p) => p.metodo !== 'GET')).toHaveLength(0)
   })
 
@@ -167,13 +167,13 @@ describe('Equipos', () => {
     montar()
     await screen.findByRole('heading', { name: 'Sub 16' })
 
-    const formulario = await abrirFormulario('Nuevo equipo')
-    fireEvent.change(formulario.getByLabelText(/^Nombre/), { target: { value: 'Sub 18' } })
-    fireEvent.click(formulario.getByRole('button', { name: 'Guardar' }))
+    const formulario = await abrirFormulario('New team')
+    fireEvent.change(formulario.getByLabelText(/^Name/), { target: { value: 'Sub 18' } })
+    fireEvent.click(formulario.getByRole('button', { name: 'Save' }))
 
     expect(await formulario.findByRole('alert')).toHaveTextContent('Falló el guardado')
     expect(screen.getByRole('dialog')).toBeInTheDocument()
-    expect(formulario.getByLabelText(/^Nombre/)).toHaveValue('Sub 18')
+    expect(formulario.getByLabelText(/^Name/)).toHaveValue('Sub 18')
     await waitFor(() => expect(lecturas(pedidos)).toBe(2))
   })
 
@@ -193,16 +193,16 @@ describe('Equipos', () => {
     montar()
     await screen.findByRole('heading', { name: 'Sub 16' })
 
-    fireEvent.click(screen.getByRole('button', { name: 'Archivar Sub 16' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Archive Sub 16' }))
 
     await waitFor(() => expect(screen.queryByRole('heading', { name: 'Sub 16' })).not.toBeInTheDocument())
     expect(pedidos.some((p) => p.metodo === 'POST' && p.ruta === '/api/equipos/1/archivar')).toBe(true)
 
-    fireEvent.click(screen.getByLabelText('Mostrar archivados'))
-    expect(screen.getByText('Archivado')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Desarchivar Sub 16' }))
+    fireEvent.click(screen.getByLabelText('Show archived'))
+    expect(screen.getByText('Archived')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Unarchive Sub 16' }))
 
-    await waitFor(() => expect(screen.queryByText('Archivado')).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.queryByText('Archived')).not.toBeInTheDocument())
     expect(pedidos.some((p) => p.metodo === 'POST' && p.ruta === '/api/equipos/1/desarchivar')).toBe(true)
   })
 
@@ -218,17 +218,17 @@ describe('Equipos', () => {
     montar()
     await screen.findByRole('heading', { name: 'Sub 16' })
 
-    fireEvent.click(screen.getByRole('button', { name: 'Borrar Sub 16' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Delete Sub 16' }))
     const confirmacion = within(await screen.findByRole('dialog'))
     expect(
-      confirmacion.getByText('¿Borrar «Sub 16»? El borrado es definitivo y se borran también sus jugadoras.'),
+      confirmacion.getByText('Delete “Sub 16”? This action cannot be undone and will also delete its players.'),
     ).toBeInTheDocument()
-    fireEvent.click(confirmacion.getByRole('button', { name: 'Cancelar' }))
+    fireEvent.click(confirmacion.getByRole('button', { name: 'Cancel' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     expect(pedidos.some((p) => p.metodo === 'DELETE')).toBe(false)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Borrar Sub 16' }))
-    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Borrar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Delete Sub 16' }))
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Delete' }))
 
     await waitFor(() => expect(screen.queryByRole('heading', { name: 'Sub 16' })).not.toBeInTheDocument())
     expect(pedidos.filter((p) => p.metodo === 'DELETE')).toHaveLength(1)
@@ -243,7 +243,7 @@ describe('Equipos', () => {
     montar()
     await screen.findByRole('heading', { name: 'Sub 16' })
 
-    fireEvent.click(screen.getByRole('button', { name: 'Archivar Sub 16' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Archive Sub 16' }))
 
     expect(await screen.findByRole('heading', { name: 'Sub 18' })).toBeInTheDocument()
     expect(lecturas(pedidos)).toBe(2)
@@ -254,16 +254,16 @@ describe('Equipos', () => {
   it('si falla el borrado cierra la confirmación, muestra el error y recarga la lista', async () => {
     const pedidos = apiFalsa({
       'GET /api/equipos': json(LISTA),
-      'DELETE /api/equipos/1': problema(404, 'Not Found', 'Equipo no encontrado'),
+      'DELETE /api/equipos/1': problema(404, 'Not Found', 'Team not found'),
     })
     montar()
     await screen.findByRole('heading', { name: 'Sub 16' })
 
-    fireEvent.click(screen.getByRole('button', { name: 'Borrar Sub 16' }))
-    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Borrar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Delete Sub 16' }))
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Delete' }))
 
     await waitFor(() => expect(lecturas(pedidos)).toBe(2))
-    expect(screen.getByRole('alert')).toHaveTextContent('Equipo no encontrado')
+    expect(screen.getByRole('alert')).toHaveTextContent('Team not found')
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
@@ -275,11 +275,11 @@ describe('Equipos', () => {
     })
     montar()
     await screen.findByRole('heading', { name: 'Sub 16' })
-    fireEvent.click(screen.getByRole('button', { name: 'Archivar Sub 16' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Archive Sub 16' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('No se pudo archivar')
 
-    const formulario = await abrirFormulario('Editar Sub 16')
-    fireEvent.click(formulario.getByRole('button', { name: 'Guardar' }))
+    const formulario = await abrirFormulario('Edit Sub 16')
+    fireEvent.click(formulario.getByRole('button', { name: 'Save' }))
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
@@ -295,7 +295,7 @@ describe('Equipos', () => {
     montar()
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Falló la consulta')
-    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
 
     expect(await screen.findByRole('heading', { name: 'Sub 16' })).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()

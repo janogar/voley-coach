@@ -80,7 +80,7 @@ class UsuarioControllerTest extends ApiTest {
 
         alta(admin, "Ana", "Pérez", "  REPETIDO@Test.com ", "temporal-larga-1")
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.detail").value("Ya existe un usuario con ese email."));
+                .andExpect(jsonPath("$.detail").value("A user with that email already exists."));
 
         assertThat(usuarios.count()).isEqualTo(antes);
     }

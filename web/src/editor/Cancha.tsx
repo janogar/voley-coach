@@ -179,6 +179,8 @@ function dibujarElemento(
       )
     }
     const radio = escala * 0.55
+    const textoInicial = inicial ?? estilo.inicial
+    const factorFuente = textoInicial.length >= 3 ? 0.36 : textoInicial.length === 2 ? 0.44 : 0.55
     return (
       <>
         {seleccionado && (
@@ -201,13 +203,13 @@ function dibujarElemento(
           y={-radio}
           width={radio * 2}
           height={radio * 2}
-          text={inicial ?? estilo.inicial}
+          text={textoInicial}
           align="center"
           verticalAlign="middle"
           wrap="none"
           fill="#ffffff"
           fontStyle="bold"
-          fontSize={Math.max(11, escala * 0.55)}
+          fontSize={Math.max(10, escala * factorFuente)}
           listening={false}
         />
         {nombre !== undefined && (

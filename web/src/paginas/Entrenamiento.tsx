@@ -54,12 +54,12 @@ const ESPERA_GUARDADO_MS = 2000
 type EstadoGuardado = 'guardado' | 'pendiente' | 'guardando' | 'error' | 'conflicto' | 'invalido'
 
 const TEXTO_ESTADO: Record<EstadoGuardado, string> = {
-  guardado: 'Guardado',
-  pendiente: 'Cambios sin guardar',
-  guardando: 'Guardando…',
-  error: 'No se pudo guardar',
-  conflicto: 'No se pudo guardar',
-  invalido: 'Hay datos para corregir',
+  guardado: 'Saved',
+  pendiente: 'Unsaved changes',
+  guardando: 'Saving…',
+  error: 'Could not save',
+  conflicto: 'Could not save',
+  invalido: 'Fix invalid fields',
 }
 
 interface Cabecera {
@@ -71,9 +71,9 @@ function NoEncontrado() {
   return (
     <Container size="sm" py="xl">
       <Stack align="flex-start">
-        <Title order={1}>Entrenamiento no encontrado</Title>
+        <Title order={1}>Practice not found</Title>
         <Anchor component={Link} to="/calendario">
-          Volver al calendario
+          Back to Calendar
         </Anchor>
       </Stack>
     </Container>
@@ -337,7 +337,7 @@ function EntrenamientoActivo({ id }: { id: number }) {
   function agregarLibre(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault()
     if (tituloLibre.trim() === '') {
-      setErrorLibre('El título es obligatorio')
+      setErrorLibre('Title is required')
       return
     }
     agregar({
@@ -469,10 +469,10 @@ function EntrenamientoActivo({ id }: { id: number }) {
                 setIntento((n) => n + 1)
               }}
             >
-              Reintentar
+              Retry
             </Button>
             <Anchor component={Link} to="/calendario">
-              Volver al calendario
+              Back to Calendar
             </Anchor>
           </Group>
         </Stack>
@@ -483,7 +483,7 @@ function EntrenamientoActivo({ id }: { id: number }) {
   if (armado === null || cabecera === null) {
     return (
       <Container size="sm" py="xl">
-        <Loader aria-label="Cargando" />
+        <Loader aria-label="Loading" />
       </Container>
     )
   }
@@ -497,14 +497,14 @@ function EntrenamientoActivo({ id }: { id: number }) {
     <Container size="lg" py="md">
       <Stack>
         <Anchor component={Link} to="/calendario" style={{ alignSelf: 'flex-start' }}>
-          Volver al calendario
+          Back to Calendar
         </Anchor>
 
         <Group justify="space-between">
           <Group>
             <Title order={1}>{cabecera.equipoNombre}</Title>
-            {cabecera.estado === 'CANCELADO' && <Badge color="gray">Cancelado</Badge>}
-            {soloLectura && <Badge color="green">Realizado</Badge>}
+            {cabecera.estado === 'CANCELADO' && <Badge color="gray">Canceled</Badge>}
+            {soloLectura && <Badge color="green">Completed</Badge>}
           </Group>
           <Group gap="xs">
             {!soloLectura && (
@@ -523,7 +523,7 @@ function EntrenamientoActivo({ id }: { id: number }) {
                     leftSection={<RotateCw size={14} aria-hidden="true" />}
                     onClick={() => void guardar()}
                   >
-                    Reintentar
+                    Retry
                   </Button>
                 )}
               </>
@@ -535,7 +535,7 @@ function EntrenamientoActivo({ id }: { id: number }) {
               size="sm"
               leftSection={<ClipboardCheck size={16} aria-hidden="true" />}
             >
-              Abrir registro
+              Open Log
             </Button>
             {cabecera.estado !== 'CANCELADO' && (
               <Button
@@ -545,31 +545,31 @@ function EntrenamientoActivo({ id }: { id: number }) {
                 size="sm"
                 leftSection={<Play size={16} aria-hidden="true" />}
               >
-                Abrir en la cancha
+                Open Court Mode
               </Button>
             )}
           </Group>
         </Group>
 
         {soloLectura && (
-          <Alert color="blue" title="Este entrenamiento está realizado">
+          <Alert color="blue" title="This practice is completed">
             <Group justify="space-between" align="center" wrap="wrap">
               <Text size="sm">
-                El plan quedó de solo lectura. Para editarlo, primero volvelo a planificado desde el registro.
+                This plan is read-only. To edit it, reopen it as planned from the session log first.
               </Text>
               <Anchor component={Link} to={`/entrenamientos/${id}/registro`} size="sm">
-                Ir al registro
+                Go to Session Log
               </Anchor>
             </Group>
           </Alert>
         )}
 
         {estadoGuardado === 'conflicto' && (
-          <Alert color="red" role="alert" title="Otro dispositivo guardó este entrenamiento">
+          <Alert color="red" role="alert" title="Another device saved this practice">
             <Group justify="space-between" align="center" wrap="wrap">
               <Text size="sm">
-                Se detuvo el guardado automático para no pisar los cambios guardados. Podés cargar la versión
-                guardada (se pierden los cambios de esta pantalla).
+                Auto-save was paused to avoid overwriting saved changes. You can load the saved version
+                (unsaved changes on this screen will be lost).
               </Text>
               <Button
                 color="red"
@@ -578,7 +578,7 @@ function EntrenamientoActivo({ id }: { id: number }) {
                 loading={recargando}
                 onClick={() => void cargarVersionGuardada()}
               >
-                Cargar la versión guardada
+                Load saved version
               </Button>
             </Group>
           </Alert>
@@ -591,7 +591,7 @@ function EntrenamientoActivo({ id }: { id: number }) {
         )}
 
         {errorPlantel !== null && (
-          <Alert color="red" role="alert" title="No se pudo cargar el plantel">
+          <Alert color="red" role="alert" title="Could not load roster">
             <Group justify="space-between" align="center" wrap="wrap">
               <Text size="sm">{errorPlantel}</Text>
               <Button
@@ -603,7 +603,7 @@ function EntrenamientoActivo({ id }: { id: number }) {
                   setIntentoPlantel((n) => n + 1)
                 }}
               >
-                Reintentar cargar el plantel
+                Retry loading roster
               </Button>
             </Group>
           </Alert>
@@ -617,7 +617,7 @@ function EntrenamientoActivo({ id }: { id: number }) {
 
         <Group align="flex-start" grow>
           <TextInput
-            label="Fecha"
+            label="Date"
             type="date"
             required
             max="9999-12-31"
@@ -630,7 +630,7 @@ function EntrenamientoActivo({ id }: { id: number }) {
             }}
           />
           <TextInput
-            label="Hora"
+            label="Time"
             type="time"
             disabled={soloLectura}
             value={armado.hora}
@@ -641,7 +641,7 @@ function EntrenamientoActivo({ id }: { id: number }) {
           />
         </Group>
         <Textarea
-          label="Objetivo"
+          label="Goal"
           maxLength={500}
           autosize
           minRows={2}
@@ -654,18 +654,18 @@ function EntrenamientoActivo({ id }: { id: number }) {
         />
 
         <Stack gap={4}>
-          <Text fw={600}>{`Tiempo total: ${minutos} min`}</Text>
+          <Text fw={600}>{`Total time: ${minutos} min`}</Text>
           {sinDuracion > 0 && (
             <Text size="sm" c="orange">
-              {sinDuracion === 1 ? '1 bloque sin duración' : `${sinDuracion} bloques sin duración`}
+              {sinDuracion === 1 ? '1 block without duration' : `${sinDuracion} blocks without duration`}
             </Text>
           )}
         </Stack>
 
         <Stack gap={4}>
-          <Text fw={600}>Materiales</Text>
+          <Text fw={600}>Equipment</Text>
           {materiales.length === 0 ? (
-            <Text size="sm">Sin materiales</Text>
+            <Text size="sm">No equipment</Text>
           ) : (
             <Group gap="md">
               {materiales.map((m) => (
@@ -675,12 +675,12 @@ function EntrenamientoActivo({ id }: { id: number }) {
           )}
           {hayBloquesSinCopia(armado.bloques) && (
             <Text size="xs" c="dimmed">
-              Los de los ejercicios recién agregados se suman al guardar.
+              Equipment from newly added drills will be included after saving.
             </Text>
           )}
         </Stack>
 
-        {armado.bloques.length === 0 && <Text>Este entrenamiento todavía no tiene bloques.</Text>}
+        {armado.bloques.length === 0 && <Text>This practice does not have any blocks yet.</Text>}
 
         {armado.bloques.map((b, i) => {
           const contenido = (
@@ -688,7 +688,7 @@ function EntrenamientoActivo({ id }: { id: number }) {
               {b.tipo === 'LIBRE' ? (
                 <Group align="flex-start" wrap="nowrap">
                   <TextInput
-                    label="Título"
+                    label="Title"
                     maxLength={100}
                     disabled={soloLectura}
                     value={b.titulo}
@@ -697,7 +697,7 @@ function EntrenamientoActivo({ id }: { id: number }) {
                     onChange={(e) => editarBloque(b.clave, { titulo: e.currentTarget.value })}
                   />
                   <Badge variant="outline" mt={28}>
-                    Libre
+                    Free block
                   </Badge>
                 </Group>
               ) : (
@@ -706,7 +706,7 @@ function EntrenamientoActivo({ id }: { id: number }) {
                 </Title>
               )}
               <NumberInput
-                label="Duración (minutos)"
+                label="Duration (minutes)"
                 min={1}
                 max={180}
                 allowDecimal={false}
@@ -718,7 +718,7 @@ function EntrenamientoActivo({ id }: { id: number }) {
                 onChange={(v) => editarBloque(b.clave, { duracion: v })}
               />
               <Textarea
-                label="Notas"
+                label="Notes"
                 maxLength={4000}
                 autosize
                 minRows={2}
@@ -744,29 +744,29 @@ function EntrenamientoActivo({ id }: { id: number }) {
                     <Button
                       variant="default"
                       size="xs"
-                      aria-label={`Subir ${b.titulo}`}
+                      aria-label={`Move up ${b.titulo}`}
                       disabled={i === 0}
                       onClick={() => mover(b.clave, -1)}
                     >
-                      Subir
+                      Move up
                     </Button>
                     <Button
                       variant="default"
                       size="xs"
-                      aria-label={`Bajar ${b.titulo}`}
+                      aria-label={`Move down ${b.titulo}`}
                       disabled={i === armado.bloques.length - 1}
                       onClick={() => mover(b.clave, 1)}
                     >
-                      Bajar
+                      Move down
                     </Button>
                     <Button
                       variant="default"
                       color="red"
                       size="xs"
-                      aria-label={`Quitar ${b.titulo}`}
+                      aria-label={`Remove ${b.titulo}`}
                       onClick={() => editar((a) => ({ ...a, bloques: a.bloques.filter((x) => x.clave !== b.clave) }))}
                     >
-                      Quitar
+                      Remove
                     </Button>
                   </>
                 )}
@@ -774,28 +774,28 @@ function EntrenamientoActivo({ id }: { id: number }) {
                   <Button
                     variant="default"
                     size="xs"
-                    aria-label={`Ver animación de ${b.titulo}`}
+                    aria-label={`View animation for ${b.titulo}`}
                     onClick={() => setAnimando(b.clave)}
                   >
-                    Ver animación
+                    View animation
                   </Button>
                 )}
                 {!soloLectura && b.ejercicioId !== null && (
                   <Button
                     variant="default"
                     size="xs"
-                    aria-label={`Actualizar ${b.titulo} desde la biblioteca`}
+                    aria-label={`Update ${b.titulo} from library`}
                     disabled={sinActualizar}
                     onClick={() => void actualizar(b.clave)}
                   >
-                    Actualizar desde la biblioteca
+                    Update from library
                   </Button>
                 )}
               </Group>
             </Stack>
           )
           return (
-            <Card key={b.clave} withBorder role="group" aria-label={`Bloque ${i + 1}: ${b.titulo}`}>
+            <Card key={b.clave} withBorder role="group" aria-label={`Block ${i + 1}: ${b.titulo}`}>
               {b.tipo === 'EJERCICIO' ? (
                 <Flex direction={{ base: 'column', sm: 'row' }} align="flex-start" gap="md">
                   <Box
@@ -804,7 +804,7 @@ function EntrenamientoActivo({ id }: { id: number }) {
                   >
                     <MiniaturaCancha
                       dibujo={b.ejercicio !== null ? b.ejercicio.dibujo : b.miniatura}
-                      etiqueta={`Cancha de ${b.titulo}`}
+                      etiqueta={`Court diagram for ${b.titulo}`}
                       jugadorasGrandes
                     />
                   </Box>
@@ -820,13 +820,13 @@ function EntrenamientoActivo({ id }: { id: number }) {
         {!soloLectura && (
           <>
             <Group align="flex-start">
-              <Button onClick={() => setEligiendo(true)}>Agregar de la biblioteca</Button>
+              <Button onClick={() => setEligiendo(true)}>Add from library</Button>
             </Group>
 
             <form onSubmit={agregarLibre} noValidate>
               <Group align="flex-end">
                 <TextInput
-                  label="Título del bloque libre"
+                  label="Free block title"
                   maxLength={100}
                   value={tituloLibre}
                   error={errorLibre}
@@ -836,7 +836,7 @@ function EntrenamientoActivo({ id }: { id: number }) {
                   }}
                 />
                 <Button type="submit" variant="default">
-                  Agregar bloque libre
+                  Add free block
                 </Button>
               </Group>
             </form>

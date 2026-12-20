@@ -53,8 +53,8 @@ describe('UltimosRealizados', () => {
     apiFalsa({
       [RANGO]: json([
         entrenamiento({ id: 1, equipoNombre: 'Más viejo', fecha: '2026-03-01' }),
-        entrenamiento({ id: 2, equipoNombre: 'Planificado', fecha: '2026-03-18', estado: 'PLANIFICADO' }),
-        entrenamiento({ id: 3, equipoNombre: 'Cancelado', fecha: '2026-03-18', estado: 'CANCELADO' }),
+        entrenamiento({ id: 2, equipoNombre: 'Planned', fecha: '2026-03-18', estado: 'PLANIFICADO' }),
+        entrenamiento({ id: 3, equipoNombre: 'Canceled', fecha: '2026-03-18', estado: 'CANCELADO' }),
         entrenamiento({ id: 4, equipoNombre: 'Mismo día sin hora id 4', fecha: '2026-03-17', hora: null }),
         entrenamiento({ id: 5, equipoNombre: 'Mismo día 18:00', fecha: '2026-03-17', hora: '18:00' }),
         entrenamiento({ id: 6, equipoNombre: 'Quinto', fecha: '2026-03-10' }),
@@ -77,8 +77,8 @@ describe('UltimosRealizados', () => {
     ])
     expect(screen.queryByText('Quinto')).not.toBeInTheDocument()
     expect(screen.queryByText('Más viejo')).not.toBeInTheDocument()
-    expect(screen.queryByText('Planificado')).not.toBeInTheDocument()
-    expect(screen.queryByText('Cancelado')).not.toBeInTheDocument()
+    expect(screen.queryByText('Planned')).not.toBeInTheDocument()
+    expect(screen.queryByText('Canceled')).not.toBeInTheDocument()
   })
 
   it('muestra equipo, fecha y objetivo opcional con enlace al registro', async () => {
@@ -100,12 +100,12 @@ describe('UltimosRealizados', () => {
     const conObjetivo = await screen.findByRole('link', { name: /Mayores/ })
     expect(conObjetivo).toHaveAttribute('href', '/entrenamientos/10/registro')
     expect(conObjetivo).toHaveTextContent('Mayores')
-    expect(conObjetivo).toHaveTextContent('martes 17 de marzo de 2026')
+    expect(conObjetivo).toHaveTextContent('Tuesday, March 17, 2026')
     expect(conObjetivo).toHaveTextContent('Recepción y defensa')
 
     const sinObjetivo = screen.getByRole('link', { name: /Sub 14/ })
     expect(sinObjetivo).toHaveAttribute('href', '/entrenamientos/11/registro')
-    expect(sinObjetivo.textContent).toBe('Sub 14domingo 15 de marzo de 2026')
+    expect(sinObjetivo.textContent).toBe('Sub 14Sunday, March 15, 2026')
   })
 
   it('navega al registro al tocar un entrenamiento', async () => {
@@ -133,7 +133,7 @@ describe('UltimosRealizados', () => {
 
     montar()
 
-    expect(await screen.findByText('Todavía no hay entrenamientos realizados.')).toBeInTheDocument()
+    expect(await screen.findByText('No completed practices yet.')).toBeInTheDocument()
     expect(screen.queryAllByRole('link')).toHaveLength(0)
   })
 
@@ -150,7 +150,7 @@ describe('UltimosRealizados', () => {
     expect(pedidos).toHaveLength(0)
     resolverGuardado()
 
-    await screen.findByText('Todavía no hay entrenamientos realizados.')
+    await screen.findByText('No completed practices yet.')
     expect(pedidos.map((p) => `${p.metodo} ${p.ruta}`)).toEqual([RANGO])
   })
 
@@ -167,7 +167,7 @@ describe('UltimosRealizados', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Falló la consulta')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
 
     expect(await screen.findByRole('link', { name: /Sub 18/ })).toHaveAttribute(
       'href',

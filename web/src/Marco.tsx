@@ -27,10 +27,10 @@ const CONSULTA_ESCRITORIO = '(min-width: 1200px)'
 const ALTURA_BARRA_INFERIOR = 64
 
 const ENLACES = [
-  { ruta: '/', texto: 'Inicio', Icono: Home },
-  { ruta: '/calendario', texto: 'Calendario', Icono: Calendar },
-  { ruta: '/ejercicios', texto: 'Biblioteca', Icono: BookOpen },
-  { ruta: '/equipos', texto: 'Equipos', Icono: Users },
+  { ruta: '/', texto: 'Home', Icono: Home },
+  { ruta: '/calendario', texto: 'Calendar', Icono: Calendar },
+  { ruta: '/ejercicios', texto: 'Library', Icono: BookOpen },
+  { ruta: '/equipos', texto: 'Teams', Icono: Users },
 ]
 
 // El calendario también es la sección de un entrenamiento abierto.
@@ -95,7 +95,7 @@ export function Marco() {
         <Group h="100%" px="md" justify="space-between">
           <Group gap="xs" wrap="nowrap">
             <Volleyball size={20} color="var(--mantine-primary-color-filled)" aria-hidden="true" />
-            <Text fw={700}>Voley Coach</Text>
+            <Text fw={700}>Volley Coach</Text>
           </Group>
           <Group gap="sm">
             {pendientes > 0 && (
@@ -111,7 +111,7 @@ export function Marco() {
                 }
                 role="status"
               >
-                Cambios sin enviar
+                Unsynced changes
               </Badge>
             )}
             {listo && (
@@ -121,7 +121,7 @@ export function Marco() {
                 leftSection={<CheckCircle2 size={14} aria-hidden="true" />}
                 role="status"
               >
-                Listo para usar sin internet
+                Ready to use offline
               </Badge>
             )}
             <Menu position="bottom-end">
@@ -129,9 +129,9 @@ export function Marco() {
                 <Button
                   variant="default"
                   leftSection={<User size={16} aria-hidden="true" />}
-                  aria-label="Menú del usuario"
+                  aria-label="User menu"
                 >
-                  Mi cuenta
+                  My account
                 </Button>
               </Menu.Target>
               <Menu.Dropdown>
@@ -139,13 +139,13 @@ export function Marco() {
                   leftSection={<KeyRound size={16} aria-hidden="true" />}
                   onClick={() => navigate('/cambiar-password')}
                 >
-                  Cambiar contraseña
+                  Change password
                 </Menu.Item>
                 <Menu.Item
                   leftSection={<LogOut size={16} aria-hidden="true" />}
                   onClick={() => void manejarCerrarSesion()}
                 >
-                  Cerrar sesión
+                  Sign out
                 </Menu.Item>
               </Menu.Dropdown>
             </Menu>
@@ -153,7 +153,7 @@ export function Marco() {
         </Group>
       </AppShell.Header>
       {esEscritorio && (
-        <AppShell.Navbar p="md" aria-label="Navegación principal">
+        <AppShell.Navbar p="md" aria-label="Main navigation">
           {ENLACES.map(({ ruta, texto, Icono }) => {
             const esActivo = activo(ruta, pathname)
             return (
@@ -172,10 +172,10 @@ export function Marco() {
       )}
       <AppShell.Main>
         {conflictosPendientes.length > 0 && (
-          <Alert color="red" role="alert" mb="md" title="Otro dispositivo guardó un registro">
+          <Alert color="red" role="alert" mb="md" title="Another device saved a session log">
             <Stack gap="xs">
               <Text size="sm">
-                Tenés cambios en conflicto. Abrí el registro para elegir qué versión queda entera.
+                You have conflicting changes. Open the session log to choose which version to keep.
               </Text>
               <Group gap="xs" wrap="wrap">
                 {conflictosPendientes.map((r) => (
@@ -189,7 +189,7 @@ export function Marco() {
                   >
                     {r.equipoNombre && r.fecha
                       ? `${r.equipoNombre} · ${fechaLarga(r.fecha)}`
-                      : `Abrir registro #${r.entrenamientoId}`}
+                      : `Open log #${r.entrenamientoId}`}
                   </Button>
                 ))}
               </Group>
@@ -201,7 +201,7 @@ export function Marco() {
 
       {!esEscritorio && (
         <AppShell.Footer style={{ backgroundColor: 'var(--vc-superficie, var(--mantine-color-body))' }}>
-          <nav aria-label="Navegación principal" className="vc-barra-inferior">
+          <nav aria-label="Main navigation" className="vc-barra-inferior">
             {ENLACES.map(({ ruta, texto, Icono }) => {
               const esActivo = activo(ruta, pathname)
               return (
@@ -226,17 +226,17 @@ export function Marco() {
         onClose={() => {
           if (!saliendo) setConfirmarSalida(false)
         }}
-        title="Cerrar sesión con cambios sin enviar"
+        title="Sign out with unsynced changes"
         transitionProps={{ duration: 0 }}
       >
         <Stack>
-          <Text>Tenés cambios sin enviar en este dispositivo. Si cerrás sesión ahora, esos cambios se van a perder.</Text>
+          <Text>You have unsynced changes on this device. If you sign out now, those changes will be lost.</Text>
           <Group justify="flex-end">
             <Button variant="default" disabled={saliendo} onClick={() => setConfirmarSalida(false)}>
-              Cancelar
+              Cancel
             </Button>
             <Button color="red" loading={saliendo} onClick={() => void confirmarYCerrarSesion()}>
-              Cerrar sesión igual
+              Sign out anyway
             </Button>
           </Group>
         </Stack>

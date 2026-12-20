@@ -191,7 +191,7 @@ function montar(ruta = '/ejercicios/1') {
 
 async function salir() {
   await act(async () => {
-    fireEvent.click(screen.getByRole('link', { name: '← Biblioteca' }))
+    fireEvent.click(screen.getByRole('link', { name: '← Library' }))
   })
 }
 
@@ -206,21 +206,21 @@ describe('Editor', () => {
     montar()
 
     expect(await screen.findByRole('heading', { name: 'Recepción en W' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: '← Biblioteca' })).toHaveAttribute('href', '/ejercicios')
-    expect(screen.getByRole('status')).toHaveTextContent('Guardado')
+    expect(screen.getByRole('link', { name: '← Library' })).toHaveAttribute('href', '/ejercicios')
+    expect(screen.getByRole('status')).toHaveTextContent('Saved')
     expect(screen.getByTestId('grupo-j1')).toBeInTheDocument()
-    expect(screen.getByTestId('grupo-j1')).toHaveTextContent('A')
+    expect(screen.getByTestId('grupo-j1')).toHaveTextContent('S')
   })
 
   it('muestra "Ejercicio no encontrado" ante 404 o id inválido', async () => {
     apiFalsa({ 'GET /api/ejercicios/99': problema(404, 'Not Found', 'No existe') })
 
     montar('/ejercicios/99')
-    expect(await screen.findByRole('heading', { name: 'Ejercicio no encontrado' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Volver a la biblioteca' })).toHaveAttribute('href', '/ejercicios')
+    expect(await screen.findByRole('heading', { name: 'Drill not found' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Back to Library' })).toHaveAttribute('href', '/ejercicios')
 
     montar('/ejercicios/no-es-numero')
-    expect(screen.getAllByRole('heading', { name: 'Ejercicio no encontrado' }).length).toBeGreaterThan(0)
+    expect(screen.getAllByRole('heading', { name: 'Drill not found' }).length).toBeGreaterThan(0)
   })
 
   it('agrega por clic y por arrastre, mueve, selecciona y borra con botón y tecla Supr', async () => {
@@ -236,7 +236,7 @@ describe('Editor', () => {
     // Clic en Coach: agrega en el centro (4.5, 9) -> en escala 30 (840/28): px = 420, py = 225.
     fireEvent.click(screen.getByRole('button', { name: 'Coach' }))
     const coach = screen.getByTestId('grupo-j1')
-    expect(coach).toHaveTextContent('E')
+    expect(coach).toHaveTextContent('C')
     expect(coach).toHaveAttribute('data-x', '420')
     expect(coach).toHaveAttribute('data-y', '225')
 
@@ -265,7 +265,7 @@ describe('Editor', () => {
     expect(screen.getByTestId('grupo-p1')).toHaveAttribute('data-y', '180')
 
     // Borrar la pelota seleccionada con el botón.
-    fireEvent.click(screen.getByRole('button', { name: 'Borrar seleccionado' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Delete selected' }))
     expect(screen.queryByTestId('grupo-p1')).not.toBeInTheDocument()
 
     // Seleccionar al coach y borrarlo con la tecla Supr (Delete).
@@ -297,8 +297,8 @@ describe('Editor', () => {
 
     vi.useFakeTimers()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Armadora' }))
-    expect(screen.getByRole('status')).toHaveTextContent('Cambios sin guardar')
+    fireEvent.click(screen.getByRole('button', { name: 'Setter' }))
+    expect(screen.getByRole('status')).toHaveTextContent('Unsaved changes')
 
     // A los 1900 ms todavía no guarda; otro cambio reinicia la espera de 2 s.
     await act(async () => {
@@ -306,7 +306,7 @@ describe('Editor', () => {
     })
     expect(pedidos.filter((p) => p.metodo === 'PUT')).toHaveLength(0)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Pelota' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Ball' }))
     await act(async () => {
       await vi.advanceTimersByTimeAsync(1900)
     })
@@ -317,7 +317,7 @@ describe('Editor', () => {
       await vi.advanceTimersByTimeAsync(100)
     })
     expect(pedidos.filter((p) => p.metodo === 'PUT')).toHaveLength(1)
-    expect(screen.getByRole('status')).toHaveTextContent('Guardando…')
+    expect(screen.getByRole('status')).toHaveTextContent('Saving…')
     expect(pedidos[1].cuerpo).toEqual({
       nombre: 'Recepción en W',
       objetivo: 'RECEPCION',
@@ -347,17 +347,17 @@ describe('Editor', () => {
     await act(async () => {
       resolverPrimerPut(json(ejercicio({ version: 4 })))
     })
-    expect(screen.getByRole('status')).toHaveTextContent('Guardado')
+    expect(screen.getByRole('status')).toHaveTextContent('Saved')
 
     // Un cambio posterior envía la versión 4 nueva.
-    fireEvent.click(screen.getByRole('button', { name: 'Líbero' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Libero' }))
     await act(async () => {
       await vi.advanceTimersByTimeAsync(2000)
     })
     const putLista = pedidos.filter((p) => p.metodo === 'PUT')
     expect(putLista).toHaveLength(2)
     expect(putLista[1].cuerpo).toMatchObject({ version: 4 })
-    expect(screen.getByRole('status')).toHaveTextContent('Guardado')
+    expect(screen.getByRole('status')).toHaveTextContent('Saved')
   })
 
   it('si falla el guardado muestra "No se pudo guardar" y permite reintentar', async () => {
@@ -372,19 +372,19 @@ describe('Editor', () => {
     await screen.findByRole('heading', { name: 'Recepción en W' })
     vi.useFakeTimers()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Pelota' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Ball' }))
     await act(async () => {
       await vi.advanceTimersByTimeAsync(2000)
     })
 
-    expect(screen.getByRole('status')).toHaveTextContent('No se pudo guardar')
+    expect(screen.getByRole('status')).toHaveTextContent('Could not save')
     expect(screen.getByRole('alert')).toHaveTextContent('Error temporal')
 
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
     })
     expect(pedidos.filter((p) => p.metodo === 'PUT')).toHaveLength(2)
-    expect(screen.getByRole('status')).toHaveTextContent('Guardado')
+    expect(screen.getByRole('status')).toHaveTextContent('Saved')
   })
 
   it('ante un 409 detiene el guardado automático, avisa y permite cargar la versión guardada', async () => {
@@ -416,17 +416,17 @@ describe('Editor', () => {
     await screen.findByRole('heading', { name: 'Recepción en W' })
     vi.useFakeTimers()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Pelota' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Ball' }))
     await act(async () => {
       await vi.advanceTimersByTimeAsync(2000)
     })
 
-    expect(screen.getByRole('status')).toHaveTextContent('No se pudo guardar')
-    expect(screen.getByRole('alert')).toHaveTextContent('Otro dispositivo guardó este ejercicio')
-    expect(screen.getByRole('button', { name: 'Cargar la versión guardada' })).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('Could not save')
+    expect(screen.getByRole('alert')).toHaveTextContent('Another device saved this drill')
+    expect(screen.getByRole('button', { name: 'Load saved version' })).toBeInTheDocument()
 
     // Después del 409 no vuelve a guardar solo aunque se hagan más cambios.
-    fireEvent.click(screen.getByRole('button', { name: 'Opuesta' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Opposite' }))
     await act(async () => {
       await vi.advanceTimersByTimeAsync(3000)
     })
@@ -434,15 +434,15 @@ describe('Editor', () => {
 
     // Al cargar la versión guardada descarta los cambios locales y recupera la versión 7.
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Cargar la versión guardada' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Load saved version' }))
     })
     expect(screen.getByRole('heading', { name: 'Recepción actualizada' })).toBeInTheDocument()
     expect(screen.queryByTestId('grupo-p1')).not.toBeInTheDocument()
-    expect(screen.getByTestId('grupo-j1')).toHaveTextContent('C')
-    expect(screen.getByRole('status')).toHaveTextContent('Guardado')
+    expect(screen.getByTestId('grupo-j1')).toHaveTextContent('M')
+    expect(screen.getByRole('status')).toHaveTextContent('Saved')
 
     // Un nuevo cambio vuelve a autoguardarse con la versión 7.
-    fireEvent.click(screen.getByRole('button', { name: 'Punta' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Outside' }))
     await act(async () => {
       await vi.advanceTimersByTimeAsync(2000)
     })
@@ -460,7 +460,7 @@ describe('Editor', () => {
     await screen.findByRole('heading', { name: 'Recepción en W' })
     vi.useFakeTimers()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Pelota' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Ball' }))
     expect(pedidos.filter((p) => p.metodo === 'PUT')).toHaveLength(0)
     await salir()
 
@@ -491,11 +491,11 @@ describe('Editor', () => {
     montar()
     await screen.findByRole('heading', { name: 'Recepción en W' })
     vi.useFakeTimers()
-    fireEvent.click(screen.getByRole('button', { name: 'Pelota' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Ball' }))
     await act(async () => {
       await vi.advanceTimersByTimeAsync(2000)
     })
-    expect(screen.getByRole('status')).toHaveTextContent('Guardado')
+    expect(screen.getByRole('status')).toHaveTextContent('Saved')
     await salir()
     expect(pedidos.filter((p) => p.metodo === 'PUT')).toHaveLength(1)
   })
@@ -516,11 +516,11 @@ describe('Editor', () => {
     await screen.findByRole('heading', { name: 'Recepción en W' })
     vi.useFakeTimers()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Pelota' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Ball' }))
     await act(async () => {
       await vi.advanceTimersByTimeAsync(2000)
     })
-    expect(screen.getByRole('status')).toHaveTextContent('Guardando…')
+    expect(screen.getByRole('status')).toHaveTextContent('Saving…')
     fireEvent.click(screen.getByRole('button', { name: 'Coach' }))
     await salir()
     // Dos guardados a la vez chocarían por la versión: el segundo espera al primero.
@@ -550,11 +550,11 @@ describe('Editor', () => {
     await screen.findByRole('heading', { name: 'Recepción en W' })
     vi.useFakeTimers()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Pelota' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Ball' }))
     await act(async () => {
       await vi.advanceTimersByTimeAsync(2000)
     })
-    expect(screen.getByRole('status')).toHaveTextContent('No se pudo guardar')
+    expect(screen.getByRole('status')).toHaveTextContent('Could not save')
     await salir()
 
     expect(pedidos.filter((p) => p.metodo === 'PUT')).toHaveLength(2)
@@ -569,11 +569,11 @@ describe('Editor', () => {
     await screen.findByRole('heading', { name: 'Recepción en W' })
     vi.useFakeTimers()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Pelota' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Ball' }))
     await act(async () => {
       await vi.advanceTimersByTimeAsync(2000)
     })
-    fireEvent.click(screen.getByRole('button', { name: 'Opuesta' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Opposite' }))
     await salir()
 
     expect(pedidos.filter((p) => p.metodo === 'PUT')).toHaveLength(1)
@@ -592,7 +592,7 @@ describe('Editor', () => {
     vi.useFakeTimers()
 
     // Agregar carrito y soltar cono en (x=1, y=2 -> px=210, py=120).
-    fireEvent.click(screen.getByRole('button', { name: 'Carrito' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Ball cart' }))
     expect(screen.getByTestId('grupo-ca1')).toHaveAttribute('data-x', '420')
     expect(screen.getByTestId('grupo-ca1')).toHaveAttribute('data-y', '225')
 
@@ -617,12 +617,12 @@ describe('Editor', () => {
 
     // Selector de color visible al seleccionar el cono y cambio a verde.
     expect(screen.getByRole('group', { name: 'Color' })).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Verde' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Green' }))
 
     // Agregar aro, cambiar color a rojo, y al seleccionar carrito el selector desaparece.
-    fireEvent.click(screen.getByRole('button', { name: 'Aro' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Hoop' }))
     expect(screen.getByRole('group', { name: 'Color' })).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Rojo' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Red' }))
 
     fireEvent.click(screen.getByTestId('grupo-ca1'))
     expect(screen.queryByRole('group', { name: 'Color' })).not.toBeInTheDocument()
@@ -633,14 +633,14 @@ describe('Editor', () => {
     expect(screen.getByTestId('grupo-ab1')).toHaveAttribute('data-y', '225')
 
     // Segundo aro por clic -> ocupa el otro fondo (4.5, -5 -> px=0, py=225) y deshabilita el botón.
-    const botonBasquet = screen.getByRole('button', { name: 'Aro de básquet' })
+    const botonBasquet = screen.getByRole('button', { name: 'Basketball hoop' })
     fireEvent.click(botonBasquet)
     expect(screen.getByTestId('grupo-ab2')).toHaveAttribute('data-x', '0')
     expect(screen.getByTestId('grupo-ab2')).toHaveAttribute('data-y', '225')
     expect(botonBasquet).toBeDisabled()
 
     // Soltar varilla en (x=3, y=4 -> px=270, py=180) -> engancha a la red (x=3, y=9 -> px=420, py=180).
-    const botonRepartir = screen.getByRole('button', { name: 'Repartir varillas' })
+    const botonRepartir = screen.getByRole('button', { name: 'Space antennas evenly' })
     expect(botonRepartir).toBeDisabled()
 
     soltar({ tipo: 'varilla' }, 270, 180)
@@ -656,7 +656,7 @@ describe('Editor', () => {
     expect(screen.getByTestId('grupo-v1')).toHaveAttribute('data-x', '420')
     expect(screen.getByTestId('grupo-v1')).toHaveAttribute('data-y', '330')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Varilla' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Antenna' }))
     fireEvent.click(botonRepartir)
     expect(screen.getByTestId('grupo-v2')).toHaveAttribute('data-x', '420')
     expect(screen.getByTestId('grupo-v2')).toHaveAttribute('data-y', '180')
@@ -726,35 +726,35 @@ describe('Editor', () => {
     }
 
     // Zona por clic en el centro: color a Verde, Ancho (m) a 5 y luego arrastrar esquina SE a (7, 12.5).
-    fireEvent.click(screen.getByRole('button', { name: 'Zona' }))
-    expect(screen.queryByRole('button', { name: 'Blanco' })).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Verde' }))
-    fireEvent.change(screen.getByLabelText('Ancho (m)'), { target: { value: '5' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Zone' }))
+    expect(screen.queryByRole('button', { name: 'White' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Green' }))
+    fireEvent.change(screen.getByLabelText('Width (m)'), { target: { value: '5' } })
 
     const manejadorSe = screen.getByTestId('manejador-z1-se')
     manejadorSe.dataset.dragX = '525'
     manejadorSe.dataset.dragY = '300'
     fireEvent.dragEnd(manejadorSe)
-    expect(screen.getByLabelText('Ancho (m)')).toHaveValue('6')
-    expect(screen.getByLabelText('Alto (m)')).toHaveValue('4')
+    expect(screen.getByLabelText('Width (m)')).toHaveValue('6')
+    expect(screen.getByLabelText('Height (m)')).toHaveValue('4')
 
     // Soltar Tape línea en (x=3, y=4 -> px=270, py=180) y arrastrar extremo fin a (x=4, y=7 -> px=360, py=210).
     soltar({ tipo: 'tape', forma: 'linea' }, 270, 180)
-    expect(screen.getByRole('button', { name: 'Blanco' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'White' })).toBeInTheDocument()
     const manejadorTapeFin = screen.getByTestId('manejador-t1-fin')
     manejadorTapeFin.dataset.dragX = '360'
     manejadorTapeFin.dataset.dragY = '210'
     fireEvent.dragEnd(manejadorTapeFin)
 
     // Agregar Tape zona, cambiar Alto (m) a 2 y color a Rojo.
-    fireEvent.click(screen.getByRole('button', { name: 'Tape zona' }))
-    fireEvent.change(screen.getByLabelText('Alto (m)'), { target: { value: '2' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Rojo' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Tape box' }))
+    fireEvent.change(screen.getByLabelText('Height (m)'), { target: { value: '2' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Red' }))
 
     // Agregar Flecha, cambiar color a Azul, trazo a Punteada y arrastrar extremo inicio a (x=2, y=5 -> px=300, py=150).
-    fireEvent.click(screen.getByRole('button', { name: 'Flecha' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Azul' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Punteada' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Arrow' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Blue' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Dashed' }))
     const manejadorFlechaInicio = screen.getByTestId('manejador-f1-inicio')
     manejadorFlechaInicio.dataset.dragX = '300'
     manejadorFlechaInicio.dataset.dragY = '150'
@@ -764,10 +764,10 @@ describe('Editor', () => {
     expect(flechaKonva.getAttribute('data-dash')).not.toBe('')
 
     // Agregar Texto, editar contenido, tamaño Grande y color Amarillo.
-    fireEvent.click(screen.getByRole('button', { name: 'Texto' }))
-    fireEvent.change(screen.getByLabelText('Texto'), { target: { value: 'Bloqueo doble' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Grande' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Amarillo' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Text' }))
+    fireEvent.change(screen.getByLabelText('Text'), { target: { value: 'Bloqueo doble' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Large' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Yellow' }))
     expect(screen.getByTestId('grupo-tx1')).toHaveTextContent('Bloqueo doble')
 
     // Verificar orden de capas: zona y tapes antes de la jugadora; flecha y texto después.
@@ -785,7 +785,7 @@ describe('Editor', () => {
 
     // Borrar Tape zona seleccionada.
     fireEvent.click(tapeZonaEl)
-    fireEvent.click(screen.getByRole('button', { name: 'Borrar seleccionado' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Delete selected' }))
     expect(screen.queryByTestId('grupo-t2')).not.toBeInTheDocument()
 
     // Verificar el JSON final en el PUT tras 2 s.
@@ -832,15 +832,15 @@ describe('Editor', () => {
     vi.useFakeTimers()
 
     // Al haber un solo paso, borrar y mover están deshabilitados.
-    expect(screen.getByRole('button', { name: 'Borrar paso' })).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'Reproducir' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Delete step' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Play' })).toBeDisabled()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Pelota' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Ball' }))
 
     // Agregar Paso 2 y editar duración a 2.5 s.
-    fireEvent.click(screen.getByRole('button', { name: 'Agregar paso' }))
-    expect(screen.getByRole('button', { name: 'Paso 2' })).toHaveAttribute('aria-pressed', 'true')
-    fireEvent.change(screen.getByLabelText('Duración (s)'), { target: { value: '2.5' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Add step' }))
+    expect(screen.getByRole('button', { name: 'Step 2' })).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.change(screen.getByLabelText('Duration (s)'), { target: { value: '2.5' } })
 
     // Mover j1 en Paso 2 a (x=2, y=10 -> px=450, py=150).
     const j1 = screen.getByTestId('grupo-j1')
@@ -854,12 +854,12 @@ describe('Editor', () => {
 
     // Seleccionar j1, cambiar tipo de recorrido a Saque y curvar con el manejador + botón Recto.
     fireEvent.click(screen.getByTestId('grupo-j1'))
-    const botonRecto = screen.getByRole('button', { name: 'Recto' })
+    const botonRecto = screen.getByRole('button', { name: 'Straight' })
     expect(botonRecto).toBeDisabled()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Ataque' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Attack' }))
     expect(screen.getByTestId('trayectoria-j1')).toHaveAttribute('data-stroke', '#dc2626')
-    fireEvent.click(screen.getByRole('button', { name: 'Saque' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Serve' }))
     expect(screen.getByTestId('trayectoria-j1')).toHaveAttribute('data-stroke', '#ea580c')
     expect(screen.getByTestId('trayectoria-j1').getAttribute('data-dash')).not.toBe('')
 
@@ -880,21 +880,21 @@ describe('Editor', () => {
 
     // Ocultar p1 en Paso 2 -> atenuado en edición.
     fireEvent.click(screen.getByTestId('grupo-p1'))
-    fireEvent.click(screen.getByRole('button', { name: 'Ocultar en este paso' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Hide in this step' }))
     expect(screen.getByTestId('grupo-p1')).toHaveAttribute('data-opacity', '0.3')
-    expect(screen.getByRole('button', { name: 'Mostrar en este paso' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Show in this step' })).toBeInTheDocument()
 
     // Agregar Paso 3, mover j1 a (x=4, y=12 -> px=510, py=210), mover Paso 3 a la izquierda (índice 1) y borrarlo -> quedan Paso 1 y Paso 2.
-    fireEvent.click(screen.getByRole('button', { name: 'Agregar paso' }))
-    expect(screen.getByRole('button', { name: 'Paso 3' })).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(screen.getByRole('button', { name: 'Add step' }))
+    expect(screen.getByRole('button', { name: 'Step 3' })).toHaveAttribute('aria-pressed', 'true')
     const j1Paso3 = screen.getByTestId('grupo-j1')
     j1Paso3.dataset.dragX = '510'
     j1Paso3.dataset.dragY = '210'
     fireEvent.dragEnd(j1Paso3)
-    fireEvent.click(screen.getByRole('button', { name: 'Mover paso a la izquierda' }))
-    expect(screen.getByRole('button', { name: 'Paso 2' })).toHaveAttribute('aria-pressed', 'true')
-    fireEvent.click(screen.getByRole('button', { name: 'Borrar paso' }))
-    expect(screen.queryByRole('button', { name: 'Paso 3' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Move step left' }))
+    expect(screen.getByRole('button', { name: 'Step 2' })).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(screen.getByRole('button', { name: 'Delete step' }))
+    expect(screen.queryByRole('button', { name: 'Step 3' })).not.toBeInTheDocument()
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(2000)
@@ -949,20 +949,20 @@ describe('Editor', () => {
     vi.useFakeTimers()
 
     // Navegación paso a paso.
-    fireEvent.click(screen.getByRole('button', { name: 'Paso siguiente' }))
-    expect(screen.getByRole('button', { name: 'Paso 2' })).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(screen.getByRole('button', { name: 'Next step' }))
+    expect(screen.getByRole('button', { name: 'Step 2' })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByTestId('grupo-p1')).toHaveAttribute('data-opacity', '0.3')
-    fireEvent.click(screen.getByRole('button', { name: 'Paso anterior' }))
-    expect(screen.getByRole('button', { name: 'Paso 1' })).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(screen.getByRole('button', { name: 'Previous step' }))
+    expect(screen.getByRole('button', { name: 'Step 1' })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByTestId('grupo-p1')).toHaveAttribute('data-opacity', '1')
 
     // Cambiar velocidad a 2x y reproducir.
     fireEvent.click(screen.getByRole('button', { name: '2×' }))
     expect(screen.getByRole('button', { name: '2×' })).toHaveAttribute('aria-pressed', 'true')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Reproducir' }))
-    expect(screen.getByRole('button', { name: 'Pausar' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Armadora' })).toBeDisabled()
+    fireEvent.click(screen.getByRole('button', { name: 'Play' }))
+    expect(screen.getByRole('button', { name: 'Pause' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Setter' })).toBeDisabled()
 
     // Avanzar ~250 ms reales a 2x (= 500 ms -> mitad del recorrido de x=0 a x=6 -> x=3, py=(3+3)*30=180).
     await act(async () => {
@@ -975,23 +975,23 @@ describe('Editor', () => {
     expect(yMitad).toBeLessThan(210)
 
     // Pausar y activar Repetir; al reanudar y superar la duración total sigue reproduciendo en bucle.
-    fireEvent.click(screen.getByRole('button', { name: 'Pausar' }))
-    expect(screen.getByRole('button', { name: 'Reproducir' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Armadora' })).toBeEnabled()
+    fireEvent.click(screen.getByRole('button', { name: 'Pause' }))
+    expect(screen.getByRole('button', { name: 'Play' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Setter' })).toBeEnabled()
 
-    const botonRepetir = screen.getByRole('button', { name: 'Repetir' })
+    const botonRepetir = screen.getByRole('button', { name: 'Loop' })
     fireEvent.click(botonRepetir)
     expect(botonRepetir).toHaveAttribute('aria-pressed', 'true')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Reproducir' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Play' }))
     await act(async () => {
       await vi.advanceTimersByTimeAsync(600)
     })
-    expect(screen.getByRole('button', { name: 'Pausar' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Pause' })).toBeInTheDocument()
 
     // Volver al Paso 1 sale de reproducción y muestra p1 otra vez.
-    fireEvent.click(screen.getByRole('button', { name: 'Paso anterior' }))
-    expect(screen.getByRole('button', { name: 'Reproducir' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Previous step' }))
+    expect(screen.getByRole('button', { name: 'Play' })).toBeInTheDocument()
     expect(screen.getByTestId('grupo-p1')).toBeInTheDocument()
   })
 
@@ -1016,13 +1016,13 @@ describe('Editor', () => {
     await screen.findByRole('heading', { name: 'Recepción en W' })
     vi.useFakeTimers()
 
-    const botonDeshacer = screen.getByRole('button', { name: 'Deshacer' })
-    const botonRehacer = screen.getByRole('button', { name: 'Rehacer' })
+    const botonDeshacer = screen.getByRole('button', { name: 'Undo' })
+    const botonRehacer = screen.getByRole('button', { name: 'Redo' })
     expect(botonDeshacer).toBeDisabled()
     expect(botonRehacer).toBeDisabled()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Armadora' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Pelota' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Setter' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Ball' }))
     expect(botonDeshacer).toBeEnabled()
     expect(botonRehacer).toBeDisabled()
 
@@ -1056,15 +1056,15 @@ describe('Editor', () => {
     })
 
     // Conflicto 409 + recargar versión guardada reinicia el historial.
-    fireEvent.click(screen.getByRole('button', { name: 'Cono' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cone' }))
     await act(async () => {
       await vi.advanceTimersByTimeAsync(2000)
     })
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Cargar la versión guardada' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Load saved version' }))
     })
-    expect(screen.getByRole('button', { name: 'Deshacer' })).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'Rehacer' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Redo' })).toBeDisabled()
   })
 
   it('duplica elementos con sus pasos y rota los elementos rotables enviando el resultado en el PUT', async () => {
@@ -1080,7 +1080,7 @@ describe('Editor', () => {
     vi.useFakeTimers()
 
     // Agregar zona en el centro (4.5, 9), rotar +15° con botón y +15° con tecla R -> 30°.
-    fireEvent.click(screen.getByRole('button', { name: 'Zona' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Zone' }))
     expect(screen.getByTestId('indicador-rotacion')).toHaveTextContent('0°')
     fireEvent.click(screen.getByRole('button', { name: '+15°' }))
     expect(screen.getByTestId('indicador-rotacion')).toHaveTextContent('15°')
@@ -1089,7 +1089,7 @@ describe('Editor', () => {
     expect(screen.getByTestId('grupo-z1')).toHaveAttribute('data-rotation', '30')
 
     // Agregar Paso 2 y mover z1 a (6, 10 -> px=450, py=270).
-    fireEvent.click(screen.getByRole('button', { name: 'Agregar paso' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add step' }))
     const z1 = screen.getByTestId('grupo-z1')
     z1.dataset.dragX = '450'
     z1.dataset.dragY = '270'
@@ -1097,7 +1097,7 @@ describe('Editor', () => {
 
     // Seleccionar z1 y duplicar con botón; z2 queda seleccionada con la misma rotación y desplazada +0.5 m.
     fireEvent.click(screen.getByTestId('grupo-z1'))
-    fireEvent.click(screen.getByRole('button', { name: 'Duplicar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Duplicate' }))
     expect(screen.getByTestId('grupo-z2')).toHaveAttribute('data-rotation', '30')
     expect(screen.getByTestId('indicador-rotacion')).toHaveTextContent('30°')
 
@@ -1107,20 +1107,20 @@ describe('Editor', () => {
     expect(screen.getByTestId('grupo-z2')).toHaveAttribute('data-rotation', '15')
 
     // Duplicar con Ctrl+D un cono y verificar que una jugadora no muestra controles de rotación.
-    fireEvent.click(screen.getByRole('button', { name: 'Cono' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cone' }))
     fireEvent.keyDown(window, { key: 'r' })
     expect(screen.getByTestId('grupo-c1')).toHaveAttribute('data-rotation', '15')
     fireEvent.keyDown(window, { key: 'd', ctrlKey: true })
     expect(screen.getByTestId('grupo-c2')).toHaveAttribute('data-rotation', '15')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Armadora' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Setter' }))
     expect(screen.queryByRole('group', { name: 'Rotación' })).not.toBeInTheDocument()
 
     // Aro de básquet duplicado ocupa ambos fondos y deshabilita Duplicar.
-    fireEvent.click(screen.getByRole('button', { name: 'Aro de básquet' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Duplicar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Basketball hoop' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Duplicate' }))
     expect(screen.getByTestId('grupo-ab2')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Duplicar' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Duplicate' })).toBeDisabled()
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(2000)
@@ -1169,7 +1169,7 @@ describe('Editor', () => {
     await screen.findByRole('heading', { name: 'Recepción en W' })
     vi.useFakeTimers()
 
-    const interruptor = screen.getByRole('switch', { name: 'Alinear a la grilla' })
+    const interruptor = screen.getByRole('switch', { name: 'Snap to grid' })
     expect(interruptor).not.toBeChecked()
     expect(screen.queryByTestId('grupo-grilla')).not.toBeInTheDocument()
 
@@ -1195,7 +1195,7 @@ describe('Editor', () => {
     expect(screen.getByTestId('grupo-p1')).toHaveAttribute('data-y', '135')
 
     // Varilla arrastrada a x=2.3 (py=159) se alinea a x=2.5 (py=165) sobre la red (px=420).
-    fireEvent.click(screen.getByRole('button', { name: 'Varilla' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Antenna' }))
     const v1 = screen.getByTestId('grupo-v1')
     v1.dataset.dragX = '300'
     v1.dataset.dragY = '159'
@@ -1204,21 +1204,21 @@ describe('Editor', () => {
     expect(screen.getByTestId('grupo-v1')).toHaveAttribute('data-y', '165')
 
     // Extremo de flecha redondeado a 0,5 m: (px=318 -> y=5.6 -> 5.5; py=138 -> x=1.6 -> 1.5).
-    fireEvent.click(screen.getByRole('button', { name: 'Flecha' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Arrow' }))
     const f1Inicio = screen.getByTestId('manejador-f1-inicio')
     f1Inicio.dataset.dragX = '318'
     f1Inicio.dataset.dragY = '138'
     fireEvent.dragEnd(f1Inicio)
 
     // Esquina SE de zona redondeada a 0,5 m: (px=522 -> y=12.4 -> 12.5; py=294 -> x=6.8 -> 7).
-    fireEvent.click(screen.getByRole('button', { name: 'Zona' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Zone' }))
     const z1Se = screen.getByTestId('manejador-z1-se')
     z1Se.dataset.dragX = '522'
     z1Se.dataset.dragY = '294'
     fireEvent.dragEnd(z1Se)
 
     // Curva de p1 en Paso 2 redondeada a 0,5 m: (px=492 -> y=11.4 -> 11.5; py=216 -> x=4.2 -> 4).
-    fireEvent.click(screen.getByRole('button', { name: 'Agregar paso' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add step' }))
     const p1Paso2 = screen.getByTestId('grupo-p1')
     p1Paso2.dataset.dragX = '453'
     p1Paso2.dataset.dragY = '183'
@@ -1282,7 +1282,7 @@ describe('Editor', () => {
 
     // Escape quita la selección.
     fireEvent.click(screen.getByTestId('grupo-tx1'))
-    const inputTexto = screen.getByLabelText('Texto')
+    const inputTexto = screen.getByLabelText('Text')
     expect(inputTexto).toBeInTheDocument()
 
     // Dentro del campo de texto los atajos no se disparan.
@@ -1290,25 +1290,25 @@ describe('Editor', () => {
     fireEvent.keyDown(inputTexto, { key: 'ArrowRight' })
     fireEvent.keyDown(inputTexto, { key: ' ' })
     fireEvent.keyDown(inputTexto, { key: 'Delete' })
-    expect(screen.getByRole('switch', { name: 'Alinear a la grilla' })).not.toBeChecked()
-    expect(screen.getByRole('button', { name: 'Paso 1' })).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByRole('button', { name: 'Reproducir' })).toBeInTheDocument()
+    expect(screen.getByRole('switch', { name: 'Snap to grid' })).not.toBeChecked()
+    expect(screen.getByRole('button', { name: 'Step 1' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Play' })).toBeInTheDocument()
     expect(screen.getByTestId('grupo-tx1')).toBeInTheDocument()
 
     // Escape sí quita la selección fuera del input.
     fireEvent.keyDown(window, { key: 'Escape' })
-    expect(screen.queryByLabelText('Texto')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Text')).not.toBeInTheDocument()
 
     // Flechas navegan entre pasos.
     fireEvent.keyDown(window, { key: 'ArrowRight' })
-    expect(screen.getByRole('button', { name: 'Paso 2' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Step 2' })).toHaveAttribute('aria-pressed', 'true')
     fireEvent.keyDown(window, { key: 'ArrowLeft' })
-    expect(screen.getByRole('button', { name: 'Paso 1' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Step 1' })).toHaveAttribute('aria-pressed', 'true')
 
     // Espacio inicia reproducción; atajos de edición no actúan mientras reproduce.
     fireEvent.click(screen.getByTestId('grupo-tx1'))
     fireEvent.keyDown(window, { key: ' ' })
-    expect(screen.getByRole('button', { name: 'Pausar' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Pause' })).toBeInTheDocument()
 
     fireEvent.keyDown(window, { key: 'Delete' })
     fireEvent.keyDown(window, { key: 'd', ctrlKey: true })
@@ -1318,6 +1318,6 @@ describe('Editor', () => {
 
     // Espacio pausa nuevamente.
     fireEvent.keyDown(window, { key: ' ' })
-    expect(screen.getByRole('button', { name: 'Reproducir' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Play' })).toBeInTheDocument()
   })
 })

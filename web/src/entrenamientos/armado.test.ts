@@ -25,7 +25,7 @@ import type { Bloque, EjercicioCopia, EntrenamientoCompleto } from './tipos'
 
 function copia(dibujo: unknown): EjercicioCopia {
   return {
-    nombre: 'Recepción',
+    nombre: 'Reception',
     objetivo: 'RECEPCION',
     descripcion: null,
     nivel: 'INICIAL',
@@ -46,7 +46,7 @@ function bloque(datos: Partial<BloqueArmado> = {}): BloqueArmado {
     clave: 'b1',
     id: 1,
     tipo: 'LIBRE',
-    titulo: 'Pelota',
+    titulo: 'Ball',
     duracion: 10,
     notas: '',
     ejercicioId: null,
@@ -64,7 +64,7 @@ function recibido(datos: Partial<Bloque>): Bloque {
   return {
     id: 1,
     tipo: 'LIBRE',
-    titulo: 'Pelota',
+    titulo: 'Ball',
     duracionMinutos: null,
     notas: null,
     ejercicioId: null,
@@ -102,7 +102,7 @@ describe('armadoDe', () => {
           clave: 'b7',
           id: 7,
           tipo: 'LIBRE',
-          titulo: 'Pelota',
+          titulo: 'Ball',
           duracion: 20,
           notas: 'ojo',
           ejercicioId: null,
@@ -136,19 +136,19 @@ describe('leerDuracion', () => {
 
 describe('validación', () => {
   it('valida la fecha', () => {
-    expect(errorDeFecha('')).toBe('La fecha es obligatoria')
-    expect(errorDeFecha('18/03/2026')).toBe('La fecha no es válida')
+    expect(errorDeFecha('')).toBe('Date is required')
+    expect(errorDeFecha('18/03/2026')).toBe('Invalid date')
     expect(errorDeFecha('2026-03-18')).toBeNull()
   })
 
   it('solo el bloque libre exige título', () => {
-    expect(errorDeTitulo(bloque({ titulo: '  ' }))).toBe('El título es obligatorio')
-    expect(errorDeTitulo(bloque({ titulo: 'Juego' }))).toBeNull()
+    expect(errorDeTitulo(bloque({ titulo: '  ' }))).toBe('Title is required')
+    expect(errorDeTitulo(bloque({ titulo: 'Game Play' }))).toBeNull()
     expect(errorDeTitulo(bloque({ tipo: 'EJERCICIO', titulo: '' }))).toBeNull()
   })
 
   it('valida la duración', () => {
-    expect(errorDeDuracion(bloque({ duracion: 181 }))).toBe('Tiene que ser un número entero de 1 a 180')
+    expect(errorDeDuracion(bloque({ duracion: 181 }))).toBe('Must be a whole number from 1 to 180')
     expect(errorDeDuracion(bloque({ duracion: '' }))).toBeNull()
   })
 
@@ -165,8 +165,8 @@ describe('cuerpoDe', () => {
     const cuerpo = cuerpoDe(
       armado(
         [
-          bloque({ id: null, titulo: '  Juego  ', duracion: '', notas: '   ' }),
-          bloque({ clave: 'b2', id: 2, tipo: 'EJERCICIO', titulo: 'Saque', duracion: '05', notas: ' ojo ', ejercicioId: 9 }),
+          bloque({ id: null, titulo: '  Game Play  ', duracion: '', notas: '   ' }),
+          bloque({ clave: 'b2', id: 2, tipo: 'EJERCICIO', titulo: 'Serve', duracion: '05', notas: ' ojo ', ejercicioId: 9 }),
         ],
         { hora: ' 18:30 ', objetivo: '   ' },
       ),
@@ -178,8 +178,8 @@ describe('cuerpoDe', () => {
       objetivo: null,
       version: 4,
       bloques: [
-        { id: null, ejercicioId: null, titulo: 'Juego', duracionMinutos: null, notas: null, asignaciones: [] },
-        { id: 2, ejercicioId: 9, titulo: 'Saque', duracionMinutos: 5, notas: 'ojo', asignaciones: [] },
+        { id: null, ejercicioId: null, titulo: 'Game Play', duracionMinutos: null, notas: null, asignaciones: [] },
+        { id: 2, ejercicioId: 9, titulo: 'Serve', duracionMinutos: 5, notas: 'ojo', asignaciones: [] },
       ],
     })
   })
@@ -259,13 +259,13 @@ describe('hayBloquesSinCopia', () => {
 
 describe('fusionar', () => {
   it('un bloque nuevo recibe id, ejercicioId, copia, título y la duración del ejercicio', () => {
-    const enviado = armado([bloque({ clave: 'nuevo1', id: null, tipo: 'EJERCICIO', titulo: 'Saque', duracion: '', ejercicioId: 9 })])
+    const enviado = armado([bloque({ clave: 'nuevo1', id: null, tipo: 'EJERCICIO', titulo: 'Serve', duracion: '', ejercicioId: 9 })])
     const origen = copia(dibujoCon('cono'))
     const r = respuesta([
-      recibido({ id: 31, tipo: 'EJERCICIO', titulo: 'Saque', duracionMinutos: 15, ejercicioId: 9, ejercicio: origen }),
+      recibido({ id: 31, tipo: 'EJERCICIO', titulo: 'Serve', duracionMinutos: 15, ejercicioId: 9, ejercicio: origen }),
     ])
     const [b] = fusionar(enviado, enviado, r).bloques
-    expect(b).toMatchObject({ clave: 'nuevo1', id: 31, ejercicioId: 9, ejercicio: origen, titulo: 'Saque', duracion: 15 })
+    expect(b).toMatchObject({ clave: 'nuevo1', id: 31, ejercicioId: 9, ejercicio: origen, titulo: 'Serve', duracion: 15 })
   })
 
   it('no pisa la duración si ya existía o si se editó durante el guardado', () => {
@@ -330,7 +330,7 @@ describe('fusionar', () => {
   })
 
   it('en un bloque de ejercicio toma el título que respondió el servidor', () => {
-    const enviado = armado([bloque({ id: null, clave: 'nuevo1', tipo: 'EJERCICIO', titulo: 'Saque', ejercicioId: 9 })])
+    const enviado = armado([bloque({ id: null, clave: 'nuevo1', tipo: 'EJERCICIO', titulo: 'Serve', ejercicioId: 9 })])
     const r = respuesta([recibido({ id: 5, tipo: 'EJERCICIO', titulo: 'Saque flotante', ejercicioId: 9 })])
     expect(fusionar(enviado, enviado, r).bloques[0].titulo).toBe('Saque flotante')
   })
@@ -345,10 +345,10 @@ describe('fusionar', () => {
 
   it('limpia la miniatura al recibir la copia del servidor', () => {
     const enviado = armado([
-      bloque({ clave: 'nuevo1', id: null, tipo: 'EJERCICIO', titulo: 'Saque', ejercicioId: 9, miniatura: dibujoCon('pelota') }),
+      bloque({ clave: 'nuevo1', id: null, tipo: 'EJERCICIO', titulo: 'Serve', ejercicioId: 9, miniatura: dibujoCon('pelota') }),
     ])
     const r = respuesta([
-      recibido({ id: 31, tipo: 'EJERCICIO', titulo: 'Saque', ejercicioId: 9, ejercicio: copia(dibujoCon('cono')) }),
+      recibido({ id: 31, tipo: 'EJERCICIO', titulo: 'Serve', ejercicioId: 9, ejercicio: copia(dibujoCon('cono')) }),
     ])
     const [b] = fusionar(enviado, enviado, r).bloques
     expect('miniatura' in b).toBe(false)
@@ -387,31 +387,31 @@ describe('jugadorasDelDibujo', () => {
       ],
     }
     expect(jugadorasDelDibujo(dibujo)).toEqual([
-      { id: 'l', puesto: 'libero', etiqueta: 'Líbero', inicial: 'L' },
-      { id: 'a', puesto: 'armadora', etiqueta: 'Armadora', inicial: 'A' },
+      { id: 'l', puesto: 'libero', etiqueta: 'Libero', inicial: 'L' },
+      { id: 'a', puesto: 'armadora', etiqueta: 'Setter', inicial: 'S' },
     ])
   })
 
   it('numera la etiqueta solo si el puesto se repite', () => {
     expect(jugadorasDelDibujo(dibujoConJugadoras('punta', 'libero', 'punta')).map((j) => j.etiqueta)).toEqual([
-      'Punta 1',
-      'Líbero',
-      'Punta 2',
+      'Outside 1',
+      'Libero',
+      'Outside 2',
     ])
   })
 
   it('la inicial lleva el número solo si el puesto se repite, igual que la etiqueta', () => {
     expect(jugadorasDelDibujo(dibujoConJugadoras('punta', 'libero', 'punta')).map((j) => j.inicial)).toEqual([
-      'P1',
+      'OH1',
       'L',
-      'P2',
+      'OH2',
     ])
   })
 
   it('un puesto desconocido o faltante vale armadora', () => {
     expect(jugadorasDelDibujo(dibujoConJugadoras(undefined, 'xyz')).map((j) => [j.puesto, j.etiqueta])).toEqual([
-      ['armadora', 'Armadora 1'],
-      ['armadora', 'Armadora 2'],
+      ['armadora', 'Setter 1'],
+      ['armadora', 'Setter 2'],
     ])
   })
 
@@ -424,7 +424,7 @@ describe('jugadorasDelDibujo', () => {
 })
 
 describe('opcionesDeJugadora', () => {
-  const elemento = { id: 'j1', puesto: 'punta' as const, etiqueta: 'Punta 1', inicial: 'P1' }
+  const elemento = { id: 'j1', puesto: 'punta' as const, etiqueta: 'Outside 1', inicial: 'OH1' }
   const plantel = [
     jugadora({ id: 1, nombre: 'Ana', numero: 7, puesto: 'PUNTA' }),
     jugadora({ id: 2, nombre: 'Bea', puesto: 'LIBERO' }),
@@ -437,11 +437,11 @@ describe('opcionesDeJugadora', () => {
   it('primero las del mismo puesto y después el resto, en el orden del plantel, sin las inactivas', () => {
     const o = opcionesDeJugadora(bloque(), elemento, plantel)
     expect(o).toEqual([
-      { value: '1', label: 'Ana (n.º 7, Punta)' },
-      { value: '5', label: 'Eli (n.º 3, Punta)' },
-      { value: '2', label: 'Bea (Líbero)' },
+      { value: '1', label: 'Ana (#7, Outside)' },
+      { value: '5', label: 'Eli (#3, Outside)' },
+      { value: '2', label: 'Bea (Libero)' },
       { value: '3', label: 'Caro' },
-      { value: '4', label: 'Dani (n.º 9)' },
+      { value: '4', label: 'Dani (#9)' },
     ])
   })
 
@@ -457,7 +457,7 @@ describe('opcionesDeJugadora', () => {
 
   it('pone primero a la asignada que está de baja, con la aclaración', () => {
     const b = bloque({ asignaciones: [{ elementoId: 'j1', jugadoraId: 6, jugadoraNombre: 'Fer' }] })
-    expect(opcionesDeJugadora(b, elemento, plantel)[0]).toEqual({ value: '6', label: 'Fer (dada de baja)' })
+    expect(opcionesDeJugadora(b, elemento, plantel)[0]).toEqual({ value: '6', label: 'Fer (inactive)' })
   })
 
   it('pone primero a la asignada que ya no está en el plantel, con su nombre guardado', () => {

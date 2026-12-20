@@ -192,7 +192,7 @@ async function avanzar(ms: number) {
 
 async function salir() {
   await act(async () => {
-    fireEvent.click(screen.getByRole('link', { name: 'Volver al calendario' }))
+    fireEvent.click(screen.getByRole('link', { name: 'Back to Calendar' }))
   })
 }
 
@@ -213,16 +213,16 @@ function de(pedidos: Pedido[], metodo: string) {
 }
 
 function agregarLibre(titulo: string) {
-  cambiar('Título del bloque libre', titulo)
-  fireEvent.click(screen.getByRole('button', { name: 'Agregar bloque libre' }))
+  cambiar('Free block title', titulo)
+  fireEvent.click(screen.getByRole('button', { name: 'Add free block' }))
 }
 
 /** Abre la ventana y espera a que cargue la lista (con los timers falsos no sirve findBy). */
 async function abrirBiblioteca() {
   await act(async () => {
-    fireEvent.click(screen.getByRole('button', { name: 'Agregar de la biblioteca' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add from library' }))
   })
-  return within(screen.getByRole('dialog', { name: 'Agregar de la biblioteca' }))
+  return within(screen.getByRole('dialog', { name: 'Add from library' }))
 }
 
 function estado() {
@@ -240,29 +240,29 @@ describe('Entrenamiento', () => {
     })
     montar()
 
-    expect(screen.getByLabelText('Cargando')).toBeInTheDocument()
+    expect(screen.getByLabelText('Loading')).toBeInTheDocument()
     expect(await screen.findByRole('heading', { name: 'Sub 16', level: 1 })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Volver al calendario' })).toHaveAttribute('href', '/calendario')
-    expect(screen.getByLabelText(/^Fecha/)).toHaveValue('2026-03-18')
-    expect(screen.getByLabelText('Hora')).toHaveValue('18:30')
-    expect(screen.getByLabelText('Objetivo')).toHaveValue('Mejorar el saque')
-    expect(screen.getByRole('status')).toHaveTextContent('Guardado')
-    expect(screen.queryByText('Cancelado')).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Back to Calendar' })).toHaveAttribute('href', '/calendario')
+    expect(screen.getByLabelText(/^Date/)).toHaveValue('2026-03-18')
+    expect(screen.getByLabelText('Time')).toHaveValue('18:30')
+    expect(screen.getByLabelText('Goal')).toHaveValue('Mejorar el saque')
+    expect(screen.getByRole('status')).toHaveTextContent('Saved')
+    expect(screen.queryByText('Canceled')).not.toBeInTheDocument()
 
-    const primero = bloque('Bloque 1: Saque')
+    const primero = bloque('Block 1: Saque')
     expect(primero.getByRole('heading', { name: 'Saque' })).toBeInTheDocument()
-    expect(primero.getByLabelText('Duración (minutos)')).toHaveValue('15')
-    const segundo = bloque('Bloque 2: Charla')
-    expect(segundo.getByLabelText('Título')).toHaveValue('Charla')
-    expect(segundo.getByText('Libre')).toBeInTheDocument()
-    expect(segundo.getByLabelText('Notas')).toHaveValue('Rápida')
+    expect(primero.getByLabelText('Duration (minutes)')).toHaveValue('15')
+    const segundo = bloque('Block 2: Charla')
+    expect(segundo.getByLabelText('Title')).toHaveValue('Charla')
+    expect(segundo.getByText('Free block')).toBeInTheDocument()
+    expect(segundo.getByLabelText('Notes')).toHaveValue('Rápida')
     expect(pedidos).toHaveLength(1)
   })
 
   it('con un entrenamiento sin bloques lo avisa', async () => {
     apiFalsa({ [`GET ${RUTA}`]: json(entrenamiento()) })
     montar()
-    expect(await screen.findByText('Este entrenamiento todavía no tiene bloques.')).toBeInTheDocument()
+    expect(await screen.findByText('This practice does not have any blocks yet.')).toBeInTheDocument()
   })
 
   it('si la carga falla muestra el detalle y Reintentar vuelve a pedir', async () => {
@@ -273,7 +273,7 @@ describe('Entrenamiento', () => {
     montar()
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Falló la base')
-    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
 
     expect(await screen.findByRole('heading', { name: 'Sub 16' })).toBeInTheDocument()
     expect(pedidos).toHaveLength(2)
@@ -283,15 +283,15 @@ describe('Entrenamiento', () => {
     apiFalsa({ [`GET ${RUTA}`]: problema(404, 'Not Found', 'No existe') })
     montar()
 
-    expect(await screen.findByRole('heading', { name: 'Entrenamiento no encontrado' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Volver al calendario' })).toHaveAttribute('href', '/calendario')
+    expect(await screen.findByRole('heading', { name: 'Practice not found' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Back to Calendar' })).toHaveAttribute('href', '/calendario')
   })
 
   it('con un id que no es un número muestra no encontrado sin pedir nada', () => {
     const pedidos = apiFalsa({})
     montar('/entrenamientos/abc')
 
-    expect(screen.getByRole('heading', { name: 'Entrenamiento no encontrado' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Practice not found' })).toBeInTheDocument()
     expect(pedidos).toHaveLength(0)
   })
 
@@ -302,8 +302,8 @@ describe('Entrenamiento', () => {
     })
     await abrir()
 
-    expect(screen.getByText('Cancelado')).toBeInTheDocument()
-    cambiar('Objetivo', 'Otro')
+    expect(screen.getByText('Canceled')).toBeInTheDocument()
+    cambiar('Goal', 'Otro')
     await avanzar(2000)
     expect(de(pedidos, 'PUT')).toHaveLength(1)
   })
@@ -312,11 +312,11 @@ describe('Entrenamiento', () => {
     const pedidos = apiFalsa({ [`GET ${RUTA}`]: json(entrenamiento()), [`PUT ${RUTA}`]: eco })
     await abrir()
 
-    cambiar(/^Fecha/, '2026-04-01')
-    expect(estado()).toHaveTextContent('Cambios sin guardar')
+    cambiar(/^Date/, '2026-04-01')
+    expect(estado()).toHaveTextContent('Unsaved changes')
     await avanzar(1900)
-    cambiar('Hora', '19:30')
-    cambiar('Objetivo', '  Recepción  ')
+    cambiar('Time', '19:30')
+    cambiar('Goal', '  Recepción  ')
     await avanzar(1900)
     expect(de(pedidos, 'PUT')).toHaveLength(0)
 
@@ -330,15 +330,15 @@ describe('Entrenamiento', () => {
       version: 3,
       bloques: [],
     })
-    expect(estado()).toHaveTextContent('Guardado')
+    expect(estado()).toHaveTextContent('Saved')
   })
 
   it('una hora y un objetivo vacíos se mandan como null', async () => {
     const pedidos = apiFalsa({ [`GET ${RUTA}`]: json(entrenamiento()), [`PUT ${RUTA}`]: eco })
     await abrir()
 
-    cambiar('Hora', '')
-    cambiar('Objetivo', '   ')
+    cambiar('Time', '')
+    cambiar('Goal', '   ')
     await avanzar(2000)
 
     expect(de(pedidos, 'PUT')[0].cuerpo).toMatchObject({ hora: null, objetivo: null })
@@ -353,27 +353,27 @@ describe('Entrenamiento', () => {
     await abrir()
 
     const ventana = await abrirBiblioteca()
-    expect(ventana.getByRole('button', { name: 'Agregar Saque' })).toBeInTheDocument()
-    expect(ventana.getByRole('button', { name: 'Agregar Recepción en W' })).toBeInTheDocument()
+    expect(ventana.getByRole('button', { name: 'Add Saque' })).toBeInTheDocument()
+    expect(ventana.getByRole('button', { name: 'Add Recepción en W' })).toBeInTheDocument()
 
-    const miniaturaSaque = ventana.getByRole('img', { name: 'Cancha de Saque' })
+    const miniaturaSaque = ventana.getByRole('img', { name: 'Court diagram for Saque' })
     expect(miniaturaSaque.querySelector('[data-elemento="p1"]')).not.toBeNull()
     expect(miniaturaSaque.querySelector('[data-trayectoria="p1"]')).toHaveAttribute('data-recorrido', 'saque')
-    const miniaturaRecepcion = ventana.getByRole('img', { name: 'Cancha de Recepción en W' })
+    const miniaturaRecepcion = ventana.getByRole('img', { name: 'Court diagram for Recepción en W' })
     expect(miniaturaRecepcion.querySelectorAll('[data-elemento]')).toHaveLength(0)
 
-    cambiar('Buscar', 'recepcion', ventana)
-    expect(ventana.queryByRole('button', { name: 'Agregar Saque' })).not.toBeInTheDocument()
-    cambiar('Buscar', '', ventana)
-    cambiar('Objetivo', 'SAQUE', ventana)
-    expect(ventana.queryByRole('button', { name: 'Agregar Recepción en W' })).not.toBeInTheDocument()
+    cambiar('Search', 'recepcion', ventana)
+    expect(ventana.queryByRole('button', { name: 'Add Saque' })).not.toBeInTheDocument()
+    cambiar('Search', '', ventana)
+    cambiar('Goal', 'SAQUE', ventana)
+    expect(ventana.queryByRole('button', { name: 'Add Recepción en W' })).not.toBeInTheDocument()
 
-    fireEvent.click(ventana.getByRole('button', { name: 'Agregar Saque' }))
+    fireEvent.click(ventana.getByRole('button', { name: 'Add Saque' }))
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    expect(bloque('Bloque 1: Saque').getByLabelText('Duración (minutos)')).toHaveValue('15')
-    expect(screen.getByText('Los de los ejercicios recién agregados se suman al guardar.')).toBeInTheDocument()
-    expect(screen.getByText('Sin materiales')).toBeInTheDocument()
+    expect(bloque('Block 1: Saque').getByLabelText('Duration (minutes)')).toHaveValue('15')
+    expect(screen.getByText('Equipment from newly added drills will be included after saving.')).toBeInTheDocument()
+    expect(screen.getByText('No equipment')).toBeInTheDocument()
 
     await avanzar(2000)
     expect(de(pedidos, 'PUT')[0].cuerpo).toEqual({
@@ -384,8 +384,8 @@ describe('Entrenamiento', () => {
       bloques: [{ id: null, ejercicioId: 5, titulo: 'Saque', duracionMinutos: 15, notas: null, asignaciones: [] }],
     })
     // Con la respuesta el bloque tiene copia: aparecen sus materiales y desaparece el aviso.
-    expect(screen.getByText('Cono: 2')).toBeInTheDocument()
-    expect(screen.queryByText('Los de los ejercicios recién agregados se suman al guardar.')).not.toBeInTheDocument()
+    expect(screen.getByText('Cone: 2')).toBeInTheDocument()
+    expect(screen.queryByText('Equipment from newly added drills will be included after saving.')).not.toBeInTheDocument()
   })
 
   it('un ejercicio sin duración se agrega sin duración y toma la del ejercicio al guardar', async () => {
@@ -397,15 +397,15 @@ describe('Entrenamiento', () => {
     await abrir()
 
     const ventana = await abrirBiblioteca()
-    fireEvent.click(ventana.getByRole('button', { name: 'Agregar Recepción en W' }))
+    fireEvent.click(ventana.getByRole('button', { name: 'Add Recepción en W' }))
 
-    expect(bloque('Bloque 1: Recepción en W').getByLabelText('Duración (minutos)')).toHaveValue('')
-    expect(screen.getByText('1 bloque sin duración')).toBeInTheDocument()
+    expect(bloque('Block 1: Recepción en W').getByLabelText('Duration (minutes)')).toHaveValue('')
+    expect(screen.getByText('1 block without duration')).toBeInTheDocument()
     await avanzar(2000)
     expect(de(pedidos, 'PUT')[0].cuerpo).toMatchObject({
       bloques: [{ id: null, ejercicioId: 6, titulo: 'Recepción en W', duracionMinutos: null, notas: null, asignaciones: [] }],
     })
-    expect(bloque('Bloque 1: Recepción en W').getByLabelText('Duración (minutos)')).toHaveValue('15')
+    expect(bloque('Block 1: Recepción en W').getByLabelText('Duration (minutes)')).toHaveValue('15')
   })
 
   it('la ventana de la biblioteca avisa si falla, permite reintentar y avisa si está vacía', async () => {
@@ -419,26 +419,26 @@ describe('Entrenamiento', () => {
     const ventana = await abrirBiblioteca()
     expect(ventana.getByRole('alert')).toHaveTextContent('Sin biblioteca')
 
-    fireEvent.click(ventana.getByRole('button', { name: 'Reintentar' }))
+    fireEvent.click(ventana.getByRole('button', { name: 'Retry' }))
     await act(async () => {})
-    expect(ventana.getByText('Todavía no tenés ejercicios.')).toBeInTheDocument()
+    expect(ventana.getByText('You do not have any drills yet.')).toBeInTheDocument()
   })
 
   it('agrega un bloque libre y limpia el campo; con el título en blanco avisa y no agrega', async () => {
     const pedidos = apiFalsa({ [`GET ${RUTA}`]: json(entrenamiento()), [`PUT ${RUTA}`]: eco })
     await abrir()
 
-    cambiar('Título del bloque libre', '   ')
-    fireEvent.click(screen.getByRole('button', { name: 'Agregar bloque libre' }))
-    expect(screen.getByText('El título es obligatorio')).toBeInTheDocument()
+    cambiar('Free block title', '   ')
+    fireEvent.click(screen.getByRole('button', { name: 'Add free block' }))
+    expect(screen.getByText('Title is required')).toBeInTheDocument()
     expect(screen.queryByRole('group')).not.toBeInTheDocument()
     await avanzar(5000)
     expect(de(pedidos, 'PUT')).toHaveLength(0)
 
     agregarLibre('Charla técnica')
-    expect(screen.queryByText('El título es obligatorio')).not.toBeInTheDocument()
-    expect(screen.getByLabelText('Título del bloque libre')).toHaveValue('')
-    expect(bloque('Bloque 1: Charla técnica').getByLabelText('Título')).toHaveValue('Charla técnica')
+    expect(screen.queryByText('Title is required')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Free block title')).toHaveValue('')
+    expect(bloque('Block 1: Charla técnica').getByLabelText('Title')).toHaveValue('Charla técnica')
 
     await avanzar(2000)
     expect(de(pedidos, 'PUT')[0].cuerpo).toMatchObject({
@@ -453,10 +453,10 @@ describe('Entrenamiento', () => {
     })
     await abrir()
 
-    cambiar('Duración (minutos)', '25', bloque('Bloque 1: Saque'))
-    cambiar('Notas', '  Con red alta  ', bloque('Bloque 1: Saque'))
-    cambiar('Duración (minutos)', '05', bloque('Bloque 2: Charla'))
-    cambiar('Título', '  Charla larga  ', bloque('Bloque 2: Charla'))
+    cambiar('Duration (minutes)', '25', bloque('Block 1: Saque'))
+    cambiar('Notes', '  Con red alta  ', bloque('Block 1: Saque'))
+    cambiar('Duration (minutes)', '05', bloque('Block 2: Charla'))
+    cambiar('Title', '  Charla larga  ', bloque('Block 2: Charla'))
     await avanzar(2000)
 
     expect(de(pedidos, 'PUT')[0].cuerpo).toEqual({
@@ -482,26 +482,26 @@ describe('Entrenamiento', () => {
     })
     await abrir()
 
-    expect(screen.getByRole('button', { name: 'Subir Saque' })).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'Bajar Juego' })).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'Bajar Saque' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Move up Saque' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Move down Juego' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Move down Saque' })).toBeEnabled()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Bajar Saque' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Move down Saque' }))
     expect(screen.getAllByRole('group').map((g) => g.getAttribute('aria-label'))).toEqual([
-      'Bloque 1: Charla',
-      'Bloque 2: Saque',
-      'Bloque 3: Juego',
+      'Block 1: Charla',
+      'Block 2: Saque',
+      'Block 3: Juego',
     ])
-    expect(screen.getByRole('button', { name: 'Subir Charla' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Move up Charla' })).toBeDisabled()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Subir Juego' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Move up Juego' }))
     expect(screen.getAllByRole('group').map((g) => g.getAttribute('aria-label'))).toEqual([
-      'Bloque 1: Charla',
-      'Bloque 2: Juego',
-      'Bloque 3: Saque',
+      'Block 1: Charla',
+      'Block 2: Juego',
+      'Block 3: Saque',
     ])
 
-    fireEvent.click(screen.getByRole('button', { name: 'Quitar Charla' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Charla' }))
     expect(screen.getAllByRole('group')).toHaveLength(2)
 
     await avanzar(2000)
@@ -521,7 +521,7 @@ describe('Entrenamiento', () => {
     await avanzar(2000)
     const idNuevo = siguienteId
 
-    cambiar('Notas', 'Ojo', bloque('Bloque 1: Charla'))
+    cambiar('Notes', 'Ojo', bloque('Block 1: Charla'))
     await avanzar(2000)
 
     const puts = de(pedidos, 'PUT')
@@ -545,11 +545,11 @@ describe('Entrenamiento', () => {
     })
     await abrir()
 
-    cambiar('Objetivo', 'Nuevo objetivo')
+    cambiar('Goal', 'Nuevo objetivo')
     await avanzar(2000)
-    expect(estado()).toHaveTextContent('Guardando…')
+    expect(estado()).toHaveTextContent('Saving…')
 
-    cambiar('Notas', 'Escrito mientras guardaba', bloque('Bloque 1: Charla'))
+    cambiar('Notes', 'Escrito mientras guardaba', bloque('Block 1: Charla'))
     // Mientras hay un guardado en curso no sale otro pedido.
     await avanzar(5000)
     expect(de(pedidos, 'PUT')).toHaveLength(1)
@@ -557,8 +557,8 @@ describe('Entrenamiento', () => {
     await act(async () => {
       primero.resolver(eco(pedidos[1]))
     })
-    expect(estado()).toHaveTextContent('Cambios sin guardar')
-    expect(bloque('Bloque 1: Charla').getByLabelText('Notas')).toHaveValue('Escrito mientras guardaba')
+    expect(estado()).toHaveTextContent('Unsaved changes')
+    expect(bloque('Block 1: Charla').getByLabelText('Notes')).toHaveValue('Escrito mientras guardaba')
 
     await avanzar(2000)
     const lista = de(pedidos, 'PUT')
@@ -570,7 +570,7 @@ describe('Entrenamiento', () => {
       version: 4,
       bloques: [{ id: 12, ejercicioId: null, titulo: 'Charla', duracionMinutos: null, notas: 'Escrito mientras guardaba', asignaciones: [] }],
     })
-    expect(estado()).toHaveTextContent('Guardado')
+    expect(estado()).toHaveTextContent('Saved')
   })
 
   it('un bloque quitado durante el guardado que lo crea no vuelve y se borra en el guardado siguiente', async () => {
@@ -584,7 +584,7 @@ describe('Entrenamiento', () => {
 
     agregarLibre('Charla')
     await avanzar(2000)
-    fireEvent.click(screen.getByRole('button', { name: 'Quitar Charla' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Charla' }))
 
     await act(async () => {
       primero.resolver(eco(pedidos[1]))
@@ -604,26 +604,26 @@ describe('Entrenamiento', () => {
     })
     await abrir()
 
-    cambiar(/^Fecha/, '')
-    expect(screen.getByText('La fecha es obligatoria')).toBeInTheDocument()
-    expect(estado()).toHaveTextContent('Hay datos para corregir')
-    cambiar('Título', '  ', bloque('Bloque 2: Charla'))
-    expect(screen.getByText('El título es obligatorio')).toBeInTheDocument()
-    cambiar('Duración (minutos)', '0', bloque('Bloque 1: Saque'))
-    expect(bloque('Bloque 1: Saque').getByText('Tiene que ser un número entero de 1 a 180')).toBeInTheDocument()
+    cambiar(/^Date/, '')
+    expect(screen.getByText('Date is required')).toBeInTheDocument()
+    expect(estado()).toHaveTextContent('Fix invalid fields')
+    cambiar('Title', '  ', bloque('Block 2: Charla'))
+    expect(screen.getByText('Title is required')).toBeInTheDocument()
+    cambiar('Duration (minutes)', '0', bloque('Block 1: Saque'))
+    expect(bloque('Block 1: Saque').getByText('Must be a whole number from 1 to 180')).toBeInTheDocument()
     await avanzar(10000)
     expect(de(pedidos, 'PUT')).toHaveLength(0)
 
-    cambiar('Duración (minutos)', '181', bloque('Bloque 1: Saque'))
-    expect(bloque('Bloque 1: Saque').getByText('Tiene que ser un número entero de 1 a 180')).toBeInTheDocument()
+    cambiar('Duration (minutes)', '181', bloque('Block 1: Saque'))
+    expect(bloque('Block 1: Saque').getByText('Must be a whole number from 1 to 180')).toBeInTheDocument()
     await avanzar(10000)
     expect(de(pedidos, 'PUT')).toHaveLength(0)
 
-    cambiar(/^Fecha/, '2026-03-20')
-    cambiar('Título', 'Charla', bloqueN(2))
-    expect(estado()).toHaveTextContent('Hay datos para corregir')
-    cambiar('Duración (minutos)', '180', bloque('Bloque 1: Saque'))
-    expect(estado()).toHaveTextContent('Cambios sin guardar')
+    cambiar(/^Date/, '2026-03-20')
+    cambiar('Title', 'Charla', bloqueN(2))
+    expect(estado()).toHaveTextContent('Fix invalid fields')
+    cambiar('Duration (minutes)', '180', bloque('Block 1: Saque'))
+    expect(estado()).toHaveTextContent('Unsaved changes')
     await avanzar(2000)
 
     const puts = de(pedidos, 'PUT')
@@ -642,18 +642,18 @@ describe('Entrenamiento', () => {
     })
     await abrir()
 
-    cambiar('Objetivo', 'Otro')
+    cambiar('Goal', 'Otro')
     await avanzar(2000)
-    expect(estado()).toHaveTextContent('No se pudo guardar')
+    expect(estado()).toHaveTextContent('Could not save')
     expect(screen.getByRole('alert')).toHaveTextContent('Error temporal')
 
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
     })
     const lista = de(pedidos, 'PUT')
     expect(lista).toHaveLength(2)
     expect(lista[1].cuerpo).toMatchObject({ objetivo: 'Otro', version: 3 })
-    expect(estado()).toHaveTextContent('Guardado')
+    expect(estado()).toHaveTextContent('Saved')
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
@@ -668,27 +668,27 @@ describe('Entrenamiento', () => {
     })
     await abrir()
 
-    cambiar('Objetivo', 'Mío')
+    cambiar('Goal', 'Mío')
     await avanzar(2000)
 
-    expect(estado()).toHaveTextContent('No se pudo guardar')
+    expect(estado()).toHaveTextContent('Could not save')
     const aviso = within(screen.getByRole('alert'))
-    expect(aviso.getByText('Otro dispositivo guardó este entrenamiento')).toBeInTheDocument()
+    expect(aviso.getByText('Another device saved this practice')).toBeInTheDocument()
     expect(de(pedidos, 'PUT')).toHaveLength(1)
 
-    cambiar('Objetivo', 'Mío otra vez')
+    cambiar('Goal', 'Mío otra vez')
     await avanzar(10000)
     expect(de(pedidos, 'PUT')).toHaveLength(1)
 
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Cargar la versión guardada' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Load saved version' }))
     })
-    expect(screen.getByLabelText('Objetivo')).toHaveValue('Del otro dispositivo')
-    expect(screen.getByRole('group', { name: 'Bloque 1: Charla' })).toBeInTheDocument()
-    expect(estado()).toHaveTextContent('Guardado')
+    expect(screen.getByLabelText('Goal')).toHaveValue('Del otro dispositivo')
+    expect(screen.getByRole('group', { name: 'Block 1: Charla' })).toBeInTheDocument()
+    expect(estado()).toHaveTextContent('Saved')
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
 
-    cambiar('Objetivo', 'Ya sin conflicto')
+    cambiar('Goal', 'Ya sin conflicto')
     await avanzar(2000)
     const lista = de(pedidos, 'PUT')
     expect(lista).toHaveLength(2)
@@ -705,12 +705,12 @@ describe('Entrenamiento', () => {
     })
     await abrir()
 
-    expect(screen.getByText('Tiempo total: 25 min')).toBeInTheDocument()
-    expect(screen.getByText('1 bloque sin duración')).toBeInTheDocument()
+    expect(screen.getByText('Total time: 25 min')).toBeInTheDocument()
+    expect(screen.getByText('1 block without duration')).toBeInTheDocument()
 
-    cambiar('Duración (minutos)', '500', bloque('Bloque 3: Juego'))
-    expect(screen.getByText('Tiempo total: 15 min')).toBeInTheDocument()
-    expect(screen.getByText('2 bloques sin duración')).toBeInTheDocument()
+    cambiar('Duration (minutes)', '500', bloque('Block 3: Juego'))
+    expect(screen.getByText('Total time: 15 min')).toBeInTheDocument()
+    expect(screen.getByText('2 blocks without duration')).toBeInTheDocument()
   })
 
   it('muestra los materiales con la cantidad máxima de un solo bloque y no la suma', async () => {
@@ -731,15 +731,15 @@ describe('Entrenamiento', () => {
     })
     montar()
 
-    expect(await screen.findByText('Cono: 3')).toBeInTheDocument()
-    expect(screen.getByText('Pelota: 1')).toBeInTheDocument()
-    expect(screen.queryByText('Cono: 5')).not.toBeInTheDocument()
+    expect(await screen.findByText('Cone: 3')).toBeInTheDocument()
+    expect(screen.getByText('Ball: 1')).toBeInTheDocument()
+    expect(screen.queryByText('Cone: 5')).not.toBeInTheDocument()
   })
 
   it('sin materiales lo dice', async () => {
     apiFalsa({ [`GET ${RUTA}`]: json(entrenamiento({ bloques: [bloqueLibre()] })) })
     montar()
-    expect(await screen.findByText('Sin materiales')).toBeInTheDocument()
+    expect(await screen.findByText('No equipment')).toBeInTheDocument()
   })
 })
 
@@ -765,20 +765,20 @@ describe('Entrenamiento: actualizar desde la biblioteca', () => {
     await abrir()
 
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Actualizar Saque desde la biblioteca' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Update Saque from library' }))
     })
 
     expect(pedidos.map((p) => p.metodo)).toEqual(['GET', 'POST'])
     expect(pedidos[1].cuerpo).toEqual({ version: 3 })
-    const b = bloque('Bloque 1: Saque nuevo')
+    const b = bloque('Block 1: Saque nuevo')
     expect(b.getByRole('heading', { name: 'Saque nuevo' })).toBeInTheDocument()
-    expect(b.getByLabelText('Duración (minutos)')).toHaveValue('15')
-    expect(b.getByLabelText('Notas')).toHaveValue('Mis notas')
-    expect(screen.getByText('Pelota: 1')).toBeInTheDocument()
-    expect(estado()).toHaveTextContent('Guardado')
+    expect(b.getByLabelText('Duration (minutes)')).toHaveValue('15')
+    expect(b.getByLabelText('Notes')).toHaveValue('Mis notas')
+    expect(screen.getByText('Ball: 1')).toBeInTheDocument()
+    expect(estado()).toHaveTextContent('Saved')
 
     // La versión nueva se usa en el guardado siguiente.
-    cambiar('Objetivo', 'Otro')
+    cambiar('Goal', 'Otro')
     await avanzar(2000)
     expect(de(pedidos, 'PUT')[0].cuerpo).toMatchObject({ version: 4 })
   })
@@ -791,9 +791,9 @@ describe('Entrenamiento: actualizar desde la biblioteca', () => {
     })
     await abrir()
 
-    cambiar('Notas', 'Pendiente', bloque('Bloque 1: Saque'))
+    cambiar('Notes', 'Pendiente', bloque('Block 1: Saque'))
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Actualizar Saque desde la biblioteca' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Update Saque from library' }))
     })
 
     expect(pedidos.map((p) => `${p.metodo} ${p.ruta}`)).toEqual([
@@ -803,7 +803,7 @@ describe('Entrenamiento: actualizar desde la biblioteca', () => {
     ])
     expect(pedidos[1].cuerpo).toMatchObject({ version: 3, bloques: [{ id: 11, notas: 'Pendiente' }] })
     expect(pedidos[2].cuerpo).toEqual({ version: 4 })
-    expect(bloque('Bloque 1: Saque nuevo').getByLabelText('Notas')).toHaveValue('Pendiente')
+    expect(bloque('Block 1: Saque nuevo').getByLabelText('Notes')).toHaveValue('Pendiente')
   })
 
   it('un bloque agregado y todavía sin guardar se guarda primero y se actualiza con el id recibido', async () => {
@@ -819,10 +819,10 @@ describe('Entrenamiento: actualizar desde la biblioteca', () => {
     await abrir()
 
     const ventana = await abrirBiblioteca()
-    fireEvent.click(ventana.getByRole('button', { name: 'Agregar Saque' }))
+    fireEvent.click(ventana.getByRole('button', { name: 'Add Saque' }))
 
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Actualizar Saque desde la biblioteca' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Update Saque from library' }))
     })
 
     expect(de(pedidos, 'PUT')).toHaveLength(1)
@@ -841,14 +841,14 @@ describe('Entrenamiento: actualizar desde la biblioteca', () => {
     await abrir()
 
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Actualizar Saque desde la biblioteca' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Update Saque from library' }))
     })
 
     expect(screen.getByRole('alert')).toHaveTextContent('El ejercicio ya no existe')
-    expect(estado()).toHaveTextContent('Guardado')
-    expect(screen.getByRole('button', { name: 'Actualizar Saque desde la biblioteca' })).toBeEnabled()
+    expect(estado()).toHaveTextContent('Saved')
+    expect(screen.getByRole('button', { name: 'Update Saque from library' })).toBeEnabled()
 
-    cambiar('Notas', 'Sigue guardando', bloque('Bloque 1: Saque'))
+    cambiar('Notes', 'Sigue guardando', bloque('Block 1: Saque'))
     await avanzar(2000)
     expect(de(pedidos, 'PUT')).toHaveLength(1)
     expect(de(pedidos, 'PUT')[0].cuerpo).toMatchObject({ version: 3 })
@@ -863,13 +863,13 @@ describe('Entrenamiento: actualizar desde la biblioteca', () => {
     await abrir()
 
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Actualizar Saque desde la biblioteca' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Update Saque from library' }))
     })
 
-    expect(estado()).toHaveTextContent('No se pudo guardar')
-    expect(screen.getByText('Otro dispositivo guardó este entrenamiento')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Actualizar Saque desde la biblioteca' })).toBeDisabled()
-    cambiar('Notas', 'x', bloque('Bloque 1: Saque'))
+    expect(estado()).toHaveTextContent('Could not save')
+    expect(screen.getByText('Another device saved this practice')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Update Saque from library' })).toBeDisabled()
+    cambiar('Notes', 'x', bloque('Block 1: Saque'))
     await avanzar(10000)
     expect(de(pedidos, 'PUT')).toHaveLength(0)
   })
@@ -884,23 +884,23 @@ describe('Entrenamiento: actualizar desde la biblioteca', () => {
     await abrir()
 
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Actualizar Saque desde la biblioteca' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Update Saque from library' }))
     })
-    expect(estado()).toHaveTextContent('Guardando…')
-    expect(screen.getByRole('button', { name: 'Actualizar Saque desde la biblioteca' })).toBeDisabled()
+    expect(estado()).toHaveTextContent('Saving…')
+    expect(screen.getByRole('button', { name: 'Update Saque from library' })).toBeDisabled()
 
-    cambiar('Notas', 'Escrito durante el POST', bloque('Bloque 1: Saque'))
-    cambiar('Duración (minutos)', '40', bloque('Bloque 1: Saque'))
+    cambiar('Notes', 'Escrito durante el POST', bloque('Block 1: Saque'))
+    cambiar('Duration (minutes)', '40', bloque('Block 1: Saque'))
     await avanzar(5000)
     expect(de(pedidos, 'PUT')).toHaveLength(0)
 
     await act(async () => {
       respuesta.resolver(json(entrenamiento({ version: 4, bloques: [bloqueActualizado()] })))
     })
-    const b = bloque('Bloque 1: Saque nuevo')
-    expect(b.getByLabelText('Notas')).toHaveValue('Escrito durante el POST')
-    expect(b.getByLabelText('Duración (minutos)')).toHaveValue('40')
-    expect(estado()).toHaveTextContent('Cambios sin guardar')
+    const b = bloque('Block 1: Saque nuevo')
+    expect(b.getByLabelText('Notes')).toHaveValue('Escrito durante el POST')
+    expect(b.getByLabelText('Duration (minutes)')).toHaveValue('40')
+    expect(estado()).toHaveTextContent('Unsaved changes')
 
     await avanzar(2000)
     const puts = de(pedidos, 'PUT')
@@ -918,9 +918,9 @@ describe('Entrenamiento: actualizar desde la biblioteca', () => {
     })
     await abrir()
 
-    cambiar(/^Fecha/, '')
+    cambiar(/^Date/, '')
 
-    expect(screen.getByRole('button', { name: 'Actualizar Saque desde la biblioteca' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Update Saque from library' })).toBeDisabled()
     await avanzar(5000)
     expect(pedidos).toHaveLength(1)
   })
@@ -933,20 +933,20 @@ describe('Entrenamiento: actualizar desde la biblioteca', () => {
     })
     await abrir()
 
-    cambiar('Notas', 'x', bloque('Bloque 1: Saque'))
+    cambiar('Notes', 'x', bloque('Block 1: Saque'))
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Actualizar Saque desde la biblioteca' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Update Saque from library' }))
     })
 
-    expect(estado()).toHaveTextContent('No se pudo guardar')
+    expect(estado()).toHaveTextContent('Could not save')
     expect(de(pedidos, 'POST')).toHaveLength(0)
-    expect(screen.getByRole('button', { name: 'Actualizar Saque desde la biblioteca' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Update Saque from library' })).toBeEnabled()
   })
 
   it('un bloque libre no tiene el botón de actualizar', async () => {
     apiFalsa({ [`GET ${RUTA}`]: json(entrenamiento({ bloques: [bloqueLibre()] })) })
     montar()
-    await screen.findByRole('group', { name: 'Bloque 1: Charla' })
+    await screen.findByRole('group', { name: 'Block 1: Charla' })
 
     expect(screen.queryByRole('button', { name: /Actualizar/ })).not.toBeInTheDocument()
   })
@@ -954,7 +954,7 @@ describe('Entrenamiento: actualizar desde la biblioteca', () => {
   it('un bloque cuyo ejercicio se borró (ejercicioId null) tampoco lo tiene', async () => {
     apiFalsa({ [`GET ${RUTA}`]: json(entrenamiento({ bloques: [bloqueEjercicio({ ejercicioId: null })] })) })
     montar()
-    await screen.findByRole('group', { name: 'Bloque 1: Saque' })
+    await screen.findByRole('group', { name: 'Block 1: Saque' })
 
     expect(screen.queryByRole('button', { name: /Actualizar/ })).not.toBeInTheDocument()
   })
@@ -968,7 +968,7 @@ describe('Entrenamiento: salir de la pantalla', () => {
     })
     await abrir()
 
-    cambiar('Objetivo', 'Salí rápido')
+    cambiar('Goal', 'Salí rápido')
     await salir()
 
     expect(screen.getByText('Pantalla del calendario')).toBeInTheDocument()
@@ -1022,9 +1022,9 @@ describe('Entrenamiento: salir de la pantalla', () => {
     )
     await screen.findByRole('heading', { name: 'Sub 16' })
 
-    cambiar('Objetivo', 'Salí rápido')
+    cambiar('Goal', 'Salí rápido')
     await salir()
-    await screen.findByRole('heading', { name: 'Calendario' })
+    await screen.findByRole('heading', { name: 'Calendar' })
 
     const lista = () => pedidos.filter((p) => p.metodo === 'GET' && p.ruta.startsWith('/api/entrenamientos?desde='))
     expect(de(pedidos, 'PUT')).toHaveLength(1)
@@ -1041,7 +1041,7 @@ describe('Entrenamiento: salir de la pantalla', () => {
     const pedidos = apiFalsa({ [`GET ${RUTA}`]: json(entrenamiento()), [`PUT ${RUTA}`]: eco })
     await abrir()
 
-    cambiar(/^Fecha/, '')
+    cambiar(/^Date/, '')
     await salir()
     await avanzar(10000)
 
@@ -1055,9 +1055,9 @@ describe('Entrenamiento: salir de la pantalla', () => {
     })
     await abrir()
 
-    cambiar('Objetivo', 'A')
+    cambiar('Goal', 'A')
     await avanzar(2000)
-    cambiar('Objetivo', 'B')
+    cambiar('Goal', 'B')
     await salir()
     await avanzar(10000)
 
@@ -1082,9 +1082,9 @@ describe('Entrenamiento: salir de la pantalla', () => {
     })
     await abrir()
 
-    cambiar('Objetivo', 'Primero')
+    cambiar('Goal', 'Primero')
     await avanzar(2000)
-    cambiar('Notas', 'Segundo', bloque('Bloque 1: Charla'))
+    cambiar('Notes', 'Segundo', bloque('Block 1: Charla'))
     await salir()
     expect(de(pedidos, 'PUT')).toHaveLength(1)
 
@@ -1117,7 +1117,7 @@ describe('Entrenamiento: salir de la pantalla', () => {
 
     agregarLibre('Charla')
     await avanzar(2000)
-    cambiar('Notas', 'Antes de salir', bloque('Bloque 1: Charla'))
+    cambiar('Notes', 'Antes de salir', bloque('Block 1: Charla'))
     await salir()
 
     await act(async () => {
@@ -1179,12 +1179,12 @@ function bloqueConJugadoras(datos: Record<string, unknown> = {}) {
 async function abrirConPlantel() {
   montar()
   await screen.findByRole('heading', { name: 'Sub 16' })
-  await waitFor(() => expect(screen.getByLabelText('Punta')).toBeEnabled())
+  await waitFor(() => expect(screen.getByLabelText('Outside')).toBeEnabled())
   vi.useFakeTimers()
 }
 
 function elegir(etiqueta: string, valor: string) {
-  fireEvent.change(bloque('Bloque 1: Saque').getByLabelText(etiqueta), { target: { value: valor } })
+  fireEvent.change(bloque('Block 1: Saque').getByLabelText(etiqueta), { target: { value: valor } })
 }
 
 describe('Entrenamiento: nombres de las jugadoras', () => {
@@ -1195,14 +1195,14 @@ describe('Entrenamiento: nombres de las jugadoras', () => {
     })
     montar()
     await screen.findByRole('heading', { name: 'Sub 16' })
-    const primero = within(await screen.findByRole('group', { name: 'Bloque 1: Saque' }))
-    await waitFor(() => expect(primero.getByLabelText('Punta')).toBeEnabled())
+    const primero = within(await screen.findByRole('group', { name: 'Block 1: Saque' }))
+    await waitFor(() => expect(primero.getByLabelText('Outside')).toBeEnabled())
 
     expect(pedidos.filter((p) => p.ruta === RUTA_EQUIPO)).toHaveLength(1)
-    expect(primero.getByLabelText('Líbero')).toBeInTheDocument()
+    expect(primero.getByLabelText('Libero')).toBeInTheDocument()
     expect(primero.queryByLabelText('Coach')).not.toBeInTheDocument()
-    const opciones = within(primero.getByLabelText('Punta')).getAllByRole('option').map((o) => o.textContent)
-    expect(opciones).toEqual(['Sin nombre', 'Ana (n.º 7, Punta)', 'Bea (Líbero)', 'Caro'])
+    const opciones = within(primero.getByLabelText('Outside')).getAllByRole('option').map((o) => o.textContent)
+    expect(opciones).toEqual(['Unassigned', 'Ana (#7, Outside)', 'Bea (Libero)', 'Caro'])
   })
 
   it('no pide el plantel si ningún bloque tiene jugadoras en el dibujo', async () => {
@@ -1210,7 +1210,7 @@ describe('Entrenamiento: nombres de las jugadoras', () => {
     montar()
     await screen.findByRole('heading', { name: 'Sub 16' })
     expect(pedidos).toHaveLength(1)
-    expect(screen.queryByText('Nombres en el dibujo')).not.toBeInTheDocument()
+    expect(screen.queryByText('Names on the court')).not.toBeInTheDocument()
   })
 
   it('asigna, cambia y quita un nombre y se guarda solo con el cuerpo correcto', async () => {
@@ -1221,8 +1221,8 @@ describe('Entrenamiento: nombres de las jugadoras', () => {
     })
     await abrirConPlantel()
 
-    elegir('Punta', '1')
-    expect(estado()).toHaveTextContent('Cambios sin guardar')
+    elegir('Outside', '1')
+    expect(estado()).toHaveTextContent('Unsaved changes')
     await avanzar(2000)
     expect(de(pedidos, 'PUT')[0].cuerpo).toEqual({
       fecha: '2026-03-18',
@@ -1240,21 +1240,21 @@ describe('Entrenamiento: nombres de las jugadoras', () => {
         },
       ],
     })
-    expect(bloque('Bloque 1: Saque').getByLabelText('Punta')).toHaveValue('1')
+    expect(bloque('Block 1: Saque').getByLabelText('Outside')).toHaveValue('1')
 
     // Ana ya no se ofrece en el otro círculo; se cambia por otra y después se quita.
-    const deLibero = within(bloque('Bloque 1: Saque').getByLabelText('Líbero')).getAllByRole('option')
-    expect(deLibero.map((o) => o.textContent)).toEqual(['Sin nombre', 'Bea (Líbero)', 'Caro'])
-    elegir('Punta', '3')
+    const deLibero = within(bloque('Block 1: Saque').getByLabelText('Libero')).getAllByRole('option')
+    expect(deLibero.map((o) => o.textContent)).toEqual(['Unassigned', 'Bea (Libero)', 'Caro'])
+    elegir('Outside', '3')
     await avanzar(2000)
     expect(de(pedidos, 'PUT')[1].cuerpo).toMatchObject({
       version: 4,
       bloques: [{ asignaciones: [{ elementoId: 'j1', jugadoraId: 3 }] }],
     })
-    elegir('Punta', '')
+    elegir('Outside', '')
     await avanzar(2000)
     expect(de(pedidos, 'PUT')[2].cuerpo).toMatchObject({ version: 5, bloques: [{ asignaciones: [] }] })
-    expect(bloque('Bloque 1: Saque').getByLabelText('Punta')).toHaveValue('')
+    expect(bloque('Block 1: Saque').getByLabelText('Outside')).toHaveValue('')
   })
 
   it('lo asignado durante un guardado no se pierde y va en el PUT siguiente con la versión nueva', async () => {
@@ -1267,16 +1267,16 @@ describe('Entrenamiento: nombres de las jugadoras', () => {
     })
     await abrirConPlantel()
 
-    cambiar('Objetivo', 'Otro objetivo')
+    cambiar('Goal', 'Otro objetivo')
     await avanzar(2000)
-    expect(estado()).toHaveTextContent('Guardando…')
-    elegir('Líbero', '2')
+    expect(estado()).toHaveTextContent('Saving…')
+    elegir('Libero', '2')
 
     await act(async () => {
       primero.resolver(ecoConJugadoras(pedidos.find((p) => p.metodo === 'PUT')!))
     })
-    expect(bloque('Bloque 1: Saque').getByLabelText('Líbero')).toHaveValue('2')
-    expect(estado()).toHaveTextContent('Cambios sin guardar')
+    expect(bloque('Block 1: Saque').getByLabelText('Libero')).toHaveValue('2')
+    expect(estado()).toHaveTextContent('Unsaved changes')
 
     await avanzar(2000)
     expect(de(pedidos, 'PUT')[1].cuerpo).toMatchObject({
@@ -1296,10 +1296,10 @@ describe('Entrenamiento: nombres de las jugadoras', () => {
     })
     montar()
     await screen.findByRole('heading', { name: 'Sub 16' })
-    const punta = await screen.findByLabelText('Punta')
+    const punta = await screen.findByLabelText('Outside')
     await waitFor(() => expect(punta).toBeEnabled())
     expect(punta).toHaveValue('4')
-    expect(within(punta).getByRole('option', { name: 'Dani (dada de baja)' })).toBeInTheDocument()
+    expect(within(punta).getByRole('option', { name: 'Dani (inactive)' })).toBeInTheDocument()
   })
 
   it('"Actualizar desde la biblioteca" quita las asignaciones que ya no están en el dibujo', async () => {
@@ -1341,15 +1341,15 @@ describe('Entrenamiento: nombres de las jugadoras', () => {
       [`PUT ${RUTA}`]: ecoConJugadoras,
     })
     await abrirConPlantel()
-    expect(bloque('Bloque 1: Saque').getByLabelText('Líbero')).toHaveValue('2')
+    expect(bloque('Block 1: Saque').getByLabelText('Libero')).toHaveValue('2')
 
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Actualizar Saque desde la biblioteca' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Update Saque from library' }))
     })
-    expect(bloque('Bloque 1: Saque').queryByLabelText('Líbero')).not.toBeInTheDocument()
-    expect(bloque('Bloque 1: Saque').getByLabelText('Punta')).toHaveValue('1')
+    expect(bloque('Block 1: Saque').queryByLabelText('Libero')).not.toBeInTheDocument()
+    expect(bloque('Block 1: Saque').getByLabelText('Outside')).toHaveValue('1')
 
-    cambiar('Objetivo', 'Otro')
+    cambiar('Goal', 'Otro')
     await avanzar(2000)
     expect(de(pedidos, 'PUT')[0].cuerpo).toMatchObject({
       version: 4,
@@ -1377,16 +1377,16 @@ describe('Entrenamiento: nombres de las jugadoras', () => {
     })
     await abrirConPlantel()
     const ventana = await abrirBiblioteca()
-    fireEvent.click(ventana.getByRole('button', { name: 'Agregar Saque' }))
+    fireEvent.click(ventana.getByRole('button', { name: 'Add Saque' }))
 
-    const nuevo = within(screen.getByRole('group', { name: 'Bloque 2: Saque' }))
-    expect(nuevo.queryByText('Nombres en el dibujo')).not.toBeInTheDocument()
-    expect(nuevo.queryByRole('button', { name: /^Ver animación/ })).not.toBeInTheDocument()
+    const nuevo = within(screen.getByRole('group', { name: 'Block 2: Saque' }))
+    expect(nuevo.queryByText('Names on the court')).not.toBeInTheDocument()
+    expect(nuevo.queryByRole('button', { name: /^View animation/ })).not.toBeInTheDocument()
 
     await avanzar(2000)
-    const guardado = within(screen.getByRole('group', { name: 'Bloque 2: Saque 2' }))
-    expect(guardado.getByText('Nombres en el dibujo')).toBeInTheDocument()
-    expect(guardado.getByRole('button', { name: 'Ver animación de Saque 2' })).toBeInTheDocument()
+    const guardado = within(screen.getByRole('group', { name: 'Block 2: Saque 2' }))
+    expect(guardado.getByText('Names on the court')).toBeInTheDocument()
+    expect(guardado.getByRole('button', { name: 'View animation for Saque 2' })).toBeInTheDocument()
   })
 
   it('si falla la carga del plantel avisa, deja el resto funcionando y permite reintentar', async () => {
@@ -1398,11 +1398,11 @@ describe('Entrenamiento: nombres de las jugadoras', () => {
     })
     montar()
     expect(await screen.findByText('No se pudo leer el plantel')).toBeInTheDocument()
-    expect(screen.getByLabelText('Punta')).toBeDisabled()
-    expect(screen.getByLabelText('Objetivo')).toBeEnabled()
+    expect(screen.getByLabelText('Outside')).toBeDisabled()
+    expect(screen.getByLabelText('Goal')).toBeEnabled()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Reintentar cargar el plantel' }))
-    await waitFor(() => expect(screen.getByLabelText('Punta')).toBeEnabled())
+    fireEvent.click(screen.getByRole('button', { name: 'Retry loading roster' }))
+    await waitFor(() => expect(screen.getByLabelText('Outside')).toBeEnabled())
     expect(screen.queryByText('No se pudo leer el plantel')).not.toBeInTheDocument()
     expect(pedidos.filter((p) => p.ruta === RUTA_EQUIPO)).toHaveLength(2)
   })
@@ -1419,11 +1419,11 @@ describe('Entrenamiento: nombres de las jugadoras', () => {
     montar()
     await screen.findByRole('heading', { name: 'Sub 16' })
     await act(async () => {
-      fireEvent.click(await screen.findByRole('button', { name: 'Ver animación de Saque' }))
+      fireEvent.click(await screen.findByRole('button', { name: 'View animation for Saque' }))
     })
     const ventana = within(screen.getByRole('dialog', { name: 'Saque' }))
     expect(ventana.getByText('Ana')).toBeInTheDocument()
-    expect(ventana.getByRole('button', { name: 'Reproducir' })).toBeInTheDocument()
+    expect(ventana.getByRole('button', { name: 'Play' })).toBeInTheDocument()
   })
 })
 
@@ -1432,13 +1432,13 @@ describe('Entrenamiento: acceso al modo cancha', () => {
     apiFalsa({ [`GET ${RUTA}`]: json(entrenamiento()) })
     const { unmount } = montar()
     await screen.findByRole('heading', { name: 'Sub 16' })
-    expect(screen.getByRole('link', { name: 'Abrir en la cancha' })).toHaveAttribute('href', '/entrenamientos/1/cancha')
+    expect(screen.getByRole('link', { name: 'Open Court Mode' })).toHaveAttribute('href', '/entrenamientos/1/cancha')
     unmount()
 
     apiFalsa({ [`GET ${RUTA}`]: json(entrenamiento({ estado: 'CANCELADO' })) })
     montar()
     await screen.findByRole('heading', { name: 'Sub 16' })
-    expect(screen.queryByRole('link', { name: 'Abrir en la cancha' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Open Court Mode' })).not.toBeInTheDocument()
   })
 
   it('el modo cancha espera a que termine el guardado de salida antes de pedir los datos', async () => {
@@ -1465,12 +1465,12 @@ describe('Entrenamiento: acceso al modo cancha', () => {
     )
     await screen.findByRole('heading', { name: 'Sub 16' })
 
-    cambiar('Objetivo', 'Nuevo')
+    cambiar('Goal', 'Nuevo')
     await act(async () => {
-      fireEvent.click(screen.getByRole('link', { name: 'Abrir en la cancha' }))
+      fireEvent.click(screen.getByRole('link', { name: 'Open Court Mode' }))
     })
 
-    expect(screen.getByLabelText('Cargando')).toBeInTheDocument()
+    expect(screen.getByLabelText('Loading')).toBeInTheDocument()
     expect(de(pedidos, 'PUT')).toHaveLength(1)
     expect(gets).toBe(1)
 
@@ -1478,7 +1478,7 @@ describe('Entrenamiento: acceso al modo cancha', () => {
       guardado.resolver(eco(pedidos.find((p) => p.metodo === 'PUT')!))
     })
     await waitFor(() => expect(gets).toBe(2))
-    expect(await screen.findByText('Bloque 1 de 1')).toBeInTheDocument()
+    expect(await screen.findByText('Block 1 of 1')).toBeInTheDocument()
   })
 })
 
@@ -1487,7 +1487,7 @@ describe('Entrenamiento: registro y estado realizado', () => {
     apiFalsa({ [`GET ${RUTA}`]: json(entrenamiento()) })
     montar()
     await screen.findByRole('heading', { name: 'Sub 16' })
-    expect(screen.getByRole('link', { name: 'Abrir registro' })).toHaveAttribute('href', '/entrenamientos/1/registro')
+    expect(screen.getByRole('link', { name: 'Open Log' })).toHaveAttribute('href', '/entrenamientos/1/registro')
   })
 
   it('cuando está realizado deja todo el plan de solo lectura con aviso y sin pedir el plantel', async () => {
@@ -1507,40 +1507,40 @@ describe('Entrenamiento: registro y estado realizado', () => {
     montar()
     await screen.findByRole('heading', { name: 'Sub 16' })
 
-    expect(screen.getByText('Realizado')).toBeInTheDocument()
-    expect(screen.getByText('Este entrenamiento está realizado')).toBeInTheDocument()
-    expect(screen.getByText(/volvelo a planificado desde el registro/i)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Ir al registro' })).toHaveAttribute('href', '/entrenamientos/1/registro')
-    expect(screen.getByRole('link', { name: 'Abrir registro' })).toHaveAttribute('href', '/entrenamientos/1/registro')
-    expect(screen.getByRole('link', { name: 'Abrir en la cancha' })).toHaveAttribute('href', '/entrenamientos/1/cancha')
+    expect(screen.getByText('Completed')).toBeInTheDocument()
+    expect(screen.getByText('This practice is completed')).toBeInTheDocument()
+    expect(screen.getByText(/reopen it as planned from the session log/i)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Go to Session Log' })).toHaveAttribute('href', '/entrenamientos/1/registro')
+    expect(screen.getByRole('link', { name: 'Open Log' })).toHaveAttribute('href', '/entrenamientos/1/registro')
+    expect(screen.getByRole('link', { name: 'Open Court Mode' })).toHaveAttribute('href', '/entrenamientos/1/cancha')
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
 
-    expect(screen.getByLabelText(/^Fecha/)).toBeDisabled()
-    expect(screen.getByLabelText('Hora')).toBeDisabled()
-    expect(screen.getByLabelText('Objetivo')).toBeDisabled()
+    expect(screen.getByLabelText(/^Date/)).toBeDisabled()
+    expect(screen.getByLabelText('Time')).toBeDisabled()
+    expect(screen.getByLabelText('Goal')).toBeDisabled()
 
-    const primero = bloque('Bloque 1: Saque')
-    const miniatura = primero.getByRole('img', { name: 'Cancha de Saque' })
+    const primero = bloque('Block 1: Saque')
+    const miniatura = primero.getByRole('img', { name: 'Court diagram for Saque' })
     expect(miniatura.querySelector('[data-elemento="j1"]')).not.toBeNull()
     expect(miniatura.querySelector('[data-elemento="j2"]')).not.toBeNull()
-    expect(primero.getByLabelText('Duración (minutos)')).toBeDisabled()
-    expect(primero.getByLabelText('Notas')).toBeDisabled()
-    expect(primero.getByLabelText('Punta')).toBeDisabled()
-    expect(primero.getByLabelText('Punta')).toHaveValue('1')
-    expect(primero.getByRole('button', { name: 'Ver animación de Saque' })).toBeEnabled()
+    expect(primero.getByLabelText('Duration (minutes)')).toBeDisabled()
+    expect(primero.getByLabelText('Notes')).toBeDisabled()
+    expect(primero.getByLabelText('Outside')).toBeDisabled()
+    expect(primero.getByLabelText('Outside')).toHaveValue('1')
+    expect(primero.getByRole('button', { name: 'View animation for Saque' })).toBeEnabled()
     expect(primero.queryByRole('button', { name: /Subir/ })).not.toBeInTheDocument()
     expect(primero.queryByRole('button', { name: /Bajar/ })).not.toBeInTheDocument()
     expect(primero.queryByRole('button', { name: /Quitar/ })).not.toBeInTheDocument()
     expect(primero.queryByRole('button', { name: /Actualizar/ })).not.toBeInTheDocument()
 
-    const segundo = bloque('Bloque 2: Charla')
+    const segundo = bloque('Block 2: Charla')
     expect(segundo.queryByRole('img')).not.toBeInTheDocument()
-    expect(segundo.getByLabelText('Título')).toBeDisabled()
-    expect(segundo.getByLabelText('Duración (minutos)')).toBeDisabled()
-    expect(segundo.getByLabelText('Notas')).toBeDisabled()
+    expect(segundo.getByLabelText('Title')).toBeDisabled()
+    expect(segundo.getByLabelText('Duration (minutes)')).toBeDisabled()
+    expect(segundo.getByLabelText('Notes')).toBeDisabled()
 
-    expect(screen.queryByRole('button', { name: 'Agregar de la biblioteca' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Agregar bloque libre' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Add from library' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Add free block' })).not.toBeInTheDocument()
     expect(pedidos.filter((p) => p.ruta === RUTA_EQUIPO)).toHaveLength(0)
     expect(de(pedidos, 'PUT')).toHaveLength(0)
   })
@@ -1572,13 +1572,13 @@ describe('Entrenamiento: miniaturas de los bloques', () => {
     montar()
     await screen.findByRole('heading', { name: 'Sub 16' })
 
-    const primero = bloque('Bloque 1: Saque')
-    const miniatura = primero.getByRole('img', { name: 'Cancha de Saque' })
+    const primero = bloque('Block 1: Saque')
+    const miniatura = primero.getByRole('img', { name: 'Court diagram for Saque' })
     expect(miniatura.querySelector('[data-elemento="p1"]')).not.toBeNull()
     expect(miniatura.querySelector('[data-elemento="c1"]')).not.toBeNull()
     expect(miniatura.querySelector('[data-trayectoria="p1"]')).toHaveAttribute('data-recorrido', 'saque')
 
-    expect(bloque('Bloque 2: Charla').queryByRole('img')).not.toBeInTheDocument()
+    expect(bloque('Block 2: Charla').queryByRole('img')).not.toBeInTheDocument()
   })
 
   it('usa ejercicio.miniatura al agregar desde la biblioteca, no la envía en el PUT y pasa a la copia al guardar', async () => {
@@ -1595,9 +1595,9 @@ describe('Entrenamiento: miniaturas de los bloques', () => {
     await abrir()
 
     const ventana = await abrirBiblioteca()
-    fireEvent.click(ventana.getByRole('button', { name: 'Agregar Saque' }))
+    fireEvent.click(ventana.getByRole('button', { name: 'Add Saque' }))
 
-    const antes = bloque('Bloque 1: Saque').getByRole('img', { name: 'Cancha de Saque' })
+    const antes = bloque('Block 1: Saque').getByRole('img', { name: 'Court diagram for Saque' })
     expect(antes.querySelector('[data-elemento="p1"]')).not.toBeNull()
     expect(antes.querySelector('[data-trayectoria="p1"]')).toHaveAttribute('data-recorrido', 'saque')
     expect(antes.querySelector('[data-elemento="c9"]')).toBeNull()
@@ -1606,7 +1606,7 @@ describe('Entrenamiento: miniaturas de los bloques', () => {
     const enviado = (de(pedidos, 'PUT')[0].cuerpo as CuerpoGuardado).bloques[0]
     expect('miniatura' in enviado).toBe(false)
 
-    const despues = bloque('Bloque 1: Saque').getByRole('img', { name: 'Cancha de Saque' })
+    const despues = bloque('Block 1: Saque').getByRole('img', { name: 'Court diagram for Saque' })
     expect(despues.querySelector('[data-elemento="c9"]')).not.toBeNull()
     expect(despues.querySelector('[data-elemento="p1"]')).toBeNull()
   })
@@ -1641,14 +1641,14 @@ describe('Entrenamiento: miniaturas de los bloques', () => {
     })
     await abrir()
 
-    const antes = bloque('Bloque 1: Saque').getByRole('img', { name: 'Cancha de Saque' })
+    const antes = bloque('Block 1: Saque').getByRole('img', { name: 'Court diagram for Saque' })
     expect(antes.querySelector('[data-elemento="c1"]')).not.toBeNull()
 
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Actualizar Saque desde la biblioteca' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Update Saque from library' }))
     })
 
-    const despues = bloque('Bloque 1: Saque actualizado').getByRole('img', { name: 'Cancha de Saque actualizado' })
+    const despues = bloque('Block 1: Saque actualizado').getByRole('img', { name: 'Court diagram for Saque actualizado' })
     expect(despues.querySelector('[data-elemento="p2"]')).not.toBeNull()
     expect(despues.querySelector('[data-trayectoria="p2"]')).toHaveAttribute('data-recorrido', 'ataque')
     expect(despues.querySelector('[data-elemento="c1"]')).toBeNull()

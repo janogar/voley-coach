@@ -13,14 +13,14 @@ export class ErrorApi extends Error {
   }
 }
 
-export const DETALLE_GENERICO = 'Ocurrió un error inesperado. Probá de nuevo en un rato.'
+export const DETALLE_GENERICO = 'An unexpected error occurred. Please try again shortly.'
 
 export function errorDeRed(): ErrorApi {
-  return new ErrorApi(0, 'Sin conexión', 'No se pudo conectar con el servidor')
+  return new ErrorApi(0, 'Offline', 'Could not connect to the server')
 }
 
 export function errorDeTiempoAgotado(): ErrorApi {
-  return new ErrorApi(0, 'Tiempo agotado', 'El servidor tardó demasiado en responder. Probá de nuevo.')
+  return new ErrorApi(0, 'Request timed out', 'The server took too long to respond. Please try again.')
 }
 
 /** Una respuesta 2xx cuyo cuerpo no es JSON (por ejemplo, el portal de una red wifi). */

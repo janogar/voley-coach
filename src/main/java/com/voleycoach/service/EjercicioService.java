@@ -27,10 +27,10 @@ public class EjercicioService {
 
     static final int NOMBRE_MAXIMO = 100;
 
-    private static final String SUFIJO_COPIA = " (copia)";
+    private static final String SUFIJO_COPIA = " (copy)";
 
     private static final String VERSION_VIEJA =
-            "Este ejercicio se guardó desde otro lado. Recargalo para ver los últimos cambios.";
+            "This drill was saved from another device. Reload it to see the latest changes.";
 
     private final EjercicioRepository ejercicios;
     private final UsuarioRepository usuarios;
@@ -70,7 +70,7 @@ public class EjercicioService {
     // conserva el que había: así la biblioteca puede cambiar solo los datos.
     public EjercicioResponse modificar(int usuarioId, int id, EjercicioRequest request) {
         if (request.version() == null) {
-            throw new DatosInvalidosException("Falta el número de versión del ejercicio.");
+            throw new DatosInvalidosException("Missing drill version number.");
         }
         DibujoControlado dibujo = request.dibujo() == null ? null : controlDibujo.controlar(request.dibujo());
         Ejercicio ejercicio = buscar(usuarioId, id);
@@ -126,7 +126,7 @@ public class EjercicioService {
 
     private Ejercicio buscar(int usuarioId, int id) {
         return ejercicios.findByIdAndUsuarioId(id, usuarioId)
-                .orElseThrow(() -> new RecursoNoEncontradoException("Ejercicio no encontrado"));
+                .orElseThrow(() -> new RecursoNoEncontradoException("Drill not found"));
     }
 
     private static void copiarDatos(EjercicioRequest request, Ejercicio ejercicio) {

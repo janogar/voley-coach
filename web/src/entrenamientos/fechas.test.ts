@@ -115,8 +115,8 @@ describe('diasDelMes', () => {
     for (let mes = 1; mes <= 12; mes++) {
       const dias = diasDelMes(`2026-${String(mes).padStart(2, '0')}-10`)
       expect(dias.length % 7).toBe(0)
-      expect(diaCorto(dias[0])).toBe('lun')
-      expect(diaCorto(dias[dias.length - 1])).toBe('dom')
+      expect(diaCorto(dias[0])).toBe('Mon')
+      expect(diaCorto(dias[dias.length - 1])).toBe('Sun')
     }
   })
 })
@@ -131,37 +131,37 @@ describe('mismoMes', () => {
 
 describe('textos', () => {
   it('fechaLarga', () => {
-    expect(fechaLarga('2026-03-16')).toBe('lunes 16 de marzo de 2026')
-    expect(fechaLarga('2026-03-22')).toBe('domingo 22 de marzo de 2026')
-    expect(fechaLarga('2026-01-01')).toBe('jueves 1 de enero de 2026')
-    expect(fechaLarga('2026-12-23')).toBe('miércoles 23 de diciembre de 2026')
-    expect(fechaLarga('2026-03-21')).toBe('sábado 21 de marzo de 2026')
+    expect(fechaLarga('2026-03-16')).toBe('Monday, March 16, 2026')
+    expect(fechaLarga('2026-03-22')).toBe('Sunday, March 22, 2026')
+    expect(fechaLarga('2026-01-01')).toBe('Thursday, January 1, 2026')
+    expect(fechaLarga('2026-12-23')).toBe('Wednesday, December 23, 2026')
+    expect(fechaLarga('2026-03-21')).toBe('Saturday, March 21, 2026')
   })
 
   it('tituloMes', () => {
-    expect(tituloMes('2026-03-18')).toBe('Marzo de 2026')
-    expect(tituloMes('2027-02-01')).toBe('Febrero de 2027')
+    expect(tituloMes('2026-03-18')).toBe('March 2026')
+    expect(tituloMes('2027-02-01')).toBe('February 2027')
   })
 
   it('tituloSemana dentro de un mes', () => {
-    expect(tituloSemana('2026-03-18')).toBe('16 al 22 de marzo de 2026')
+    expect(tituloSemana('2026-03-18')).toBe('March 16–22, 2026')
   })
 
   it('tituloSemana entre dos meses', () => {
-    expect(tituloSemana('2026-03-31')).toBe('30 de marzo al 5 de abril de 2026')
+    expect(tituloSemana('2026-03-31')).toBe('March 30 – April 5, 2026')
   })
 
   it('tituloSemana entre dos años', () => {
-    expect(tituloSemana('2026-01-01')).toBe('29 de diciembre de 2025 al 4 de enero de 2026')
+    expect(tituloSemana('2026-01-01')).toBe('December 29, 2025 – January 4, 2026')
   })
 
   it('diaCorto, numeroDeDia y los encabezados', () => {
-    expect(diaCorto('2026-03-16')).toBe('lun')
-    expect(diaCorto('2026-03-18')).toBe('mié')
-    expect(diaCorto('2026-03-21')).toBe('sáb')
-    expect(diaCorto('2026-03-22')).toBe('dom')
+    expect(diaCorto('2026-03-16')).toBe('Mon')
+    expect(diaCorto('2026-03-18')).toBe('Wed')
+    expect(diaCorto('2026-03-21')).toBe('Sat')
+    expect(diaCorto('2026-03-22')).toBe('Sun')
     expect(numeroDeDia('2026-03-05')).toBe(5)
-    expect(ENCABEZADOS_SEMANA).toEqual(['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'])
+    expect(ENCABEZADOS_SEMANA).toEqual(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'])
   })
 })
 

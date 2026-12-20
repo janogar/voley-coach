@@ -30,13 +30,13 @@ import com.voleycoach.service.excepcion.RecursoNoEncontradoException;
 public class EquipoService {
 
     private static final String CON_ENTRENAMIENTOS =
-            "Este equipo tiene entrenamientos y no se puede borrar. Podés archivarlo.";
+            "This team has practices and cannot be deleted. You can archive it instead.";
 
     private static final String CON_ASIGNACIONES =
-            "Esta jugadora está asignada en un entrenamiento y no se puede borrar. Podés darla de baja.";
+            "This player is assigned to a practice and cannot be deleted. You can deactivate her instead.";
 
     private static final String CON_REGISTRO =
-            "Esta jugadora tiene asistencia o notas en un entrenamiento y no se puede borrar. Podés darla de baja.";
+            "This player has attendance or notes in a practice and cannot be deleted. You can deactivate her instead.";
 
     private final EquipoRepository equipos;
     private final JugadoraRepository jugadoras;
@@ -147,11 +147,11 @@ public class EquipoService {
 
     private Jugadora buscarJugadora(int usuarioId, int equipoId, int id) {
         return jugadoras.findByIdAndEquipoIdAndEquipoUsuarioId(id, equipoId, usuarioId)
-                .orElseThrow(() -> new RecursoNoEncontradoException("Jugadora no encontrada"));
+                .orElseThrow(() -> new RecursoNoEncontradoException("Player not found"));
     }
 
     private static RecursoNoEncontradoException equipoNoEncontrado() {
-        return new RecursoNoEncontradoException("Equipo no encontrado");
+        return new RecursoNoEncontradoException("Team not found");
     }
 
     private EquipoResponse conPlantel(int usuarioId, Equipo equipo) {

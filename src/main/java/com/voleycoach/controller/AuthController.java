@@ -39,7 +39,7 @@ public class AuthController {
         try {
             return RefreshTokenCookie.respuesta(loginService.login(request));
         } catch (AuthenticationException e) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Email o contraseña incorrectos");
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Incorrect email or password");
         }
     }
 
@@ -70,7 +70,7 @@ public class AuthController {
     // 401 en ProblemDetail, más la cookie borrada.
     private static ErrorResponseException refreshInvalido() {
         ErrorResponseException e = new ErrorResponseException(HttpStatus.UNAUTHORIZED,
-                ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, "Refresh token inválido"), null);
+                ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, "Invalid refresh token"), null);
         e.getHeaders().add(HttpHeaders.SET_COOKIE, RefreshTokenCookie.borrar().toString());
         return e;
     }

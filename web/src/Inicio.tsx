@@ -47,13 +47,13 @@ export function Inicio() {
               {error}
             </Alert>
           ) : yo === null ? (
-            <Loader aria-label="Cargando" />
+            <Loader aria-label="Loading" />
           ) : (
-            <Title order={1}>Hola, {yo.nombre}</Title>
+            <Title order={1}>Hi, {yo.nombre}</Title>
           )}
           {error !== null && (
             <Button leftSection={<RotateCw size={16} aria-hidden="true" />} onClick={reintentar}>
-              Reintentar
+              Retry
             </Button>
           )}
         </Stack>
@@ -61,7 +61,7 @@ export function Inicio() {
         <UltimosRealizados />
         <Stack component="section" aria-labelledby={idAccesos} w="100%">
           <Title order={2} size="h3" id={idAccesos}>
-            Accesos rápidos
+            Quick links
           </Title>
           <Group>
             <Button
@@ -70,7 +70,7 @@ export function Inicio() {
               variant="default"
               leftSection={<Calendar size={16} aria-hidden="true" />}
             >
-              Calendario
+              Calendar
             </Button>
             <Button
               component={Link}
@@ -78,7 +78,7 @@ export function Inicio() {
               variant="default"
               leftSection={<BookOpen size={16} aria-hidden="true" />}
             >
-              Biblioteca
+              Library
             </Button>
             <Button
               component={Link}
@@ -86,7 +86,7 @@ export function Inicio() {
               variant="default"
               leftSection={<Users size={16} aria-hidden="true" />}
             >
-              Equipos
+              Teams
             </Button>
           </Group>
         </Stack>

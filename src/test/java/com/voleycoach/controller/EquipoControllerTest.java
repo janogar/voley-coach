@@ -36,7 +36,7 @@ import tools.jackson.databind.json.JsonMapper;
 // borrado y que cada uno vea solo los suyos.
 class EquipoControllerTest extends ApiTest {
 
-    private static final String DATOS_INVALIDOS = "Revisá los datos: falta alguno o no es válido.";
+    private static final String DATOS_INVALIDOS = "Please check the fields: some data is missing or invalid.";
 
     @Autowired
     JsonMapper jsonMapper;
@@ -232,7 +232,7 @@ class EquipoControllerTest extends ApiTest {
             pedir(coach, delete(ruta(id)))
                     .andExpect(status().isConflict())
                     .andExpect(jsonPath("$.detail").value(
-                            "Este equipo tiene entrenamientos y no se puede borrar. Podés archivarlo."));
+                            "This team has practices and cannot be deleted. You can archive it instead."));
             pedir(coach, get(ruta(id))).andExpect(status().isOk());
         }
 
@@ -546,7 +546,7 @@ class EquipoControllerTest extends ApiTest {
             pedir(coach, delete(ruta(par[0], par[1])))
                     .andExpect(status().isConflict())
                     .andExpect(jsonPath("$.detail").value(
-                            "Esta jugadora está asignada en un entrenamiento y no se puede borrar. Podés darla de baja."));
+                            "This player is assigned to a practice and cannot be deleted. You can deactivate her instead."));
             assertThat(jugadoras.existsById(par[1])).isTrue();
         }
         pedir(coach, get(ruta(planificado))).andExpect(jsonPath("$.jugadoras", hasSize(2)));
@@ -622,7 +622,7 @@ class EquipoControllerTest extends ApiTest {
             pedir(coach, delete(ruta(equipo, id)))
                     .andExpect(status().isConflict())
                     .andExpect(jsonPath("$.detail").value(
-                            "Esta jugadora tiene asistencia o notas en un entrenamiento y no se puede borrar. Podés darla de baja."));
+                            "This player has attendance or notes in a practice and cannot be deleted. You can deactivate her instead."));
             assertThat(jugadoras.existsById(id)).isTrue();
         }
         // Para otro usuario sigue siendo 404.

@@ -5,9 +5,9 @@ export function NoEncontrada() {
   return (
     <Container size="sm" py="xl">
       <Stack align="flex-start">
-        <Title order={1}>Página no encontrada</Title>
+        <Title order={1}>Page not found</Title>
         <Anchor component={Link} to="/">
-          Volver al inicio
+          Back to Home
         </Anchor>
       </Stack>
     </Container>

@@ -37,7 +37,7 @@ import tools.jackson.databind.json.JsonMapper;
 // solo los suyos.
 class EntrenamientoControllerTest extends ApiTest {
 
-    private static final String DATOS_INVALIDOS = "Revisá los datos: falta alguno o no es válido.";
+    private static final String DATOS_INVALIDOS = "Please check the fields: some data is missing or invalid.";
 
     private static final String DIBUJO = """
             {
@@ -424,7 +424,7 @@ class EntrenamientoControllerTest extends ApiTest {
         guardarCambio(coach, id, viejo)
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.detail").value(
-                        "Este entrenamiento se guardó desde otro lado. Recargalo para ver los últimos cambios."));
+                        "This practice was saved from another device. Reload it to see the latest changes."));
         pedir(coach, conCuerpo(post(rutaBloque(id, bloques.get(1))), Map.of("version", version - 1)))
                 .andExpect(status().isConflict());
 

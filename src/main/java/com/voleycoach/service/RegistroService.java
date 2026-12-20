@@ -43,10 +43,10 @@ import com.voleycoach.service.excepcion.RecursoNoEncontradoException;
 public class RegistroService {
 
     private static final String VERSION_VIEJA =
-            "Este registro se guardó desde otro lado. Recargalo para ver los últimos cambios.";
+            "This session log was saved from another device. Reload it to see the latest changes.";
 
     private static final String CANCELADO =
-            "Este entrenamiento está cancelado y no se puede registrar.";
+            "This practice is canceled and its session log cannot be modified.";
 
     private final EntrenamientoRepository entrenamientos;
     private final RegistroRepository registros;
@@ -141,7 +141,7 @@ public class RegistroService {
         Map<Integer, RegistroBloque> resultado = new HashMap<>();
         for (RegistroBloqueRequest pedido : pedidos) {
             if (!vistos.add(pedido.bloqueId())) {
-                throw new DatosInvalidosException("Un bloque aparece más de una vez.");
+                throw new DatosInvalidosException("A block appears more than once.");
             }
             if (delEntrenamiento.contains(pedido.bloqueId())) {
                 resultado.put(pedido.bloqueId(), new RegistroBloque(pedido.hecho(), pedido.minutosReales()));
@@ -162,7 +162,7 @@ public class RegistroService {
         Map<Integer, RegistroJugadora> resultado = new HashMap<>();
         for (RegistroJugadoraRequest pedida : pedidas) {
             if (!vistas.add(pedida.jugadoraId())) {
-                throw new DatosInvalidosException("Una jugadora aparece más de una vez.");
+                throw new DatosInvalidosException("A player appears more than once.");
             }
             if (delEquipo.contains(pedida.jugadoraId())
                     && (pedida.asistencia() != null || pedida.nota() != null)) {
@@ -222,7 +222,7 @@ public class RegistroService {
 
     private Entrenamiento buscarEntrenamiento(int usuarioId, int id) {
         return entrenamientos.findByIdAndEquipoUsuarioId(id, usuarioId)
-                .orElseThrow(() -> new RecursoNoEncontradoException("Entrenamiento no encontrado"));
+                .orElseThrow(() -> new RecursoNoEncontradoException("Practice not found"));
     }
 
     // En microsegundos, como los guarda PostgreSQL: la respuesta muestra lo

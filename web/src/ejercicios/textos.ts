@@ -1,30 +1,30 @@
 import type { Nivel, Objetivo } from './tipos'
 
 export const NOMBRES_OBJETIVO: Record<Objetivo, string> = {
-  SAQUE: 'Saque',
-  RECEPCION: 'Recepción',
-  ARMADO: 'Armado',
-  ATAQUE: 'Ataque',
-  BLOQUEO: 'Bloqueo',
-  DEFENSA: 'Defensa',
-  TRANSICION: 'Transición',
-  JUEGO: 'Juego',
-  FISICO: 'Físico',
+  SAQUE: 'Serve',
+  RECEPCION: 'Reception',
+  ARMADO: 'Setting',
+  ATAQUE: 'Attack',
+  BLOQUEO: 'Blocking',
+  DEFENSA: 'Defense',
+  TRANSICION: 'Transition',
+  JUEGO: 'Game Play',
+  FISICO: 'Conditioning',
 }
 
 export const NOMBRES_NIVEL: Record<Nivel, string> = {
-  INICIAL: 'Inicial',
-  INTERMEDIO: 'Intermedio',
-  AVANZADO: 'Avanzado',
+  INICIAL: 'Beginner',
+  INTERMEDIO: 'Intermediate',
+  AVANZADO: 'Advanced',
 }
 
 export const NOMBRES_MATERIAL: Record<string, string> = {
-  pelota: 'Pelota',
-  carrito: 'Carrito',
-  cono: 'Cono',
-  aro: 'Aro',
-  aroBasquet: 'Aro de básquet',
-  varilla: 'Varilla',
+  pelota: 'Ball',
+  carrito: 'Ball cart',
+  cono: 'Cone',
+  aro: 'Hoop',
+  aroBasquet: 'Basketball hoop',
+  varilla: 'Antenna',
   tape: 'Tape',
 }
 

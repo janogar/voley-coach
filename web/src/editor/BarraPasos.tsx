@@ -27,7 +27,7 @@ interface Props {
 }
 
 function etiquetaVelocidad(v: VelocidadReproduccion): string {
-  return `${String(v).replace('.', ',')}×`
+  return `${v}×`
 }
 
 export function BarraPasos({
@@ -63,7 +63,7 @@ export function BarraPasos({
       <Stack gap="xs">
         <Group justify="space-between" align="flex-end" wrap="wrap" gap="xs">
           <Group gap="xs" wrap="wrap">
-            <Group gap={4} role="group" aria-label="Pasos">
+            <Group gap={4} role="group" aria-label="Steps">
               {Array.from({ length: cantidadPasos }, (_, i) => {
                 const activo = i === pasoIndice
                 return (
@@ -74,19 +74,19 @@ export function BarraPasos({
                     aria-pressed={activo}
                     onClick={() => alSeleccionarPaso(i)}
                   >
-                    Paso {i + 1}
+                    Step {i + 1}
                   </Button>
                 )
               })}
             </Group>
 
             <Button size="xs" variant="default" disabled={reproduciendo} onClick={alAgregarPaso}>
-              Agregar paso
+              Add step
             </Button>
             <Button
               size="xs"
               variant="default"
-              aria-label="Mover paso a la izquierda"
+              aria-label="Move step left"
               disabled={reproduciendo || pasoIndice === 0}
               onClick={() => alMoverPaso(pasoIndice, pasoIndice - 1)}
             >
@@ -95,7 +95,7 @@ export function BarraPasos({
             <Button
               size="xs"
               variant="default"
-              aria-label="Mover paso a la derecha"
+              aria-label="Move step right"
               disabled={reproduciendo || pasoIndice >= cantidadPasos - 1}
               onClick={() => alMoverPaso(pasoIndice, pasoIndice + 1)}
             >
@@ -108,14 +108,14 @@ export function BarraPasos({
               disabled={reproduciendo || cantidadPasos <= 1}
               onClick={() => alBorrarPaso(pasoIndice)}
             >
-              Borrar paso
+              Delete step
             </Button>
           </Group>
 
           <NumberInput
             size="xs"
             w={115}
-            label="Duración (s)"
+            label="Duration (s)"
             min={DURACION_PASO_MIN_MS / 1000}
             max={DURACION_PASO_MAX_MS / 1000}
             step={0.1}
@@ -136,7 +136,7 @@ export function BarraPasos({
               disabled={cantidadPasos < 2}
               onClick={alAlternarReproduccion}
             >
-              {reproduciendo ? 'Pausar' : 'Reproducir'}
+              {reproduciendo ? 'Pause' : 'Play'}
             </Button>
             <Button
               size="xs"
@@ -144,7 +144,7 @@ export function BarraPasos({
               disabled={pasoIndice === 0}
               onClick={alPasoAnterior}
             >
-              Paso anterior
+              Previous step
             </Button>
             <Button
               size="xs"
@@ -152,7 +152,7 @@ export function BarraPasos({
               disabled={pasoIndice >= cantidadPasos - 1}
               onClick={alPasoSiguiente}
             >
-              Paso siguiente
+              Next step
             </Button>
             <Button
               size="xs"
@@ -160,15 +160,15 @@ export function BarraPasos({
               aria-pressed={repetir}
               onClick={alAlternarRepetir}
             >
-              Repetir
+              Loop
             </Button>
           </Group>
 
           <Group gap="xs" align="center">
             <Text size="xs" fw={600}>
-              Velocidad
+              Speed
             </Text>
-            <Group gap={4} role="group" aria-label="Velocidad">
+            <Group gap={4} role="group" aria-label="Speed">
               {VELOCIDADES_REPRODUCCION.map((v) => {
                 const activo = v === velocidad
                 return (

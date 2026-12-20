@@ -28,7 +28,7 @@ import {
 } from './copiaLocal'
 
 function textoBloques(cantidad: number): string {
-  return cantidad === 1 ? '1 bloque' : `${cantidad} bloques`
+  return cantidad === 1 ? '1 block' : `${cantidad} blocks`
 }
 
 interface ItemOffline {
@@ -218,12 +218,12 @@ export function VistaOffline() {
         <Group h="100%" px="md" justify="space-between" wrap="nowrap">
           <Group gap="xs" wrap="nowrap">
             <Volleyball size={20} color="var(--mantine-primary-color-filled)" aria-hidden="true" />
-            <Text fw={700}>Voley Coach</Text>
+            <Text fw={700}>Volley Coach</Text>
           </Group>
           <Group gap="sm" wrap="nowrap">
             {cantidadPendientes > 0 && (
               <Badge variant="light" color={cantidadConflictos > 0 ? 'red' : 'yellow'} role="status">
-                Cambios sin enviar
+                Unsynced changes
               </Badge>
             )}
             <Badge
@@ -232,14 +232,14 @@ export function VistaOffline() {
               leftSection={<WifiOff size={14} aria-hidden="true" />}
               role="status"
             >
-              Sin conexión
+              Offline
             </Badge>
             <Button
               variant="default"
               leftSection={<LogOut size={16} aria-hidden="true" />}
               onClick={() => void manejarCerrarSesion()}
             >
-              Cerrar sesión
+              Sign out
             </Button>
           </Group>
         </Group>
@@ -247,11 +247,11 @@ export function VistaOffline() {
       <AppShell.Main>
         <Container size="md" py="sm">
           <Stack gap="md">
-            <Alert color="orange" title="Estás sin conexión">
+            <Alert color="orange" title="You are offline">
               <Stack gap="sm" align="flex-start">
                 <Text size="sm">
-                  Solo podés ver los entrenamientos descargados, abrirlos en modo cancha y cargar su registro.
-                  Para crear o editar ejercicios, equipos o planes necesitás conexión a internet.
+                  You can only view downloaded practices, open them in Court Mode, and fill in their session log.
+                  An internet connection is required to create or edit drills, teams, or plans.
                 </Text>
                 <Button
                   variant="light"
@@ -260,7 +260,7 @@ export function VistaOffline() {
                   loading={reintentando}
                   onClick={() => void manejarReintento()}
                 >
-                  Reintentar conexión
+                  Retry connection
                 </Button>
               </Stack>
             </Alert>
@@ -272,13 +272,13 @@ export function VistaOffline() {
             )}
 
             <Title order={1} size="h2">
-              Entrenamientos descargados
+              Downloaded practices
             </Title>
 
             {items === null ? (
-              <Loader aria-label="Cargando entrenamientos" />
+              <Loader aria-label="Loading practices" />
             ) : items.length === 0 ? (
-              <Text>No hay entrenamientos descargados para los próximos 14 días.</Text>
+              <Text>No practices downloaded for the next 14 days.</Text>
             ) : (
               <Stack gap="sm">
                 {items.map((item) => (
@@ -291,16 +291,16 @@ export function VistaOffline() {
                           </Text>
                           {item.estado === 'REALIZADO' && (
                             <Badge color="green" variant="light">
-                              Realizado
+                              Completed
                             </Badge>
                           )}
                           {item.enConflicto ? (
                             <Badge color="red" variant="light">
-                              En conflicto
+                              Conflict
                             </Badge>
                           ) : item.tienePendiente ? (
                             <Badge color="yellow" variant="light">
-                              Pendiente de envío
+                              Pending sync
                             </Badge>
                           ) : null}
                         </Group>
@@ -324,7 +324,7 @@ export function VistaOffline() {
                             size="sm"
                             leftSection={<Play size={16} aria-hidden="true" />}
                           >
-                            Abrir en la cancha
+                            Open Court Mode
                           </Button>
                         )}
                         <Button
@@ -334,7 +334,7 @@ export function VistaOffline() {
                           size="sm"
                           leftSection={<ClipboardCheck size={16} aria-hidden="true" />}
                         >
-                          Abrir registro
+                          Open Log
                         </Button>
                       </Group>
                     </Group>
@@ -351,17 +351,17 @@ export function VistaOffline() {
         onClose={() => {
           if (!saliendo) setConfirmarSalida(false)
         }}
-        title="Cerrar sesión con cambios sin enviar"
+        title="Sign out with unsynced changes"
         transitionProps={{ duration: 0 }}
       >
         <Stack>
-          <Text>Tenés cambios sin enviar en este dispositivo. Si cerrás sesión ahora, esos cambios se van a perder.</Text>
+          <Text>You have unsynced changes on this device. If you sign out now, those changes will be lost.</Text>
           <Group justify="flex-end">
             <Button variant="default" disabled={saliendo} onClick={() => setConfirmarSalida(false)}>
-              Cancelar
+              Cancel
             </Button>
             <Button color="red" loading={saliendo} onClick={() => void confirmarYCerrarSesion()}>
-              Cerrar sesión igual
+              Sign out anyway
             </Button>
           </Group>
         </Stack>

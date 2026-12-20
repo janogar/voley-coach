@@ -30,7 +30,7 @@ export function FormularioEquipo({ equipo, alCerrar, alGuardar, alFallar }: Prop
   async function enviar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault()
     if (nombre.trim() === '') {
-      setError('El nombre es obligatorio')
+      setError('Name is required')
       return
     }
     const datos: DatosEquipo = {
@@ -59,26 +59,26 @@ export function FormularioEquipo({ equipo, alCerrar, alGuardar, alFallar }: Prop
     <Modal
       opened
       onClose={alCerrar}
-      title={equipo === null ? 'Nuevo equipo' : 'Editar equipo'}
+      title={equipo === null ? 'New team' : 'Edit team'}
       transitionProps={{ duration: 0 }}
     >
       <form onSubmit={enviar}>
         <Stack>
           <TextInput
-            label="Nombre"
+            label="Name"
             required
             maxLength={100}
             value={nombre}
             onChange={(e) => setNombre(e.currentTarget.value)}
           />
           <TextInput
-            label="Categoría"
+            label="Division"
             maxLength={50}
             value={categoria}
             onChange={(e) => setCategoria(e.currentTarget.value)}
           />
           <TextInput
-            label="Temporada"
+            label="Season"
             maxLength={20}
             value={temporada}
             onChange={(e) => setTemporada(e.currentTarget.value)}
@@ -90,10 +90,10 @@ export function FormularioEquipo({ equipo, alCerrar, alGuardar, alFallar }: Prop
           )}
           <Group justify="flex-end">
             <Button variant="default" onClick={alCerrar}>
-              Cancelar
+              Cancel
             </Button>
             <Button type="submit" loading={enviando}>
-              Guardar
+              Save
             </Button>
           </Group>
         </Stack>

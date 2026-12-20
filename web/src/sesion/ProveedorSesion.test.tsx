@@ -53,7 +53,7 @@ function resumenPrueba(parcial: Partial<EntrenamientoResumen> & { id: number }):
     equipoNombre: 'Sub 16',
     fecha: hoy(),
     hora: '18:00',
-    objetivo: 'Saque',
+    objetivo: 'Serve',
     estado: 'PLANIFICADO',
     version: 1,
     creadoEn: '2026-12-01T10:00:00Z',
@@ -91,7 +91,7 @@ function bloqueLibrePrueba(id: number, titulo: string): Bloque {
     tipo: 'LIBRE',
     titulo,
     duracionMinutos: 15,
-    notas: 'Notas de prueba',
+    notas: 'Notes de prueba',
     ejercicioId: null,
     ejercicio: null,
     asignaciones: [],
@@ -188,9 +188,9 @@ describe('ProveedorSesion', () => {
 
     const router = montar()
 
-    expect(await screen.findByRole('button', { name: 'Entrar' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Sign in' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/login')
-    expect(screen.queryByText('Tu sesión terminó, volvé a entrar')).not.toBeInTheDocument()
+    expect(screen.queryByText('Your session expired. Please sign in again.')).not.toBeInTheDocument()
   })
 
   it('sin red avisa, no va al login y "Reintentar" recupera la sesión', async () => {
@@ -201,11 +201,11 @@ describe('ProveedorSesion', () => {
 
     const router = montar()
 
-    expect(await screen.findByText('No se pudo conectar con el servidor')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Entrar' })).not.toBeInTheDocument()
+    expect(await screen.findByText('Could not connect to the server')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Sign in' })).not.toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
 
     expect(await screen.findByText('Página privada')).toBeInTheDocument()
   })
@@ -221,9 +221,9 @@ describe('ProveedorSesion', () => {
 
     expect(await screen.findByText('Servidor en mantenimiento')).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/')
-    expect(screen.queryByRole('button', { name: 'Entrar' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Sign in' })).not.toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
 
     expect(await screen.findByText('Página privada')).toBeInTheDocument()
   })
@@ -237,7 +237,7 @@ describe('ProveedorSesion', () => {
     montar()
     fireEvent.click(await screen.findByRole('button', { name: 'Pedir datos' }))
 
-    expect(await screen.findByText('Tu sesión terminó, volvé a entrar')).toBeInTheDocument()
+    expect(await screen.findByText('Your session expired. Please sign in again.')).toBeInTheDocument()
     await waitFor(() => expect(obtenerToken()).toBeNull())
   })
 
@@ -263,7 +263,7 @@ describe('ProveedorSesion', () => {
     montar('/', true)
 
     expect(await screen.findByText('Página privada')).toBeInTheDocument()
-    expect(await screen.findByRole('status')).toHaveTextContent('Listo para usar sin internet')
+    expect(await screen.findByRole('status')).toHaveTextContent('Ready to use offline')
     expect((await leerEntrenamientosLocales(1)).map((e) => e.id)).toEqual([10])
   })
 
@@ -281,10 +281,10 @@ describe('ProveedorSesion', () => {
     montar('/', true)
     await waitFor(async () => expect(await leerEntrenamientosLocales(1)).toHaveLength(1))
     await act(() => new Promise((r) => setTimeout(r, 20)))
-    expect(screen.queryByText('Listo para usar sin internet')).not.toBeInTheDocument()
+    expect(screen.queryByText('Ready to use offline')).not.toBeInTheDocument()
 
     await act(async () => activar())
-    expect(await screen.findByText('Listo para usar sin internet')).toBeInTheDocument()
+    expect(await screen.findByText('Ready to use offline')).toBeInTheDocument()
   })
 
   it('si el navegador no tiene service workers, descarga los entrenamientos pero no muestra el aviso', async () => {
@@ -301,7 +301,7 @@ describe('ProveedorSesion', () => {
     await waitFor(async () => expect(await leerEntrenamientosLocales(1)).toHaveLength(1))
     await act(() => new Promise((r) => setTimeout(r, 20)))
     expect(screen.getByText('Página privada')).toBeInTheDocument()
-    expect(screen.queryByText('Listo para usar sin internet')).not.toBeInTheDocument()
+    expect(screen.queryByText('Ready to use offline')).not.toBeInTheDocument()
   })
 
   it('actualiza la copia al volver a la app (visibilitychange/focus) y al recuperar la red (online)', async () => {
@@ -321,7 +321,7 @@ describe('ProveedorSesion', () => {
     })
 
     montar('/', true)
-    await screen.findByText('Listo para usar sin internet')
+    await screen.findByText('Ready to use offline')
     expect((await leerEntrenamientosLocales(1)).map((e) => e.id)).toEqual([10])
 
     // visibilitychange a hidden no dispara descarga.
@@ -357,7 +357,7 @@ describe('ProveedorSesion', () => {
     })
 
     const router = montar('/', true)
-    await screen.findByText('Listo para usar sin internet')
+    await screen.findByText('Ready to use offline')
     await guardarRegistroPendiente(1, 10, {
       notaGeneral: 'Sin enviar',
       realizado: true,
@@ -366,23 +366,23 @@ describe('ProveedorSesion', () => {
       jugadoras: [],
     })
 
-    fireEvent.click(screen.getByRole('button', { name: 'Menú del usuario' }))
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Cerrar sesión' }))
+    fireEvent.click(screen.getByRole('button', { name: 'User menu' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Sign out' }))
 
-    const modal = await screen.findByRole('dialog', { name: 'Cerrar sesión con cambios sin enviar' })
-    expect(modal).toHaveTextContent('se van a perder')
-    fireEvent.click(within(modal).getByRole('button', { name: 'Cancelar' }))
+    const modal = await screen.findByRole('dialog', { name: 'Sign out with unsynced changes' })
+    expect(modal).toHaveTextContent('will be lost')
+    fireEvent.click(within(modal).getByRole('button', { name: 'Cancel' }))
     await waitFor(() =>
-      expect(screen.queryByRole('dialog', { name: 'Cerrar sesión con cambios sin enviar' })).not.toBeInTheDocument(),
+      expect(screen.queryByRole('dialog', { name: 'Sign out with unsynced changes' })).not.toBeInTheDocument(),
     )
     expect(await leerRegistrosPendientes(1)).toHaveLength(1)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Menú del usuario' }))
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Cerrar sesión' }))
-    const modalConfirm = await screen.findByRole('dialog', { name: 'Cerrar sesión con cambios sin enviar' })
-    fireEvent.click(within(modalConfirm).getByRole('button', { name: 'Cerrar sesión igual' }))
+    fireEvent.click(screen.getByRole('button', { name: 'User menu' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Sign out' }))
+    const modalConfirm = await screen.findByRole('dialog', { name: 'Sign out with unsynced changes' })
+    fireEvent.click(within(modalConfirm).getByRole('button', { name: 'Sign out anyway' }))
 
-    expect(await screen.findByRole('button', { name: 'Entrar' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Sign in' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/login')
     expect(await leerEstadoCopiaLocal()).toBeNull()
     expect(await leerEntrenamientosLocales()).toEqual([])
@@ -407,7 +407,7 @@ describe('ProveedorSesion', () => {
 
     const router = montar('/')
 
-    expect(await screen.findByRole('button', { name: 'Entrar' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Sign in' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/login')
     expect(pedidos.map((p) => p.ruta)).toEqual(['/api/auth/logout'])
     expect(hayLogoutPendiente()).toBe(false)
@@ -424,7 +424,7 @@ describe('ProveedorSesion', () => {
 
     const router = montar('/')
 
-    expect(await screen.findByRole('button', { name: 'Entrar' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Sign in' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/login')
     expect(pedidos.map((p) => p.ruta)).toEqual(['/api/auth/logout'])
     expect(hayLogoutPendiente()).toBe(true)
@@ -444,7 +444,7 @@ describe('ProveedorSesion', () => {
     })
 
     montar('/', true)
-    await screen.findByText('Listo para usar sin internet')
+    await screen.findByText('Ready to use offline')
     await guardarRegistroPendiente(1, 10, {
       notaGeneral: 'De usuario 1',
       realizado: true,
@@ -454,7 +454,7 @@ describe('ProveedorSesion', () => {
     })
 
     fireEvent.click(screen.getByRole('button', { name: 'Pedir datos' }))
-    expect(await screen.findByText('Tu sesión terminó, volvé a entrar')).toBeInTheDocument()
+    expect(await screen.findByText('Your session expired. Please sign in again.')).toBeInTheDocument()
     await waitFor(async () => expect(await leerEstadoCopiaLocal(1)).toBeNull())
     expect(await leerEntrenamientosLocales(1)).toEqual([])
     expect(await leerRegistrosPendientes(1)).toEqual([])
@@ -465,10 +465,10 @@ describe('ProveedorSesion', () => {
       [RUTA_VENTANA()]: json([]),
     })
     fireEvent.change(screen.getByLabelText(/^Email/), { target: { value: 'otro@ejemplo.com' } })
-    fireEvent.change(screen.getByLabelText(/^Contraseña/, { selector: 'input' }), {
+    fireEvent.change(screen.getByLabelText(/^Password/, { selector: 'input' }), {
       target: { value: 'clave-larga-1' },
     })
-    fireEvent.click(screen.getByRole('button', { name: 'Entrar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
 
     await screen.findByText('Página privada')
     await waitFor(async () => expect((await leerEstadoCopiaLocal())?.usuarioId).toBe(2))
@@ -490,8 +490,8 @@ describe('ProveedorSesion', () => {
   })
 
   it('sin red con copia local visible entra sin contraseña a los entrenamientos descargados y permite abrir modo cancha sin pedidos extra', async () => {
-    const e1 = resumenPrueba({ id: 10, equipoNombre: 'Sub 16', fecha: hoy(), hora: '19:00', objetivo: 'Defensa' })
-    const e2 = resumenPrueba({ id: 11, equipoNombre: 'Primera', fecha: hoy(), hora: '17:00', objetivo: 'Saque' })
+    const e1 = resumenPrueba({ id: 10, equipoNombre: 'Sub 16', fecha: hoy(), hora: '19:00', objetivo: 'Defense' })
+    const e2 = resumenPrueba({ id: 11, equipoNombre: 'Primera', fecha: hoy(), hora: '17:00', objetivo: 'Serve' })
     await guardarCopiaLocal(1, [
       completoPrueba(e1, [bloqueLibrePrueba(1, 'Charla final')]),
       completoPrueba(e2, [bloqueLibrePrueba(2, 'Entrada en calor')]),
@@ -500,14 +500,14 @@ describe('ProveedorSesion', () => {
 
     const router = montar('/')
 
-    expect(await screen.findByRole('heading', { name: 'Entrenamientos descargados' })).toBeInTheDocument()
-    expect(screen.getByRole('status')).toHaveTextContent('Sin conexión')
-    expect(screen.getByText('Estás sin conexión')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Entrar' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Reintentar' })).not.toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Downloaded practices' })).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('Offline')
+    expect(screen.getByText('You are offline')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Sign in' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument()
 
     // Ordenados por fecha y hora: Primera (17:00) antes que Sub 16 (19:00).
-    const botonesCancha = await screen.findAllByRole('link', { name: 'Abrir en la cancha' })
+    const botonesCancha = await screen.findAllByRole('link', { name: 'Open Court Mode' })
     expect(botonesCancha).toHaveLength(2)
     expect(botonesCancha[0]).toHaveAttribute('href', '/entrenamientos/11/cancha')
     expect(botonesCancha[1]).toHaveAttribute('href', '/entrenamientos/10/cancha')
@@ -526,7 +526,7 @@ describe('ProveedorSesion', () => {
 
     montar('/')
 
-    expect(await screen.findByRole('heading', { name: 'Entrenamientos descargados' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Downloaded practices' })).toBeInTheDocument()
     expect(await screen.findByText('Sub 18')).toBeInTheDocument()
   })
 
@@ -538,10 +538,10 @@ describe('ProveedorSesion', () => {
 
     montar('/')
 
-    expect(await screen.findByText('No se pudo conectar con el servidor')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Reintentar' })).toBeInTheDocument()
+    expect(await screen.findByText('Could not connect to the server')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument()
     expect(screen.queryByText('Sub 16 Secreto')).not.toBeInTheDocument()
-    expect(screen.queryByText('Entrenamientos descargados')).not.toBeInTheDocument()
+    expect(screen.queryByText('Downloaded practices')).not.toBeInTheDocument()
   })
 
   it('con error 503 del servidor aunque haya copia local visible no entra en modo sin conexión', async () => {
@@ -554,8 +554,8 @@ describe('ProveedorSesion', () => {
     montar('/')
 
     expect(await screen.findByText('Servidor en mantenimiento')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Reintentar' })).toBeInTheDocument()
-    expect(screen.queryByText('Entrenamientos descargados')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument()
+    expect(screen.queryByText('Downloaded practices')).not.toBeInTheDocument()
   })
 
   it.each(['/calendario', '/ejercicios', '/ejercicios/1', '/equipos', '/equipos/1', '/entrenamientos/10', '/cambiar-password'])(
@@ -567,7 +567,7 @@ describe('ProveedorSesion', () => {
 
       const router = montar(ruta)
 
-      expect(await screen.findByRole('heading', { name: 'Entrenamientos descargados' })).toBeInTheDocument()
+      expect(await screen.findByRole('heading', { name: 'Downloaded practices' })).toBeInTheDocument()
       expect(router.state.location.pathname).toBe('/')
       expect(screen.queryByText(/Página /)).not.toBeInTheDocument()
       expect(screen.queryByText('Pantalla de cambio')).not.toBeInTheDocument()
@@ -586,11 +586,11 @@ describe('ProveedorSesion', () => {
     })
 
     const router = montar('/')
-    await screen.findByRole('heading', { name: 'Entrenamientos descargados' })
+    await screen.findByRole('heading', { name: 'Downloaded practices' })
 
-    fireEvent.click(screen.getByRole('button', { name: 'Cerrar sesión' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Sign out' }))
 
-    expect(await screen.findByRole('button', { name: 'Entrar' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Sign in' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/login')
     expect(await leerEstadoCopiaLocal()).toBeNull()
     expect(await leerEntrenamientosLocales()).toEqual([])
@@ -615,15 +615,15 @@ describe('ProveedorSesion', () => {
     })
 
     montar('/', true)
-    await screen.findByRole('heading', { name: 'Entrenamientos descargados' })
+    await screen.findByRole('heading', { name: 'Downloaded practices' })
 
-    fireEvent.click(screen.getByRole('button', { name: 'Reintentar conexión' }))
-    expect(await screen.findByText('No se pudo conectar con el servidor')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Retry connection' }))
+    expect(await screen.findByText('Could not connect to the server')).toBeInTheDocument()
 
     redCaida = false
-    fireEvent.click(screen.getByRole('button', { name: 'Reintentar conexión' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Retry connection' }))
     expect(await screen.findByText('Página privada')).toBeInTheDocument()
-    expect(await screen.findByText('Listo para usar sin internet')).toBeInTheDocument()
+    expect(await screen.findByText('Ready to use offline')).toBeInTheDocument()
   })
 
   it('en modo sin conexión recupera la sesión automáticamente con el evento online y ante 401 oculta la copia y va al login', async () => {
@@ -635,12 +635,12 @@ describe('ProveedorSesion', () => {
     })
 
     const router = montar('/')
-    await screen.findByRole('heading', { name: 'Entrenamientos descargados' })
+    await screen.findByRole('heading', { name: 'Downloaded practices' })
 
     respuesta = '401'
     window.dispatchEvent(new Event('online'))
 
-    expect(await screen.findByText('Tu sesión terminó, volvé a entrar')).toBeInTheDocument()
+    expect(await screen.findByText('Your session expired. Please sign in again.')).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/login')
     await waitFor(async () => expect(await leerEstadoCopiaLocal(1)).toBeNull())
   })
@@ -657,7 +657,7 @@ describe('ProveedorSesion', () => {
     })
 
     montar('/', true)
-    await screen.findByRole('heading', { name: 'Entrenamientos descargados' })
+    await screen.findByRole('heading', { name: 'Downloaded practices' })
 
     redCaida = false
     window.dispatchEvent(new Event('online'))
@@ -687,11 +687,11 @@ describe('ProveedorSesion', () => {
     })
 
     const router = montar('/entrenamientos/10/registro')
-    expect(await screen.findByRole('heading', { level: 1, name: 'Registro — Sub 16' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Session Log — Sub 16' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/entrenamientos/10/registro')
 
-    fireEvent.change(screen.getByLabelText('Nota general'), { target: { value: 'Tomada offline' } })
-    expect(await screen.findByRole('status')).toHaveTextContent('Guardado en este dispositivo')
+    fireEvent.change(screen.getByLabelText('General note'), { target: { value: 'Tomada offline' } })
+    expect(await screen.findByRole('status')).toHaveTextContent('Saved on this device')
     await waitFor(async () => expect((await leerRegistroPendiente(10, 1))?.cuerpo.notaGeneral).toBe('Tomada offline'))
 
     redCaida = false
@@ -699,7 +699,7 @@ describe('ProveedorSesion', () => {
 
     await waitFor(() => expect(pedidos.some((p) => p.metodo === 'PUT' && p.ruta === '/api/entrenamientos/10/registro')).toBe(true))
     await waitFor(async () => expect(await leerRegistroPendiente(10, 1)).toBeNull())
-    expect(await screen.findByRole('status')).toHaveTextContent('Guardado')
+    expect(await screen.findByRole('status')).toHaveTextContent('Saved')
   })
 
   it('al reconectar y recibir 409 en segundo plano muestra "Cambios sin enviar" y el enlace al conflicto en Marco', async () => {
@@ -721,16 +721,16 @@ describe('ProveedorSesion', () => {
     })
 
     montar('/', true)
-    expect(await screen.findByRole('heading', { name: 'Entrenamientos descargados' })).toBeInTheDocument()
-    expect(await screen.findByText('Cambios sin enviar')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Downloaded practices' })).toBeInTheDocument()
+    expect(await screen.findByText('Unsynced changes')).toBeInTheDocument()
 
     redCaida = false
     window.dispatchEvent(new Event('online'))
 
     expect(await screen.findByText('Página privada')).toBeInTheDocument()
-    expect(await screen.findByText('Cambios sin enviar')).toBeInTheDocument()
+    expect(await screen.findByText('Unsynced changes')).toBeInTheDocument()
     const alerta = await screen.findByRole('alert')
-    expect(alerta).toHaveTextContent('Otro dispositivo guardó un registro')
+    expect(alerta).toHaveTextContent('Another device saved a session log')
     expect(within(alerta).getByRole('link', { name: /Sub 16/ })).toHaveAttribute('href', '/entrenamientos/10/registro')
   })
 })

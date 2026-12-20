@@ -26,7 +26,7 @@ import jakarta.persistence.EntityManager;
 // del administrador.
 class BloqueoControllerTest extends ApiTest {
 
-    private static final String DETALLE_LOGIN_FALLIDO = "Email o contraseña incorrectos";
+    private static final String DETALLE_LOGIN_FALLIDO = "Incorrect email or password";
 
     @Autowired
     JdbcTemplate jdbc;
@@ -218,7 +218,7 @@ class BloqueoControllerTest extends ApiTest {
 
         accion(admin, admin.getId(), "bloquear")
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.detail").value("No podés bloquearte a vos mismo."));
+                .andExpect(jsonPath("$.detail").value("You cannot lock yourself."));
 
         assertThat(bloqueoManual(admin.getId())).isFalse();
         login(admin.getEmail(), PASSWORD).andExpect(status().isOk());
