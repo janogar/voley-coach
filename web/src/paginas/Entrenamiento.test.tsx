@@ -114,7 +114,16 @@ function ejercicioResumen(datos: Record<string, unknown> = {}) {
 }
 
 const BIBLIOTECA = [
-  ejercicioResumen(),
+  ejercicioResumen({
+    miniatura: {
+      version: 1,
+      elementos: [{ id: 'p1', tipo: 'pelota' }],
+      pasos: [
+        { posiciones: { p1: { x: 2, y: 0 } } },
+        { posiciones: { p1: { x: 6, y: 15, recorrido: 'saque' } } },
+      ],
+    },
+  }),
   ejercicioResumen({ id: 6, nombre: 'Recepción en W', objetivo: 'RECEPCION', duracionMinutos: null, materiales: [] }),
 ]
 
@@ -346,6 +355,12 @@ describe('Entrenamiento', () => {
     const ventana = await abrirBiblioteca()
     expect(ventana.getByRole('button', { name: 'Agregar Saque' })).toBeInTheDocument()
     expect(ventana.getByRole('button', { name: 'Agregar Recepción en W' })).toBeInTheDocument()
+
+    const miniaturaSaque = ventana.getByRole('img', { name: 'Cancha de Saque' })
+    expect(miniaturaSaque.querySelector('[data-elemento="p1"]')).not.toBeNull()
+    expect(miniaturaSaque.querySelector('[data-trayectoria="p1"]')).toHaveAttribute('data-recorrido', 'saque')
+    const miniaturaRecepcion = ventana.getByRole('img', { name: 'Cancha de Recepción en W' })
+    expect(miniaturaRecepcion.querySelectorAll('[data-elemento]')).toHaveLength(0)
 
     cambiar('Buscar', 'recepcion', ventana)
     expect(ventana.queryByRole('button', { name: 'Agregar Saque' })).not.toBeInTheDocument()

@@ -1,8 +1,9 @@
-import { Alert, Badge, Button, Card, Chip, Group, Loader, Modal, NativeSelect, NumberInput, Stack, Text, TextInput, Title } from '@mantine/core'
+import { Alert, Badge, Box, Button, Card, Chip, Group, Loader, Modal, NativeSelect, NumberInput, Stack, Text, TextInput, Title } from '@mantine/core'
 import { useEffect, useMemo, useState } from 'react'
 
 import { pedir } from '../api/cliente'
 import { detalleDe } from '../api/errores'
+import { MiniaturaCancha } from '../editor/MiniaturaCancha'
 import { type Filtros, filtrar, SIN_FILTROS } from '../ejercicios/filtrar'
 import {
   MATERIALES,
@@ -119,21 +120,29 @@ export function ElegirEjercicio({ alElegir, alCerrar }: Props) {
 
         {visibles.map((e) => (
           <Card key={e.id} withBorder>
-            <Group justify="space-between" align="flex-start" wrap="nowrap">
-              <Stack gap="xs">
-                <Title order={3} size="h4">
-                  {e.nombre}
-                </Title>
-                <Group gap="xs">
-                  <Badge>{NOMBRES_OBJETIVO[e.objetivo]}</Badge>
-                  <Badge variant="outline">{NOMBRES_NIVEL[e.nivel]}</Badge>
-                </Group>
-                <Text size="sm">{e.cantidadJugadoras === 1 ? '1 jugadora' : `${e.cantidadJugadoras} jugadoras`}</Text>
-                <Text size="sm">
-                  {e.materiales.length === 0 ? 'Sin materiales' : e.materiales.map(nombreDeMaterial).join(', ')}
-                </Text>
-                {e.duracionMinutos !== null && <Text size="sm">{e.duracionMinutos} min</Text>}
-              </Stack>
+            <Group justify="space-between" align="flex-start" wrap="wrap" gap="md">
+              <Group align="flex-start" wrap="wrap" gap="md" style={{ flex: 1, minWidth: 0 }}>
+                <Box
+                  w={{ base: '100%', xs: 168 }}
+                  style={{ flexShrink: 0, borderRadius: 'var(--mantine-radius-sm)', overflow: 'hidden' }}
+                >
+                  <MiniaturaCancha dibujo={e.miniatura} etiqueta={`Cancha de ${e.nombre}`} />
+                </Box>
+                <Stack gap="xs" style={{ minWidth: 0 }}>
+                  <Title order={3} size="h4">
+                    {e.nombre}
+                  </Title>
+                  <Group gap="xs">
+                    <Badge>{NOMBRES_OBJETIVO[e.objetivo]}</Badge>
+                    <Badge variant="outline">{NOMBRES_NIVEL[e.nivel]}</Badge>
+                  </Group>
+                  <Text size="sm">{e.cantidadJugadoras === 1 ? '1 jugadora' : `${e.cantidadJugadoras} jugadoras`}</Text>
+                  <Text size="sm">
+                    {e.materiales.length === 0 ? 'Sin materiales' : e.materiales.map(nombreDeMaterial).join(', ')}
+                  </Text>
+                  {e.duracionMinutos !== null && <Text size="sm">{e.duracionMinutos} min</Text>}
+                </Stack>
+              </Group>
               <Button size="xs" aria-label={`Agregar ${e.nombre}`} onClick={() => alElegir(e)}>
                 Agregar
               </Button>

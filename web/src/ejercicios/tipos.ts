@@ -11,7 +11,7 @@ export type Objetivo =
 
 export type Nivel = 'INICIAL' | 'INTERMEDIO' | 'AVANZADO'
 
-/** Un ejercicio como lo devuelve la lista (sin el dibujo). */
+/** Un ejercicio como lo devuelve la lista (sin el dibujo completo, con su miniatura). */
 export interface EjercicioResumen {
   id: number
   nombre: string
@@ -25,6 +25,7 @@ export interface EjercicioResumen {
   version: number
   creadoEn: string
   actualizadoEn: string
+  miniatura?: unknown
 }
 
 /** Lo que se manda al crear o editar un ejercicio (sin dibujo). */

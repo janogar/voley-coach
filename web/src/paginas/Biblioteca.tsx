@@ -22,6 +22,7 @@ import { Link } from 'react-router'
 
 import { pedir } from '../api/cliente'
 import { detalleDe } from '../api/errores'
+import { MiniaturaCancha } from '../editor/MiniaturaCancha'
 import { FormularioEjercicio } from '../ejercicios/FormularioEjercicio'
 import { type Filtros, filtrar, SIN_FILTROS } from '../ejercicios/filtrar'
 import {
@@ -189,7 +190,10 @@ export function Biblioteca() {
           <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }}>
             {visibles.map((e) => (
               <Card key={e.id} withBorder>
-                <Stack gap="xs">
+                <Card.Section withBorder>
+                  <MiniaturaCancha dibujo={e.miniatura} etiqueta={`Cancha de ${e.nombre}`} />
+                </Card.Section>
+                <Stack gap="xs" mt="sm">
                   <Title order={3} size="h4">
                     {e.nombre}
                   </Title>
