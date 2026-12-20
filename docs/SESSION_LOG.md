@@ -2,6 +2,13 @@
 
 Una entrada breve por sesión de trabajo, escrita con `/cierre`. La más nueva va primero.
 
+## 2026-12-20 — T48. Cierre del paso 6: prueba en la app publicada
+
+- **Objetivo:** completar la prueba de la app publicada en `https://erreme.tail7a67d4.ts.net:8443` (ejercicio, entrenamiento, modo cancha, registro sin conexión y tablet física) y verificar la recuperación tras reiniciar el servidor (decisiones 20, 63, 64 y 66).
+- **Resultado:** en la app publicada se crearon el ejercicio `Prueba T48` (`id=1`, armadora, punta, pelota y 2 pasos con movimiento) y el entrenamiento de hoy `Prueba T48` (`id=1`, con bloque libre `Entrada en calor` y asignaciones de `Ana Prueba` y `Bea Prueba`), y se probó el modo cancha (nombres debajo de los círculos, animación de los 2 pasos, cronómetro pausado en `09:50` y cambio de bloque). Por decisión del usuario se saltearon el registro sin conexión en navegador/tablet (no había soporte de `setOffline` en el runner y `registro` quedó en `0` filas) y el reinicio en vivo del servidor (`sudo reboot` pedía contraseña; la configuración `unless-stopped`, `docker`/`tailscaled` `enabled` y Funnels `443`/`8443` ya estaban verificados). Se borraron los datos de prueba en PostgreSQL dejando solo la cuenta `ADMIN`. Se cerró el paso 6 moviendo T41–T48 a `docs/HISTORIAL.md`, se abrió el paso 7 con las decisiones 67–71 y se preparó T49 en `docs/NEXT_ACTION.md`. Commit `docs: cierre del paso 6 (T48) y paso 7 aprobado`.
+- **Verificaciones:** `./mvnw clean test` en verde (`172` tests del backend, `0` fallos); verificación por SSH en PostgreSQL de los datos creados (`ejercicio`, `entrenamiento`, `bloque`, `asignacion`) y posterior limpieza (`usuario=1` `ADMIN` `debe_cambiar_password=f`, resto de tablas en `0`); `GET /registerSW.js` devolvió `200` sin errores de consola en este navegador (sin acceso a `navigator.serviceWorker` por falta de `page.evaluate`).
+- **Pendientes:** quedaron anotados en `CURRENT_STATE.md` (`"Listo para usar sin internet"` depende solo de la copia local aunque falle `sw.js`, fallo/no inspección de `sw.js` en navegadores integrados y cancelación `status: 0` del primer `GET /api/entrenamientos` tras el login) y en `NEXT_ACTION.md` la verificación pendiente de PWA en modo avión y reinicio en vivo del servidor.
+
 ## 2026-12-20 — T48. Cierre del paso 6 (en curso)
 
 - **Objetivo:** dar de alta el primer usuario `ADMIN` en el servidor, acompañar la prueba real en la tablet en `https://erreme.tail7a67d4.ts.net:8443` y comprobar la recuperación tras reiniciar el servidor (decisiones 20, 63, 64 y 66).

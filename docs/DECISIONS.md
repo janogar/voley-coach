@@ -99,3 +99,11 @@ Documentos relacionados: `diseno.md` (cómo es la app), `PROJECT_MAP.md` (dónde
 64. **Puerto público.** Completa la 20: el 8443 de Tailscale Funnel, o el 10000 si está ocupado. Aprobada el 2026-12-19.
 65. **Sin copias de seguridad.** No se hacen copias de la base, ni periódicas ni antes de actualizar. Si falla el disco o se dañan los datos, se pierde todo. Aprobada el 2026-12-19.
 66. **Datos iniciales.** La base del servidor empieza vacía; no se pasan los datos de la Mac. Aprobada el 2026-12-19.
+
+## Aspecto
+
+67. **Dirección visual.** La app se moderniza con los ejercicios dibujados como protagonistas: cada uno muestra su cancha en miniatura en el inicio, la biblioteca y el armado. Se renuevan los colores, la tipografía y los íconos, y en la tablet el menú pasa abajo. Se hace por partes. Aprobada el 2026-12-20.
+68. **Miniatura de un ejercicio.** Muestra las posiciones iniciales y las flechas del primer movimiento. Aprobada el 2026-12-20.
+69. **Colores de la cancha.** Quedan los actuales, arena y verde claro, para que se distingan los conos naranjas y las líneas de saque. El verde azulado es para los botones y el menú. Aprobada el 2026-12-20.
+70. **Modo oscuro.** Sigue automático según el dispositivo, con los colores nuevos adaptados. Aprobada el 2026-12-20.
+71. **Posición del menú.** En pantallas de menos de 1200 px de ancho va abajo, también en una ventana angosta en la PC; desde 1200 px, al costado. Aprobada el 2026-12-20.

@@ -79,6 +79,23 @@ No hicieron falta librerías nuevas.
 
 **Quedó para después:** historial y porcentaje de asistencia por jugadora, aviso de entrenamientos pasados sin registrar y minutos de llegada tarde (sin paso asignado); publicación en el servidor y copias de seguridad (paso 6).
 
+### Paso 6. Publicación en el servidor
+
+Aprobadas el 2026-12-19, con las decisiones 61 a 66.
+
+- [x] **T41.** Definir las tareas del paso 6. Hecho: decisiones 61 a 66 y lista de tareas del paso 6 (T41 a T48) aprobadas el 2026-12-19.
+- [x] **T42.** Límite de intentos en el cambio de contraseña (decisión 61). Hecho: `PasswordService.cambiar` suma al mismo contador que el login vía `BloqueoService` con `noRollbackFor = DatosInvalidosException.class`, bloquea por 15 minutos con 403 al llegar a 5 errores seguidos sin cerrar sesiones abiertas y reinicia el contador al cambiar bien; 6 tests nuevos de integración, commit real y concurrencia.
+- [x] **T43.** Borrado diario de los refresh tokens vencidos o revocados (decisión 62). Hecho: `@EnableScheduling` en `VoleyCoachApplication`, consulta única `borrarVencidosORevocados` en `RefreshTokenRepository` y método `limpiarVencidosORevocados()` programado a las 04:00 `America/Argentina/Buenos_Aires` en `RefreshTokenService`, conservando los vigentes y los reemplazados todavía vigentes sin revocar (decisión 19); 3 tests nuevos en `RefreshTokenServiceTest`.
+- [x] **T44.** Imagen y compose del servidor (decisión 63). Hecho: `Dockerfile` multi-etapa (build JDK 21 noble con `libatomic1` y runtime JRE 21 alpine sin root y con `HEALTHCHECK` a `/actuator/health`), `.dockerignore`, `docker-compose.prod.yml` (`voley-coach-prod`, `postgres:18` sin puerto publicado, `app` solo en `127.0.0.1:${PUERTO:-8082}:8082` exigiendo `DB_PASSWORD` y `JWT_SECRET`) y `.env.example`, probados y limpiados en la Mac.
+- [x] **T45.** Script de actualización, probado en la Mac, y guía de despliegue (decisión 63). Hecho: `scripts/actualizar.sh` (ejecutable, valida `.env` y `docker-compose.prod.yml`, `git pull --ff-only` opcional con `--sin-pull`, `up -d --build` y espera `/actuator/health` = `UP` mostrando estado y logs si falla; probado y limpiado en la Mac) y `docs/DESPLIEGUE.md` (instalación, `.env`, actualización manual, logs/salud, Tailscale Funnel en T47 y sin copias de seguridad según decisión 65).
+- [x] **T46.** Preparar el servidor: medir memoria y disco libres, ver qué puertos están ocupados y hacer la primera instalación, todavía sin acceso desde internet. Hecho: RAM disponible 6.6 GiB antes / 6.2 GiB después (9.6 GiB totales), disco `/` 57 G libres (46 %) antes / 55 G (47 %) después (109 G totales), `8082`/`8443`/`10000` libres y `443` ocupado por Funnel de `app-entrenamiento` (`127.0.0.1:8081`); Deploy Key dedicada de solo lectura `github-voley` (`~/.ssh/id_ed25519_voley`, sin tocar `appGym`), repo clonado en `~/voley-coach`, `.env` (`600`), base vacía (12 tablas con 0 filas y 7 migraciones Flyway) y `voley-coach-prod` saludable escuchando solo en `127.0.0.1:8082` (`UP`), con PostgreSQL sin puertos al host.
+- [x] **T47.** Publicar con Tailscale Funnel (decisiones 20 y 64) y comprobar el acceso por HTTPS. Hecho: publicado `http://127.0.0.1:8082` de forma persistente en `https://erreme.tail7a67d4.ts.net:8443` con `tailscale funnel --bg --https=8443`, comprobado desde fuera por HTTPS (`/actuator/health` `UP`, SPA `/`, `/manifest.webmanifest` y `/registerSW.js` en `200`), confirmado el Funnel de `app-entrenamiento` en `443` intacto y PostgreSQL sin puertos al host, y actualizada la sección 7 de `docs/DESPLIEGUE.md`.
+- [x] **T48.** Cierre del paso 6: prueba en la tablet con la dirección real (instalar, entrar, modo cancha y registro sin conexión) y reinicio del servidor. Hecho: creado el primer `ADMIN` (`garciajano07@gmail.com`) y limpiado `.env`, comprobados contenedores saludables con `unless-stopped`, `docker`/`tailscaled` `enabled` y Funnels `443` y `8443`; probados en `https://erreme.tail7a67d4.ts.net:8443` el ejercicio animado (`Prueba T48`), entrenamiento con bloque libre y asignaciones, y modo cancha (nombres, animación, cronómetro y cambio de bloque), verificados en PostgreSQL y limpiados luego los datos de prueba. Por decisión del usuario se saltearon el registro sin conexión en tablet/navegador y el reinicio en vivo del servidor; `./mvnw clean test` en verde (172 tests), 2026-12-20.
+
+No hicieron falta librerías nuevas.
+
+**Quedó para después:** despliegue automático, pantallas de usuarios y auditoría, dominio propio (decisión 20), copias de seguridad (decisión 65), los problemas "Sin paso asignado" y el rediseño visual (paso 7).
+
 ## Problemas resueltos
 
 - El cambio de contraseña aceptaba la misma que ya estaba, también la temporal. Resuelto en T4 (decisión 26), 2026-12-17.

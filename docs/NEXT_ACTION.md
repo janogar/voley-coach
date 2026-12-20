@@ -2,33 +2,40 @@
 
 La próxima sesión empieza acá.
 
-## T48. Cierre del paso 6: prueba en la tablet y reinicio del servidor
+## T49. Base visual: colores, tipografía e íconos
 
-Octava y última tarea del paso 6 (publicación en el servidor). Comprueba el uso real de la app publicada en `https://erreme.tail7a67d4.ts.net:8443` desde la tablet (instalación PWA, inicio de sesión, modo cancha y registro sin conexión) y verifica la recuperación tras reiniciar el servidor (decisiones 20, 63, 64 y 66).
+Primera tarea del paso 7 (aspecto nuevo, con los ejercicios en miniatura). Renueva la paleta, la tipografía y los íconos en el menú, los botones y las tarjetas, tanto en modo claro como en oscuro automático según el dispositivo (decisiones 67, 69 y 70).
 
 ### Qué hacer
 
-- Antes de conectarse al servidor: pedir permiso explícito al usuario para entrar por SSH.
-- Si todavía no se creó el primer usuario `ADMIN` en la base del servidor (en T46 quedó vacía con `ADMIN_EMAIL` y `ADMIN_PASSWORD` sin definir, decisión 66), coordinar con el usuario su alta temporal vía `.env` y reinicio de `app` según `docs/DESPLIEGUE.md`, y vaciar luego las credenciales del `.env`.
-- Acompañar al usuario en la prueba real desde la tablet en `https://erreme.tail7a67d4.ts.net:8443`: instalar la PWA, entrar con usuario y contraseña, crear o abrir un entrenamiento, usar el modo cancha y registrar asistencia/notas sin conexión comprobando la sincronización al recuperar red.
-- Con permiso explícito del usuario, reiniciar el servidor y comprobar al volver que PostgreSQL, `voley-coach-prod-app-1` (`/actuator/health` = `UP`), el Funnel de Voley Coach (`8443`) y el Funnel de `app-entrenamiento` (`443`) levantan solos y conservan los datos creados.
-- Documentar en `docs/DESPLIEGUE.md` solo si surgiera algún ajuste real durante el reinicio (por ejemplo, política de arranque de Docker o Tailscale).
-
-### Avance
-
-- **Hecho (2026-12-20):** creado el primer `ADMIN` (`garciajano07@gmail.com`) en `servidor` (`~/voley-coach`) mediante `.env`, vaciadas `ADMIN_EMAIL` y `ADMIN_PASSWORD` de `.env` (`chmod 600`) y recreado `voley-coach-prod-app-1` sin las credenciales temporales en el entorno. Confirmados salud `UP` local (`127.0.0.1:8082`) y pública (`https://erreme.tail7a67d4.ts.net:8443`), política `unless-stopped` en ambos contenedores, servicios `docker` y `tailscaled` en `enabled`, Funnels `443` y `8443` activos y primer inicio de sesión del usuario con cambio de contraseña completado (`debe_cambiar_password = f`).
-- **Falta:** completar la prueba real en la tablet en `https://erreme.tail7a67d4.ts.net:8443` (instalar la PWA, crear o abrir un entrenamiento, usar modo cancha y registrar asistencia/notas sin conexión comprobando la sincronización al recuperar red) y, con permiso explícito del usuario, reiniciar el servidor para verificar que PostgreSQL (con los datos creados intactos), `voley-coach-prod-app-1` (`/actuator/health` = `UP`) y ambos Funnels (`443` y `8443`) vuelven solos.
+- Proponer al usuario y acordar antes de instalar dependencias o editar: la paleta verde azulado en claro y oscuro (conservando los colores actuales de la cancha: arena y verde claro, decisión 69), la tipografía empaquetada localmente y la librería de íconos (ambas incluidas en la app para funcionar sin conexión).
+- Configurar el tema de Mantine en `web/src/main.tsx` (colores, modo oscuro automático según el dispositivo según decisión 70, tipografía local y estilos base de botones y tarjetas) y verificar que las fuentes locales entren en el precache de la PWA (`web/vite.config.ts`).
+- Aplicar íconos y la base visual nueva en el menú (`web/src/Marco.tsx`), botones y tarjetas (`web/src/Inicio.tsx` y vistas principales), sin tocar los colores de la cancha (`web/src/editor/Cancha.tsx`) ni mover el menú abajo (T50).
+- Actualizar los tests necesarios y correr `npm --prefix web run lint` y `./mvnw clean verify`.
 
 ### Archivos
 
-- Para consultar (y actualizar solo si hace falta): `docs/DESPLIEGUE.md`.
+- `web/package.json` y `web/package-lock.json`
+- `web/vite.config.ts`
+- `web/src/main.tsx`
+- `web/src/Marco.tsx`
+- `web/src/Inicio.tsx`
+- Vistas y tests de `web/src/` que necesiten ajuste por los íconos o estilos base
+- `docs/PROJECT_MAP.md` (si se incorporan dependencias nuevas)
 
 ### Terminado cuando
 
-- La PWA queda instalada en la tablet desde `https://erreme.tail7a67d4.ts.net:8443` y se probaron login, modo cancha y registro sin conexión con sincronización posterior.
-- Tras reiniciar el servidor, la app, PostgreSQL (con los datos intactos) y ambos Funnels (`443` y `8443`) vuelven a responder automáticamente sin intervención manual.
-- El paso 6 queda listo para cerrarse en `/cierre`.
+- La nueva paleta verde azulado, la tipografía local y los íconos están aplicados en el menú, los botones y las tarjetas en modo claro y en oscuro automático.
+- Los colores actuales de la cancha (arena y verde claro) se conservan intactos.
+- La tipografía y los íconos van incluidos en el bundle (sin CDNs externos) y funcionan sin conexión.
+- `npm --prefix web run lint` y `./mvnw clean verify` pasan en verde.
 
 ### Fuera de alcance
 
-- Despliegue automático, pantallas de usuarios y auditoría, dominio propio (decisión 20), copias de seguridad (decisión 65) y los problemas listados en "Sin paso asignado" de `docs/CURRENT_STATE.md`.
+- Menú abajo en pantallas menores a 1200 px (T50, decisión 71).
+- Miniaturas en la API, la biblioteca, el armado y el inicio (T51 a T54, decisión 68).
+- Cambios funcionales o despliegue al servidor (T55).
+
+### Verificación pendiente
+
+- En T48 quedaron salteadas por decisión del usuario la prueba real de PWA instalada en modo avión (`sw.js` + registro sin conexión) y un reinicio en vivo del servidor; se pueden retomar en T55 o cuando el usuario quiera.
