@@ -14,6 +14,11 @@ Octava y última tarea del paso 6 (publicación en el servidor). Comprueba el us
 - Con permiso explícito del usuario, reiniciar el servidor y comprobar al volver que PostgreSQL, `voley-coach-prod-app-1` (`/actuator/health` = `UP`), el Funnel de Voley Coach (`<puerto-publico>`) y el Funnel de `app-entrenamiento` (`<puerto-publico-otra-app>`) levantan solos y conservan los datos creados.
 - Documentar en `docs/DESPLIEGUE.md` solo si surgiera algún ajuste real durante el reinicio (por ejemplo, política de arranque de Docker o Tailscale).
 
+### Avance
+
+- **Hecho (2026-12-20):** creado el primer `ADMIN` (`<correo-personal>`) en `servidor` (`<carpeta-de-la-app>`) mediante `.env`, vaciadas `ADMIN_EMAIL` y `ADMIN_PASSWORD` de `.env` (`chmod 600`) y recreado `voley-coach-prod-app-1` sin las credenciales temporales en el entorno. Confirmados salud `UP` local (`127.0.0.1:8082`) y pública (`https://<servidor>.<tailnet>.ts.net:<puerto-publico>`), política `unless-stopped` en ambos contenedores, servicios `docker` y `tailscaled` en `enabled`, Funnels `<puerto-publico-otra-app>` y `<puerto-publico>` activos y primer inicio de sesión del usuario con cambio de contraseña completado (`debe_cambiar_password = f`).
+- **Falta:** completar la prueba real en la tablet en `https://<servidor>.<tailnet>.ts.net:<puerto-publico>` (instalar la PWA, crear o abrir un entrenamiento, usar modo cancha y registrar asistencia/notas sin conexión comprobando la sincronización al recuperar red) y, con permiso explícito del usuario, reiniciar el servidor para verificar que PostgreSQL (con los datos creados intactos), `voley-coach-prod-app-1` (`/actuator/health` = `UP`) y ambos Funnels (`<puerto-publico-otra-app>` y `<puerto-publico>`) vuelven solos.
+
 ### Archivos
 
 - Para consultar (y actualizar solo si hace falta): `docs/DESPLIEGUE.md`.
