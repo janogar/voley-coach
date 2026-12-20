@@ -2,14 +2,14 @@
 
 En qué punto está el proyecto. Se actualiza al cerrar cada tarea, en el mismo commit.
 
-**Última actualización:** 2026-12-20, se cerró T53 (miniatura en cada bloque con ejercicio del armado del entrenamiento). Siguiente: T54 (inicio: el próximo entrenamiento arriba, con sus ejercicios dibujados).
+**Última actualización:** 2026-12-20, se cerró T54 (inicio: el próximo entrenamiento arriba, con sus ejercicios dibujados). Siguiente: T55 (cierre del paso 7: revisión completa, prueba en la tablet y actualización del servidor).
 
 ## Resumen
 
 - **Paso actual:** 7 (aspecto nuevo, con los ejercicios en miniatura).
-- **Tarea actual:** T54, inicio: el próximo entrenamiento arriba, con sus ejercicios dibujados (ver `NEXT_ACTION.md`).
+- **Tarea actual:** T55, cierre del paso 7: revisión completa, prueba en la tablet y actualización del servidor (ver `NEXT_ACTION.md`).
 - **Rama de trabajo:** `desarrollo`. Repositorio privado `janogar/voley-coach` conectado como `origin` (subido hasta T45, `c7cc3b9`) y clonado en el servidor (`~/voley-coach`).
-- **Tests:** 176 del backend y 481 de Vitest en verde en `./mvnw clean verify` y `npm --prefix web run lint` en verde (2026-12-20, T53).
+- **Tests:** 176 del backend y 485 de Vitest en verde en `./mvnw clean verify` y `npm --prefix web run lint` en verde (2026-12-20, T54).
 
 ## Hoja de ruta
 
@@ -32,7 +32,7 @@ Aprobadas el 2026-12-20, con las decisiones 67 a 71.
 - [x] **T51.** Miniatura en la API: cada ejercicio guarda una versión reducida de su dibujo, calculada al guardar, y la lista la devuelve. Una migración completa los que ya existen (decisión 68). Hecho: migración `V8__miniatura_ejercicio.sql` con backfill, cálculo en `ControlDibujo` y persistencia/copia en `EjercicioService`, exposición en `GET /api/ejercicios` vía `EjercicioResumenResponse` y `EjercicioRepository`, y tests unitarios, de API y de migración.
 - [x] **T52.** Miniaturas en la biblioteca y en la ventana para agregar un ejercicio (decisiones 67 y 68). Hecho: `miniatura?: unknown` en `EjercicioResumen`, componente SVG reutilizable `MiniaturaCancha` (colores decisión 69, posiciones iniciales y flechas del primer movimiento), integrado en `Biblioteca` y `ElegirEjercicio`, y tests nuevos/actualizados.
 - [x] **T53.** Miniatura en cada bloque con ejercicio del armado del entrenamiento (decisiones 67 y 68). Hecho: `miniatura?: unknown` en `BloqueArmado` (sin enviar en `PUT`, limpiada al fusionar/actualizar desde biblioteca), `MiniaturaCancha` en bloques `EJERCICIO` de `Entrenamiento.tsx` (cargados, recién agregados antes del guardado y en modo solo lectura; bloques `LIBRE` sin miniatura), y tests en `armado.test.ts` y `Entrenamiento.test.tsx`.
-- [ ] **T54.** Inicio: el próximo entrenamiento arriba, con sus ejercicios dibujados (decisiones 67 y 68).
+- [x] **T54.** Inicio: el próximo entrenamiento arriba, con sus ejercicios dibujados (decisiones 67 y 68). Hecho: `ProximoEntrenamiento.tsx` carga en paralelo `GET /api/entrenamientos/{id}` para los entrenamientos del próximo día y muestra las `MiniaturaCancha` (con título) de los bloques `EJERCICIO` omitiendo `LIBRE` y degradando sin error si faltan o falla el detalle; `Inicio.tsx` pasa a `Container size="lg"` y destaca el próximo entrenamiento arriba; tests actualizados/agregados en `ProximoEntrenamiento.test.tsx` e `Inicio.test.tsx`.
 - [ ] **T55.** Cierre del paso 7: revisión completa, prueba en la tablet y actualización del servidor. Pide permiso para entrar al servidor.
 
 **Queda para después:** despliegue automático, pantallas de usuarios y de auditoría, los problemas "Sin paso asignado" y lo pospuesto de los pasos anteriores.

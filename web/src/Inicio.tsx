@@ -39,22 +39,24 @@ export function Inicio() {
   }, [])
 
   return (
-    <Container size="sm" py="xl">
-      <Stack align="flex-start">
-        {error !== null ? (
-          <Alert color="red" role="alert">
-            {error}
-          </Alert>
-        ) : yo === null ? (
-          <Loader aria-label="Cargando" />
-        ) : (
-          <Title order={1}>Hola, {yo.nombre}</Title>
-        )}
-        {error !== null && (
-          <Button leftSection={<RotateCw size={16} aria-hidden="true" />} onClick={reintentar}>
-            Reintentar
-          </Button>
-        )}
+    <Container size="lg" py="md">
+      <Stack gap="xl">
+        <Stack gap="xs" align="flex-start">
+          {error !== null ? (
+            <Alert color="red" role="alert">
+              {error}
+            </Alert>
+          ) : yo === null ? (
+            <Loader aria-label="Cargando" />
+          ) : (
+            <Title order={1}>Hola, {yo.nombre}</Title>
+          )}
+          {error !== null && (
+            <Button leftSection={<RotateCw size={16} aria-hidden="true" />} onClick={reintentar}>
+              Reintentar
+            </Button>
+          )}
+        </Stack>
         <ProximoEntrenamiento />
         <UltimosRealizados />
         <Stack component="section" aria-labelledby={idAccesos} w="100%">

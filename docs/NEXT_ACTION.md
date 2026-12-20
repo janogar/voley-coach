@@ -2,35 +2,33 @@
 
 La próxima sesión empieza acá.
 
-## T54. Inicio: el próximo entrenamiento arriba, con sus ejercicios dibujados
+## T55. Cierre del paso 7: revisión completa, prueba en la tablet y actualización del servidor
 
-Sexta tarea del paso 7. Destacar el próximo entrenamiento arriba en la pantalla de inicio (`Inicio.tsx` / `ProximoEntrenamiento.tsx`) mostrando las canchas en miniatura de sus bloques con ejercicio (decisiones 67 y 68), reutilizando `MiniaturaCancha`.
+Séptima y última tarea del paso 7 (aspecto nuevo, con los ejercicios en miniatura; decisiones 67 a 71). Verificar el conjunto completo en navegador/tablet, confirmar con el usuario cualquier ajuste final y, con permiso explícito del usuario antes de entrar al servidor, actualizar la instancia publicada.
 
 ### Qué hacer
 
-- En `web/src/entrenamientos/ProximoEntrenamiento.tsx`, cargar el detalle (`GET /api/entrenamientos/{id}` -> `EntrenamientoCompleto`) de cada entrenamiento próximo encontrado y mostrar las miniaturas (`MiniaturaCancha`) de sus bloques de tipo `EJERCICIO` (con su título y usando `b.ejercicio.dibujo`). Si un entrenamiento próximo no tiene bloques con ejercicio (o mientras carga / si falla la carga del detalle), manejarlo con elegancia sin romper la tarjeta ni bloquear el acceso al entrenamiento o al modo cancha.
-- Revisar `web/src/Inicio.tsx` (ancho del contenedor y jerarquía visual) para que el próximo entrenamiento quede destacado arriba con espacio suficiente para las miniaturas de sus ejercicios, manteniendo los últimos realizados y los accesos rápidos debajo.
-- Actualizar y agregar tests en `web/src/entrenamientos/ProximoEntrenamiento.test.tsx` (y `web/src/Inicio.test.tsx` si corresponde), verificar `npm --prefix web run lint` y correr `./mvnw clean verify` (requiere Docker).
+- Pedir permiso explícito al usuario antes de entrar por `ssh` al servidor o desplegar.
+- Correr verificación completa local (`npm --prefix web run lint` y `./mvnw clean verify`, requiere Docker) si hubo ajustes o para confirmar el estado final del paso 7.
+- Coordinar con el usuario la revisión visual manual en navegador y tablet (paleta claro/oscuro, tipografía `Plus Jakarta Sans` e íconos sin conexión, menú inferior en < 1200 px incluyendo safe area en iOS, miniaturas de cancha en biblioteca, selector, armado e inicio).
+- Con permiso del usuario, subir/actualizar el despliegue en el servidor (incluyendo la migración `V8__miniatura_ejercicio.sql` sobre los ejercicios existentes) y verificar que la app publicada responda y funcione correctamente.
+- Si el usuario decide retomarlas ahora, realizar la prueba real de PWA instalada en modo avión (`sw.js` + registro sin conexión) y/o el reinicio en vivo del servidor pendientes de T48.
 
 ### Archivos
 
-- `web/src/entrenamientos/ProximoEntrenamiento.tsx`
-- `web/src/entrenamientos/ProximoEntrenamiento.test.tsx`
-- `web/src/Inicio.tsx`
-- `web/src/Inicio.test.tsx`
+- Según los ajustes menores que puedan surgir en la revisión (en principio, ninguno de código; `docs/*` al cerrar el paso 7).
 
 ### Terminado cuando
 
-- En el inicio, el próximo entrenamiento aparece arriba con las `MiniaturaCancha` de sus bloques `EJERCICIO` (posiciones iniciales y flechas del primer movimiento, sin mostrar miniaturas para bloques `LIBRE`).
-- Si el entrenamiento próximo no tiene ejercicios dibujados, o si falla la carga de su detalle, la tarjeta sigue mostrando los datos del entrenamiento y los accesos ("Abrir en la cancha" y enlace al armado).
-- `npm --prefix web run lint` y `./mvnw clean verify` pasan en verde.
+- Revisión completa y prueba en navegador/tablet confirmadas por el usuario (con cualquier ajuste menor resuelto y en verde con `npm --prefix web run lint` y `./mvnw clean verify`).
+- Servidor actualizado (previo permiso del usuario) con el nuevo aspecto y las miniaturas funcionando tras aplicar `V8__miniatura_ejercicio.sql`.
 
 ### Fuera de alcance
 
-- Cambios en el backend, en `Cancha.tsx`, en `ModoCancha.tsx` o en `UltimosRealizados.tsx`.
-- Despliegue al servidor (T55).
+- Nuevas funcionalidades fuera del paso 7 (despliegue automático, pantallas de usuarios y de auditoría, problemas "Sin paso asignado").
+- Hacer push o merge a `main` sin pedido explícito del usuario (decisión 3).
 
 ### Verificación pendiente
 
-- En T48 quedaron salteadas por decisión del usuario la prueba real de PWA instalada en modo avión (`sw.js` + registro sin conexión) y un reinicio en vivo del servidor; se pueden retomar en T55 o cuando el usuario quiera.
-- La revisión visual manual en navegador/tablet (incluyendo el safe area en iOS del menú inferior de T50 y las miniaturas de T52/T53/T54) queda para T55 o cuando el usuario pruebe.
+- De T48 (salteadas por decisión del usuario): prueba real de PWA instalada en modo avión (`sw.js` + registro sin conexión) y reinicio en vivo del servidor.
+- De T50/T52/T53/T54: revisión visual manual en navegador/tablet (safe area en iOS del menú inferior y miniaturas de cancha en biblioteca, selector, armado e inicio).
