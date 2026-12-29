@@ -123,10 +123,10 @@ En `docker-compose.prod.yml`:
 
 La app usa cookies de sesión `Secure`, por lo que requiere HTTPS para funcionar correctamente desde dispositivos externos.
 
-Configuración aplicada en el servidor (decisiones 20 y 64):
+Configuración de publicación (decisiones 20 y 64). Los valores entre `<>` se reemplazan por los propios:
 
-- **URL pública:** `https://<servidor>.<tailnet>.ts.net:<puerto-publico>` → `http://127.0.0.1:8082`
-- **Coexistencia:** el Funnel existente de `app-entrenamiento` en el puerto `<puerto-publico-otra-app>` (`https://<servidor>.<tailnet>.ts.net` → `http://127.0.0.1:<puerto-otra-app>`) permanece intacto.
+- **URL pública:** `https://<tu-servidor>.<tu-tailnet>.ts.net:<puerto-publico>` → `http://127.0.0.1:8082`
+- **Coexistencia:** los Funnels de otras apps del mismo servidor, en otros puertos, permanecen intactos.
 
 Comando de publicación persistente:
 
@@ -143,7 +143,7 @@ tailscale funnel status
 Comprobar salud por HTTPS desde fuera del servidor:
 
 ```bash
-curl -s https://<servidor>.<tailnet>.ts.net:<puerto-publico>/actuator/health
+curl -s https://<tu-servidor>.<tu-tailnet>.ts.net:<puerto-publico>/actuator/health
 ```
 
 Desactivar solo el Funnel de esta app (si fuera necesario):
@@ -153,4 +153,4 @@ tailscale funnel --https=<puerto-publico> off
 ```
 
 > [!CAUTION]
-> No ejecutar `tailscale funnel reset` en el servidor: eso eliminaría también el Funnel de `app-entrenamiento` en el puerto `<puerto-publico-otra-app>`.
+> No ejecutar `tailscale funnel reset` en el servidor: eso borraría también los Funnels de otras apps del mismo servidor.

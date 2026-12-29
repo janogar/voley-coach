@@ -11,11 +11,12 @@ Dónde está cada cosa y cómo se conecta. Describe lo que existe; las reglas qu
 | `.claude/skills/` | Flujo de trabajo para Claude: `tarea`, `cierre`, `acordar` y `encadenar` |
 | `.claude/agents/` | Subagentes que usa `/tarea`: `explore` (lee) e `implementer` (escribe) |
 | `.claude/settings.json` | Comandos de git bloqueados (push, merge, reset y otros) |
-| `.agents/skills/` | Las mismas cuatro skills en la versión para Antigravity |
 | `pom.xml`, `mvnw` | Maven de un solo módulo (`./mvnw`). `frontend-maven-plugin` baja Node a `web/node` y arma la web en `prepare-package`; `maven-resources-plugin` la copia a `target/classes/static`; los tests de Vitest corren en `verify` |
 | `docker-compose.yml` | PostgreSQL 18 de desarrollo, en `127.0.0.1:5434` (base, usuario y contraseña `voley`). Entrenamiento usa el 5433 |
 | `Dockerfile`, `.dockerignore`, `docker-compose.prod.yml`, `.env.example` | Imagen multi-etapa de la app (JDK 21 noble para compilar backend y web con Maven, JRE 21 alpine sin root con `HEALTHCHECK` a `/actuator/health`), compose de producción (`voley-coach-prod`: `postgres:18` interno sin puerto al host y `app` publicada solo en `127.0.0.1:${PUERTO:-8082}:8082`, exigiendo `DB_PASSWORD` y `JWT_SECRET`) y ejemplo de variables de entorno |
 | `scripts/actualizar.sh` | Script manual de actualización para producción: valida `.env` y `docker-compose.prod.yml`, corre `git pull --ff-only` (salvo `--sin-pull`), reconstruye/levanta con Compose y espera `/actuator/health` = `UP` (decisión 63) |
+| `.github/workflows/tests.yml` | GitHub Actions: corre `./mvnw -B clean verify` en los push a `main` y `desarrollo` y en los pull requests |
+| `docs/capturas/` | Capturas de la app que muestra el `README.md`, con datos inventados |
 | `.claude/launch.json` | Cómo arranca la app desde el panel de vista previa: `java -jar` del jar, puerto 8082, con un `JWT_SECRET` solo para desarrollo si la variable no está definida |
 | `src/main/java/com/voleycoach/` | Código del backend, en los paquetes de abajo, más `VoleyCoachApplication` |
 | `…/config/` | `SecurityConfig` (reglas de acceso, único lugar donde se controla el rol `ADMIN`; BCrypt y firma de tokens) y `SpaConfig` (sirve la web y devuelve `index.html` en las rutas de la web; registra el tipo MIME `application/manifest+json` para `.webmanifest`; lo que no existe en `/api` y `/actuator`, y los archivos que faltan, dan 404) |

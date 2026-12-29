@@ -96,7 +96,7 @@ Documentos relacionados: `diseno.md` (cómo es la app), `PROJECT_MAP.md` (dónde
 61. **Límite en el cambio de contraseña.** Amplía la 25: una contraseña actual incorrecta al cambiarla suma al mismo contador que el login. Con 5 errores seguidos, entre los dos, no se puede iniciar sesión ni cambiar la contraseña durante 15 minutos; las sesiones abiertas siguen. Aprobada el 2026-12-19.
 62. **Limpieza de sesiones.** Los refresh tokens vencidos o revocados se borran todos los días a las 04:00, hora de Argentina. Aprobada el 2026-12-19.
 63. **Despliegue.** Docker Compose, con los archivos en el repositorio y los secretos solo en el `.env` del servidor. Se actualiza a mano con un script; el despliegue automático queda para después. Aprobada el 2026-12-19.
-64. **Puerto público.** Completa la 20: el <puerto-publico> de Tailscale Funnel, o el <puerto-de-reserva> si está ocupado. Aprobada el 2026-12-19.
+64. **Puerto público.** Completa la 20: un puerto propio de Tailscale Funnel, con otro de reserva si está ocupado. Aprobada el 2026-12-19.
 65. **Sin copias de seguridad.** No se hacen copias de la base, ni periódicas ni antes de actualizar. Si falla el disco o se dañan los datos, se pierde todo. Aprobada el 2026-12-19.
 66. **Datos iniciales.** La base del servidor empieza vacía; no se pasan los datos de la Mac. Aprobada el 2026-12-19.
 

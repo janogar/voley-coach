@@ -1,8 +1,8 @@
 # Seguridad que se reutiliza de la app Entrenamiento
 
-Revisado el 2026-12-17 leyendo el código, en el commit `8953f1f`. No se corrieron sus tests. Es una propuesta: lo que se apruebe pasa a `DECISIONS.md`.
+Revisado el 2026-12-17 leyendo el código. No se corrieron sus tests. Es una propuesta: lo que se apruebe pasa a `DECISIONS.md`.
 
-**Origen (solo lectura):** `<ruta-local>/app-entrenamiento/`. Las rutas de abajo son relativas a su paquete base `src/main/java/com/entrenamiento/app_entrenamiento/`.
+**Origen (solo lectura):** el repositorio privado de la app Entrenamiento. Las rutas de abajo son relativas a su paquete base `src/main/java/com/entrenamiento/app_entrenamiento/`.
 
 **Conclusión:** se puede reutilizar casi entera. Se copia y se adapta; no se comparte código ni base de datos, así cada app sigue siendo independiente.
 
@@ -29,7 +29,7 @@ Las migraciones V4, V6, V7 y V8, más la tabla `usuario` de V1, se reescriben co
 1. **Roles.** `ADMIN` y `COACH`. Las jugadoras son fichas de un equipo, no usuarios: no entran a la app.
 2. **Alta de usuarios.** Se adapta `crearEntrenador`: el administrador crea al coach con una contraseña temporal, que tiene que cambiar al entrar. No hay registro público.
 3. **`Usuario`.** Se quitan `entrenador`, `usaPesoCorporal`, `usaRpe` y `usaClips`.
-4. **Nombre de la cookie.** Las cookies no distinguen puertos. Si las dos apps se publican en el mismo nombre (`<servidor>.<tailnet>.ts.net`), ambas usarían `refresh_token` en `/api/auth`: entrar en una pisaría la sesión de la otra. Acá se llama `voley_refresh`.
+4. **Nombre de la cookie.** Las cookies no distinguen puertos. Si las dos apps se publican en el mismo nombre (el de la dirección pública), ambas usarían `refresh_token` en `/api/auth`: entrar en una pisaría la sesión de la otra. Acá se llama `voley_refresh`.
 5. **Secreto propio.** `JWT_SECRET` distinto del de Entrenamiento, para que un token de una app no sirva en la otra.
 
 ## Hay que resolver por el uso sin conexión

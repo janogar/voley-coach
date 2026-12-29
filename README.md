@@ -6,6 +6,16 @@ Coaches plan sessions on a desktop or laptop, explain animated drills courtside 
 
 ---
 
+## Screenshots
+
+All names and data shown are made up.
+
+![Drill editor on a desktop screen, showing the animated 2D volleyball court](docs/capturas/editor.webp)
+
+<img src="docs/capturas/modo-cancha.webp" alt="Court mode on a phone, presenting a drill courtside" width="260">
+
+---
+
 ## Key Features
 
 - **Animated 2D Drill Editor** — Full-scale 15 × 28 m horizontal court built with Konva (`react-konva`): positions, coaches, balls, carts, cones, hoops, fixed basketball hoops, tapes, zones, arrows, text, curved Bézier trajectories, step-by-step animation playback, 50-step undo/redo, grid snapping, and auto-generated SVG thumbnails.
@@ -13,7 +23,7 @@ Coaches plan sessions on a desktop or laptop, explain animated drills courtside 
 - **Offline-First Court Mode** — Fullscreen presentation view designed for tablets with Screen Wake Lock, touch-friendly animated playback, per-block timers with local persistence, and temporary freehand drawing over the court. Cached locally with Service Worker + IndexedDB (`idb`) so practices can be opened and explained without an internet connection.
 - **Local-First Practice Logging & Sync** — Record completed blocks, actual minutes (prefilled from the court timer), general session notes, attendance (`Present` / `Absent` / `Late`), and per-player notes. Changes save locally first in IndexedDB and sync sequentially when online, with full conflict resolution on version mismatches.
 - **Teams, Rosters & Calendar** — Manage teams (archive/unarchive) and rosters (activate/deactivate players), browse practices in weekly or monthly calendar views, filter by team, and duplicate/cancel/reactivate sessions.
-- **Modern UI & Security** — Light/dark theme toggle, responsive sidebar/bottom navigation, JWT authentication (`15 min` access token in memory) with rotating `HttpOnly` refresh cookies (`7 days`), automatic lockout, audit logging, and strict per-user data isolation.
+- **Modern UI & Security** — Light/dark theme toggle, responsive sidebar/bottom navigation, JWT authentication (`15 min` access token in memory) with rotating `HttpOnly` refresh cookies (`30 days`), automatic lockout, audit logging, and strict per-user data isolation.
 
 ---
 
@@ -31,9 +41,11 @@ Coaches plan sessions on a desktop or laptop, explain animated drills courtside 
 - **vite-plugin-pwa** & **idb** (Service Worker app shell + IndexedDB offline storage)
 
 ### Testing
-- **670 automated tests** passing in `./mvnw clean verify`:
+- **672 automated tests** passing in `./mvnw clean verify`:
   - **176 backend tests** (JUnit 5 + Testcontainers with PostgreSQL 18)
-  - **494 frontend tests** (Vitest + Testing Library + `fake-indexeddb`)
+  - **496 frontend tests** (Vitest + Testing Library + `fake-indexeddb`)
+
+The same command runs on GitHub Actions on every push to `main` and `desarrollo` and on pull requests ([`.github/workflows/tests.yml`](.github/workflows/tests.yml)).
 
 ---
 
@@ -49,6 +61,7 @@ Coaches plan sessions on a desktop or laptop, explain animated drills courtside 
    ```bash
    docker compose up -d
    ```
+   The default database user and password in `docker-compose.yml` are for local development only.
 
 2. **Build, test, and package** (compiles backend, builds `web/`, copies static assets into the JAR, and runs backend + Vitest tests):
    ```bash
@@ -66,11 +79,52 @@ Coaches plan sessions on a desktop or laptop, explain animated drills courtside 
 
 4. Open **`http://localhost:8082`** in Chrome/Firefox (note: Safari does not persist `Secure` cookies over `http://localhost`; production runs over HTTPS).
 
+### Create users
+
+There is no user management screen: accounts are created through the API.
+
+The first admin is created on first boot from `ADMIN_EMAIL` and `ADMIN_PASSWORD`, only if no admin exists yet, and must change that password before doing anything else. With the app running:
+
+```bash
+API=http://localhost:8082
+
+# 1. Sign in as the admin; the access token lasts 15 minutes
+TOKEN=$(curl -s "$API/api/auth/login" \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"admin@example.com","password":"your-strong-password"}' \
+  | sed -n 's/.*"accessToken":"\([^"]*\)".*/\1/p')
+
+# 2. Change the temporary password and keep the new access token
+TOKEN=$(curl -s "$API/api/yo/password" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"passwordActual":"your-strong-password","passwordNueva":"example-new-admin-password"}' \
+  | sed -n 's/.*"accessToken":"\([^"]*\)".*/\1/p')
+
+# 3. Create a coach account
+curl -i "$API/api/usuarios" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"nombre":"Example","apellido":"Coach","email":"coach@example.com","password":"example-coach-password"}'
+```
+
+The last call returns `201`, or `409` if the email is already in use. It always creates a `COACH`; the password must be at least 10 characters and at most 72 bytes, and the new user has to change it on first sign-in.
+
+Other admin endpoints (same `Authorization` header):
+
+| Endpoint | What it does |
+|---|---|
+| `GET /api/usuarios` | List all accounts |
+| `POST /api/usuarios/{id}/reset-password` | Set a temporary password, body `{"password"}` |
+| `POST /api/usuarios/{id}/bloquear` | Lock an account |
+| `POST /api/usuarios/{id}/desbloquear` | Unlock an account |
+
 ---
 
 ## Project Structure
 
 ```text
+├── .github/workflows/              # GitHub Actions: build and tests
 ├── src/main/java/com/voleycoach/   # Spring Boot REST API (config, security, controller, service, model, repository, dto, init)
 ├── src/main/resources/db/migration/# Flyway SQL migrations (V1–V8)
 ├── src/test/java/com/voleycoach/   # JUnit 5 + Testcontainers tests

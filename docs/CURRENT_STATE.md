@@ -8,7 +8,7 @@ En qué punto está el proyecto. Se actualiza al cerrar cada tarea, en el mismo 
 
 - **Paso actual:** paso 7 terminado; próximo paso a definir (ver `NEXT_ACTION.md`).
 - **Tarea actual:** ninguna en curso; definir el próximo paso con el usuario.
-- **Rama de trabajo:** `desarrollo`. Repositorio privado `janogar/voley-coach` conectado como `origin` (subido hasta los ajustes visuales, `c2c4408`) y desplegado en el servidor (`<carpeta-de-la-app>`).
+- **Rama de trabajo:** `desarrollo`. Repositorio privado de la app conectado como `origin` (subido hasta los ajustes visuales, `c2c4408`) y desplegado en el servidor.
 - **Tests:** 176 del backend y 494 de Vitest en verde en `./mvnw clean verify` y `npm --prefix web run lint` en verde (2026-12-20, app en inglés **Volley Coach**).
 
 ## Hoja de ruta
